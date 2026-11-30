@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 /**
  * Type-safe navigation graph (Navigation Compose 2.9, `@Serializable` destinations).
  *
- * Thirteen destinations exactly as specified in `docs/03_ARCHITECTURE.md` §1: three gate screens,
+ * Thirteen destinations exactly as specified in `docs/architecture/ARCHITECTURE.md` §1: three gate screens,
  * four top-level tabs, three flows and three privacy surfaces. Optional parameters are query
  * arguments so a drill-down (FR-32) and a job deep-link can be expressed without stringly routes.
  */

@@ -21,18 +21,18 @@ dan menginstruksikan: **setiap commit langsung dipush ke branch kerja yang sama*
   seluruh perubahan unik sudah terintegrasi. Bila masih ada WIP, tuntaskan atau
   amankan pekerjaannya sebelum penghapusan.
 
-## Delivery aktif
+## Sumber kebutuhan dan peran
 
-Mandat aktif: **pemisahan backend Go + migrasi Gmail API/Pub/Sub** di
-`docs/agent-prompts/PROMPT_PM_GMAIL_API_YEARLY_WORKFLOW.md`. Mandat S2–S4 sebelumnya
-(`docs/agent-prompts/MANDAT_S2_S4.md`, checkpoint `docs/DELIVERY_S2_S4_CHECKPOINT.md`)
-tetap menjadi riwayat keputusan gate dan tidak dibuka ulang tanpa bukti baru.
-
-- Backend Go resmi: repo `NDI05/0037-Backend-Financial` (folder saudara
-  `../0037-Backend-Financial`). Jangan menambahkan source server kembali ke repo Android.
-- Kontrak klien Gmail: `docs/GMAIL_API_CONTRACT.md` di repo backend.
-- Gate baru backend/Gmail dicatat di `docs/delivery/BACKEND_SPLIT_2026-11-24.md` dan
-  evidence masing-masing; keputusan tetap PASS/PARTIAL/FAIL/NOT RUN.
+- Mulai dari [SRS dan Appendix A](docs/specifications/), [register keputusan](docs/product/SRS_PROJECT_REVISION_REGISTER.md),
+  dan [indeks sprint](docs/reports/sprints/README.md). SRS v0.7 adalah baseline yang dikumpulkan.
+  SRS v0.8 mendokumentasikan revisi produk; status implementasi dan acceptance tetap dicatat
+  menurut bukti. Keputusan produk terbuka perlu konfirmasi pemilik.
+- Pilih panduan yang sesuai di [docs/agents](docs/agents/README.md): PM untuk koordinasi dan
+  penutupan gate, SE untuk implementasi dan perbaikan, QA untuk bukti, auditor untuk review
+  independen. Ikuti aturan Git di atas untuk setiap worker dan worktree.
+- Backend Go dikelola di [0037-API-FinancialMobile](https://github.com/NDI05/0037-API-FinancialMobile)
+  pada checkout saudara `../0037-Backend-Financial`. Format request dan response
+  mengikuti kontrak backend. Sinkronkan tautan dan bukti kedua repo bila kontrak berubah.
 
 ## Android Studio dan kesetaraan konfigurasi UAT
 
@@ -55,18 +55,26 @@ tetap menjadi riwayat keputusan gate dan tidak dibuka ulang tanpa bukti baru.
   yang sama seperti yang akan dibuka pemilik. Laporkan varian, endpoint, status provider,
   dan hasil UI yang benar-benar dicoba sebelum serah terima.
 
-## Transparansi progres harian
+## Pelaporan wajib sebelum serah terima
 
-- Setiap penutupan pekerjaan memperbarui baris tanggal WIB yang sama pada
-  [log harian](docs/PROGRESS_DAILY.md) dan ringkasan tabel harian di README.
-- Gunakan satu baris per hari, diperbarui dengan hasil tambahan; detail evidence tetap
-  pada checkpoint. Tidak perlu membuat file progres baru setiap hari.
-- Cantumkan hasil, commit, scope test/evidence, serta gate FAIL/PARTIAL/NOT RUN berikut
-  tindak lanjut. Bedakan implementasi, WIP, hasil terlapor dan pengujian fresh.
-- Review yang menemukan kegagalan harus terlihat; jangan hanya mencatat keberhasilan,
-  menyebut commit sebagai bukti runtime, atau memberi persentase selesai tanpa acceptance.
-- Tanggal historis yang direkonstruksi dari Git harus diberi label rekonstruksi.
-  Pembaruan README/progres tidak mengubah SRS resmi atau mengotorisasi merge/deploy.
+Setiap PM, SE, QA, dan auditor menutup tugas dengan memperbarui dokumen yang sudah ada.
+
+1. Perbarui satu baris untuk tanggal WIB yang sama di [progres harian](docs/reports/progress/PROGRESS_DAILY.md).
+   Cantumkan hasil, status bukti, rujukan perubahan, blocker, dan langkah berikutnya.
+2. Perbarui [indeks sprint](docs/reports/sprints/README.md) serta checkpoint/gate terkait.
+   Catat hasil dan sisa pekerjaan. Gunakan `PASS`, `PARTIAL`, `FAIL` atau `NOT RUN`
+   untuk acceptance. Untuk tugas dokumentasi, catat jalur yang terdampak dan pertahankan
+   status pengujian runtime sesuai bukti.
+3. Letakkan runbook di `docs/operations/`, instruksi agent di `docs/agents/<peran>/`,
+   serta bukti dan laporan di `docs/reports/`. Tautkan laporan/evidence dari log yang ada
+   dan perbarui README jika status ringkas publik berubah.
+4. Tautkan hasil uji yang benar-benar dijalankan beserta varian, commit yang diuji, profil,
+   dan cakupannya. Jika baris progres ditambahkan dalam commit yang sama, pakai tautan artefak
+   atau referensi commit yang diuji, lalu laporkan SHA akhir setelah push.
+
+PM menggabungkan catatan worker ke baris tanggal yang sama. Bedakan bukti segar,
+riwayat yang direkonstruksi dari Git, dan laporan yang belum diverifikasi.
+Pembaruan status dokumen dan persetujuan gate berjalan sesuai otorisasi masing-masing.
 
 ## Diagram SRS dengan Excalidraw
 
@@ -83,7 +91,7 @@ tetap menjadi riwayat keputusan gate dan tidak dibuka ulang tanpa bukti baru.
 ## Kerapian dan penghentian implementasi lama
 
 Mulai 23 November 2026, setiap perubahan yang menggantikan implementasi harus menyertakan
-pemeriksaan cleanup sesuai [RETIREMENT_POLICY.md](docs/maintenance/RETIREMENT_POLICY.md).
+pemeriksaan cleanup sesuai [RETIREMENT_POLICY.md](docs/operations/maintenance/RETIREMENT_POLICY.md).
 
 - Setelah pengganti terverifikasi, telusuri referensi/runtime/test/build/script sebelum
   menghapus kode, dependency, konfigurasi atau aset yang sudah tidak dipakai. Perbarui
@@ -95,8 +103,9 @@ pemeriksaan cleanup sesuai [RETIREMENT_POLICY.md](docs/maintenance/RETIREMENT_PO
 - Jangan menghapus migrasi database yang sudah diterapkan, regression tests yang masih
   membuktikan perilaku, fixture interop yang dibutuhkan, data/credential pengguna, atau WIP
   pihak lain. Build/cache bukan histori dokumen; jangan masukkan ke arsip/Git.
-- **SRS resmi DOCX/PDF tidak direvisi, dipindahkan atau dihapus sekarang**; tetap ikuti
-  instruksi pemilik untuk menyimpan perubahan kebutuhan sebagai draf sampai revisi diminta.
+- Pertahankan setiap SRS DOCX/PDF yang sudah dikumpulkan sebagai baseline versi tersebut.
+  Revisi yang diotorisasi dibuat sebagai versi baru dan dihubungkan dari README serta
+  register keputusan. Catat status persetujuan dan penerapan setiap versi.
 - Backend Node adalah kandidat audit retirement, bukan perintah menghapusnya segera.
   Pertahankan selama masih ada dependency interop/rollback yang dibuktikan; catat alasan,
   kriteria keluar dan commit referensinya. Instruksi ini tidak mengotorisasi final cutover,

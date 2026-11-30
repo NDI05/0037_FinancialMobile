@@ -181,7 +181,7 @@ fi
 if [ "${#MISSING[@]}" -gt 0 ]; then
   echo "HASIL: belum siap UAT. Kurang ${#MISSING[@]} prasyarat:"
   for item in "${MISSING[@]}"; do echo "  - $item"; done
-  echo "Panduan: docs/GOOGLE_SSO_OWNER_SETUP.md dan docs/delivery/FINAL_GATES_GMAIL_YEARLY_WORKFLOW_2026-11-24.md §4."
+  echo "Panduan: docs/operations/GOOGLE_SSO_OWNER_SETUP.md dan docs/reports/delivery/FINAL_GATES_GMAIL_YEARLY_WORKFLOW_2026-11-24.md §4."
   exit 2
 fi
 echo "HASIL: prasyarat otomatis siap. Gate live (G25/G29/G36) tetap harus dijalankan pemilik dan dilaporkan terpisah."

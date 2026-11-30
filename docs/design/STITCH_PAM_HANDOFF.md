@@ -1,6 +1,6 @@
 # Handoff Android dari Stitch
 
-Ekspor pemilik disimpan utuh di [stitch_pam_finance_app_prototype](stitch_pam_finance_app_prototype/), berisi 16 prototipe HTML, satu sistem desain Markdown, dan satu logo SVG. [Mandat DeepSeek](../agent-prompts/PROMPT_SE_STITCH_PAM_REDESIGN.md) berisi urutan implementasi dan acceptance.
+Ekspor pemilik disimpan utuh di [stitch_pam_finance_app_prototype](stitch_pam_finance_app_prototype), berisi 16 prototipe HTML, satu sistem desain Markdown, dan satu logo SVG. [Mandat DeepSeek](../agents/se/PROMPT_SE_STITCH_PAM_REDESIGN.md) berisi urutan implementasi dan acceptance.
 
 | Referensi | Lokasi dalam folder ekspor |
 |---|---|
@@ -16,4 +16,4 @@ Ekspor pemilik disimpan utuh di [stitch_pam_finance_app_prototype](stitch_pam_fi
 
 HTML adalah referensi desain dan memakai CDN untuk sebagian tampilan. Implementasi Android menggunakan Compose dan aset lokal. Ekspor menyimpan opsi lama agar jejak desain dapat diperiksa. Untuk keputusan terbaru pilih opsi B, yaitu carousel di Ringkasan dengan satu kartu per bank dan jumlah transaksi pada periode terpilih. Mandiri tahap pertama. Jago dan BRI hanya data prototipe sampai tersedia dukungan nyata.
 
-Gunakan [CR-010](../changes/CR_010_DRAFT_HOME_WIDGET_TRANSACTION_NOTIFICATIONS.md) untuk widget dan notifikasi. Untuk cakupan dan perilaku layar lain, periksa SRS final v0.7, keputusan pemilik yang lebih baru seperti CR-009, serta kontrak aktual. Aset dan rancangan sebelum ekspor ini bisa ditelusuri di folder desain dan riwayat Git.
+Gunakan [CR-010](../product/changes/CR_010_DRAFT_HOME_WIDGET_TRANSACTION_NOTIFICATIONS.md) untuk widget dan notifikasi. Untuk cakupan dan perilaku layar lain, periksa SRS final v0.7, keputusan pemilik yang lebih baru seperti CR-009, serta kontrak aktual. Aset dan rancangan sebelum ekspor ini bisa ditelusuri di folder desain dan riwayat Git.

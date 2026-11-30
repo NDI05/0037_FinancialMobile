@@ -23,10 +23,11 @@ library Excalidraw secara lokal agar render tidak bergantung pada impor CDN.
 
 ## Buat dan periksa diagram Appendix A
 
-1. Pakai SRS v0.7 yang sudah dikumpulkan dan keputusan pemilik sebagai acuan
-   cakupan. Cocokkan istilah, kunci dan kardinalitas ERD dengan kontrak dan skema
-   PAM. Tandai relasi yang masih berupa rancangan. Gunakan data sintetis untuk
-   contoh dan hindari kredensial serta data transaksi pribadi.
+1. Mulai dari baseline yang sudah dikumpulkan, revisi terbaru, dan
+   [register keputusan pemilik](../product/SRS_PROJECT_REVISION_REGISTER.md).
+   Cocokkan istilah, kunci dan kardinalitas ERD dengan kontrak dan skema PAM.
+   Tandai atribut serta relasi yang masih berupa rancangan. Gunakan data sintetis
+   untuk contoh dan hindari kredensial serta data transaksi pribadi.
 2. Baca `SKILL.md` dan referensi palet Excalidraw. Buat satu berkas
    `.excalidraw` per gambar. A1 memakai aktor, batas sistem, dan use case.
    A2 memakai entitas, PK/FK dan kardinalitas. A3 memakai awal/akhir, aktivitas,
@@ -35,7 +36,7 @@ library Excalidraw secara lokal agar render tidak bergantung pada impor CDN.
 
    ```sh
    skill_dir="$PWD/.agents/skills/excalidraw-diagram/references"
-   diagram="$PWD/docs/specifications/diagrams/A1_Use_Case.excalidraw"
+   diagram="$PWD/docs/specifications/diagrams/v0.8/A1_Use_Case.excalidraw"
    (cd "$skill_dir" && uv run python render_excalidraw.py "$diagram" --scale 3)
    ```
 
@@ -43,8 +44,9 @@ library Excalidraw secara lokal agar render tidak bergantung pada impor CDN.
    render dari Chromium lokal di samping sumbernya.
 4. Buka PNG dan periksa ukuran teks, garis relasi, label, kontras, dan ruang
    terhadap tepi gambar. Jika ada perbaikan, edit sumber Excalidraw dan render
-   ulang. Simpan sumber editable dan PNG dengan nama dasar yang sama di folder
-   `docs/specifications/diagrams/` ketika aset diserahkan ke repo.
+   ulang. Simpan sumber editable dan PNG dengan nama dasar yang sama. Gunakan
+   subfolder versi di bawah `docs/specifications/diagrams/` agar setiap revisi
+   dapat dirender ulang dari sumbernya.
 5. Dalam salinan SRS yang sedang direvisi, tempatkan PNG di **Appendix A** dengan
    caption dan rujukan FR sesuai diagram. Pertahankan A4 Kamus Data sebagai tabel
    editable yang selaras dengan ERD. Perbarui daftar isi dan periksa hasil render

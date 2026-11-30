@@ -1,7 +1,7 @@
 # Arsip README sebelum restrukturisasi
 
 Status: **HISTORICAL / SUPERSEDED**. Diarsipkan 23 November 2026.
-Pengganti aktif: [README utama](../../README.md) dan [progres harian](../PROGRESS_DAILY.md).
+Pengganti aktif: [README utama](../../README.md) dan [progres harian](../reports/progress/PROGRESS_DAILY.md).
 
 Isi di bawah adalah snapshot README sebelum perapian, bukan keadaan runtime terbaru.
 Tanggal update, status, biaya, arsitektur dan perintah lama dapat sudah tidak berlaku.
@@ -18,7 +18,7 @@ produces an evidence-linked analysis and a next-month budget suggestion.
 
 Built to the specification in `PAM_SRS_v0.2_Gmail_Livin.pdf` (PAM-SRS-001) with the visual
 language of the supplied reference design.
-New to the code? Read [`docs/01_SCOPE_TRACEABILITY.md`](../../docs/01_SCOPE_TRACEABILITY.md) first —
+New to the code? Read [`docs/product/SCOPE_TRACEABILITY.md`](../product/SCOPE_TRACEABILITY.md) first —
 it maps every requirement ID to where it is implemented.
 
 
@@ -67,7 +67,7 @@ HTML MIME, propagasi jumlah lampiran, dan fixture impor end-to-end.
 
 **Belum selesai.** R1 visual empat layar kandidat lokal sudah diterapkan di atas C2A; C2B1 import/pagination belum. C2 baru mencakup session refresh, REST client/DTO, dan deletion reauth; UI
 transaksi/import/summary/budget/analysis masih Room. Admin/lampiran (FR-65/FR-59) tetap tahap D.
-Lihat [`14_C2_INTEGRASI_ANDROID.md`](../../docs/14_C2_INTEGRASI_ANDROID.md). Cloud/engine, Gmail
+Lihat [`14_C2_INTEGRASI_ANDROID.md`](../architecture/ANDROID_BACKEND_INTEGRATION.md). Cloud/engine, Gmail
 nyata, perangkat fisik, dan provider nyata tetap NOT RUN. Impor Gmail nyata belum diuji ulang.
 Kredensial database **uji** Turso belum tersedia, jadi cloud acceptance dan restore drill **NOT
 RUN**. Klaim performa Go belum dibuat tanpa benchmark.
@@ -81,13 +81,13 @@ Back dan sign-out tidak memulihkan layar terlindungi.
 
 | Dokumen | Isi |
 |---|---|
-| [`12_SRS_v0.4_REVIEW.md`](../../docs/12_SRS_v0.4_REVIEW.md) | SRS review: scope, lokasi data, peran, FR-57–63, ERD, privasi, cutover, riwayat |
-| [`06_BACKEND_CONTRACT.md`](../../docs/06_BACKEND_CONTRACT.md) | endpoint, request/response/error, JWT/refresh, atomisitas, pencarian, lampiran, admin |
-| [`10_MIGRASI_PEDOMAN.md`](../../docs/10_MIGRASI_PEDOMAN.md) | DDL kandidat `version: 3`, acceptance lokal, cloud NOT RUN, rollback |
-| [`01_SCOPE_TRACEABILITY.md`](../../docs/01_SCOPE_TRACEABILITY.md) | traceability, T01–T11, 25 CRUDS, rubrik D.1–D.10 |
-| [`03_ARCHITECTURE.md`](../../docs/03_ARCHITECTURE.md) | target remote Go, perubahan UI, editor field dinamis, lampiran lokal |
-| [`13_GO_BACKEND_MIGRATION.md`](../../docs/13_GO_BACKEND_MIGRATION.md) | toolchain, struktur Go, matriks parity, interop, auth transition, rollback |
-| [`11_SRS_CHANGE_v0.4.md`](../../docs/11_SRS_CHANGE_v0.4.md) | CR-002, riwayat revisi, status sign-off |
+| [`12_SRS_v0.4_REVIEW.md`](specifications/SRS_v0.4_REVIEW.md) | SRS review: scope, lokasi data, peran, FR-57–63, ERD, privasi, cutover, riwayat |
+| [`06_BACKEND_CONTRACT.md`](../architecture/BACKEND_CONTRACT.md) | endpoint, request/response/error, JWT/refresh, atomisitas, pencarian, lampiran, admin |
+| [`10_MIGRASI_PEDOMAN.md`](../architecture/MIGRASI_PEDOMAN.md) | DDL kandidat `version: 3`, acceptance lokal, cloud NOT RUN, rollback |
+| [`01_SCOPE_TRACEABILITY.md`](../product/SCOPE_TRACEABILITY.md) | traceability, T01–T11, 25 CRUDS, rubrik D.1–D.10 |
+| [`03_ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) | target remote Go, perubahan UI, editor field dinamis, lampiran lokal |
+| [`13_GO_BACKEND_MIGRATION.md`](../architecture/GO_BACKEND_MIGRATION.md) | toolchain, struktur Go, matriks parity, interop, auth transition, rollback |
+| [`11_SRS_CHANGE_v0.4.md`](specifications/SRS_CHANGE_v0.4.md) | CR-002, riwayat revisi, status sign-off |
 
 **Sudah disetujui:** cloud database gratis dan **pergantian backend ke Go** (21 November 2026).
 Implementasi Go dimulai; Node tetap rollback sampai parity diterima.
@@ -106,7 +106,7 @@ dilindungi; lampiran lokal + metadata server; cutover bertahap dan rollback deng
 
 ### Kepatuhan pedoman
 
-**Pembaruan rancangan 21 November 2026.** Pemilik menetapkan cloud database gratis sebagai arah project. Lead memilih **Turso Cloud Free/libSQL** yang sudah dipakai backend. Rancangan terbaru mengganti usulan MySQL di dokumen sebelumnya. Target berikutnya meliputi JWT/refresh, peran, CRUDS, file lokal dan penghapusan Room dari varian penilaian. Kode saat ini masih v0.3. [Rancangan cloud](../../docs/10_MIGRASI_PEDOMAN.md) · [CR-002](../../docs/11_SRS_CHANGE_v0.4.md)
+**Pembaruan rancangan 21 November 2026.** Pemilik menetapkan cloud database gratis sebagai arah project. Lead memilih **Turso Cloud Free/libSQL** yang sudah dipakai backend. Rancangan terbaru mengganti usulan MySQL di dokumen sebelumnya. Target berikutnya meliputi JWT/refresh, peran, CRUDS, file lokal dan penghapusan Room dari varian penilaian. Kode saat ini masih v0.3. [Rancangan cloud](../architecture/MIGRASI_PEDOMAN.md) · [CR-002](specifications/SRS_CHANGE_v0.4.md)
 
 Pedoman mata kuliah (`PEDOMAN PROJECT AKHIR PAM 2026`) menetapkan syarat yang menentukan nilai.
 Kontrak v0.4 sudah menutup desainnya; implementasi belum:
@@ -122,9 +122,9 @@ Kontrak v0.4 sudah menutup desainnya; implementasi belum:
 | D.9 | **Simpan & baca file lokal** | 🟡 lifecycle lampiran dirancang; D |
 | C.1 | Progress **mingguan** di README + push rutin | 🟡 progress dicatat per paket |
 
-Rancangan migrasi: [`docs/10_MIGRASI_PEDOMAN.md`](../../docs/10_MIGRASI_PEDOMAN.md) ·
-Perubahan SRS: [`docs/11_SRS_CHANGE_v0.4.md`](../../docs/11_SRS_CHANGE_v0.4.md) ·
-SRS review: [`docs/12_SRS_v0.4_REVIEW.md`](../../docs/12_SRS_v0.4_REVIEW.md)
+Rancangan migrasi: [`docs/architecture/MIGRASI_PEDOMAN.md`](../architecture/MIGRASI_PEDOMAN.md) ·
+Perubahan SRS: [`docs/archive/specifications/SRS_CHANGE_v0.4.md`](specifications/SRS_CHANGE_v0.4.md) ·
+SRS review: [`docs/archive/specifications/SRS_v0.4_REVIEW.md`](specifications/SRS_v0.4_REVIEW.md)
 
 ---
 
@@ -269,7 +269,7 @@ cd pam-app
 ```
 
 `10.0.2.2` is how the Android emulator reaches the host's `localhost`. The device and the backend
-must agree on the contract in [`docs/06_BACKEND_CONTRACT.md`](../../docs/06_BACKEND_CONTRACT.md); the
+must agree on the contract in [`docs/architecture/BACKEND_CONTRACT.md`](../architecture/BACKEND_CONTRACT.md); the
 build emits the app's exact request body to `app/build/contract/analysis-request.json`, which can
 be replayed against a live server with `curl` to prove compatibility without a device.
 
@@ -290,17 +290,17 @@ it: register a PAM account, connect a mailbox with an App Password, and point th
 backend. No Google Cloud project is involved anywhere.
 
 The decisions that removed Google Cloud from the architecture (IMAP, local accounts, hybrid
-storage, Turso) are recorded in [`docs/08_ROADMAP.md`](../../docs/08_ROADMAP.md) and
-[`docs/09_SRS_CHANGE_v0.3.md`](../../docs/09_SRS_CHANGE_v0.3.md). The v0.4 target moves transaction rows
+storage, Turso) are recorded in [`docs/product/ROADMAP.md`](../product/ROADMAP.md) and
+[`docs/archive/specifications/SRS_CHANGE_v0.3.md`](specifications/SRS_CHANGE_v0.3.md). The v0.4 target moves transaction rows
 from Room to Turso over REST; until the C1/C2 cutover, the app still runs the v0.3 local storage.
-See [`docs/12_SRS_v0.4_REVIEW.md`](../../docs/12_SRS_v0.4_REVIEW.md).
+See [`docs/archive/specifications/SRS_v0.4_REVIEW.md`](specifications/SRS_v0.4_REVIEW.md).
 
 ## Cost
 
 The entire stack runs at **zero cost, with no credit card**: mail is read over IMAP with a free
 App Password (no Cloud project, no OAuth verification), the LLM can be a local Ollama model with
 no account at all, the cloud database is Turso's free tier, and the backend is a single Node
-process that runs on a laptop. [`docs/07_FREE_STACK.md`](../../docs/07_FREE_STACK.md) has the per-component cost
+process that runs on a laptop. [`docs/operations/FREE_STACK.md`](../operations/FREE_STACK.md) has the per-component cost
 table, the three free LLM presets and the fully-offline fallback.
 
 ## Architecture

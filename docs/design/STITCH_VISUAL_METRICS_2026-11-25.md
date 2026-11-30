@@ -1,6 +1,6 @@
 # Metrik visual Stitch (render 393×852, DPR 2)
 
-Sumber: render lokal `code.html` dengan Playwright, viewport CSS 393×852, font Manrope termuat. Koordinat dalam **dp CSS**, origin = kiri-atas konten web (belum termasuk status bar Android ±24 dp). Full-page height tercatat per layar. File ini menjadi acuan implementasi Compose; screenshot referensi ada di `docs/evidence/stitch_redesign_2026-11-25/reference/`.
+Sumber: render lokal `code.html` dengan Playwright, viewport CSS 393×852, font Manrope termuat. Koordinat dalam **dp CSS**, origin = kiri-atas konten web (belum termasuk status bar Android ±24 dp). Full-page height tercatat per layar. File ini menjadi acuan implementasi Compose; screenshot referensi ada di `docs/reports/evidence/stitch_redesign_2026-11-25/reference/`.
 
 
 ## Masuk / Daftar

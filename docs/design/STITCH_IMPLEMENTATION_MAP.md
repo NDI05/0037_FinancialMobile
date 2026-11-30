@@ -23,13 +23,13 @@ Ringkasan (kartu bank opsi B, hero pengeluaran, kartu kategori 6 track, daftar t
 Transaksi (search 48 dp, chip 36 dp, grup tanggal, FAB lime 56 dp di atas nav), Detail, Tambah,
 Analisis, Pengaturan, Kelola Kategori, Gmail, dan sheet status ringkas. Screenshot sebelum/referensi/
 sesudah, tabel ukuran dp, deviasi platform (status bar 37,5 dp + nav ±49 dp), dan regresi fungsional
-ada di [evidence/stitch_redesign_2026-11-25](../evidence/stitch_redesign_2026-11-25/README.md).
+ada di [evidence/stitch_redesign_2026-11-25](../reports/evidence/stitch_redesign_2026-11-25/README.md).
 
 ## Status implementasi (25 November 2026)
 
 Kesembilan layar sudah dipetakan dan diimplementasikan pada branch `feature/stitch-redesign`.
 Bukti runtime per layar, batas bukti, dan screenshot ada di
-[evidence/stitch_2026-11-25](../evidence/stitch_2026-11-25/README.md). Gate saat ini: 640 unit test
+[evidence/stitch_2026-11-25](../reports/evidence/stitch_2026-11-25/README.md). Gate saat ini: 640 unit test
 lulus, `assembleDebug` dan `lintDebug` (0 error) lulus. Widget/notifikasi CR-010 sudah terpasang
 dan dirender nyata (widget 2×2 di launcher, 4×2 di host debug; copy notifikasi generik). Pengiriman notifikasi dari email Livin nyata dan Run Android Studio literal masih NOT RUN.
 

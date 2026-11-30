@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlin.time.Instant
 
 /**
- * Gmail port (FR-06…FR-21, NFR-26), exactly as specified in `docs/03_ARCHITECTURE.md` §5.
+ * Gmail port (FR-06…FR-21, NFR-26), exactly as specified in `docs/architecture/ARCHITECTURE.md` §5.
  *
  * The domain owns this interface; `data/gmail` provides two implementations behind it —
  * [GoogleGmailSource] (real, gated by `BuildConfig.PAM_GOOGLE_WEB_CLIENT_ID`) and
@@ -121,7 +121,7 @@ data class RawMessage(
 }
 
 /**
- * Analysis port (FR-34…FR-41, NFR-26), exactly as specified in `docs/03_ARCHITECTURE.md` §5.
+ * Analysis port (FR-34…FR-41, NFR-26), exactly as specified in `docs/architecture/ARCHITECTURE.md` §5.
  * The payload is aggregate-only (FR-35); the engine never receives email content.
  */
 interface AnalysisEngine {
