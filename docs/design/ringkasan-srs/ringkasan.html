@@ -6,7 +6,7 @@
 <title>PAM · Mockup Ringkasan</title>
 <style>
 @font-face{font-family:Manrope;src:url(manrope.ttf);font-weight:400 800;font-display:swap}
-:root{--paper:#fafaf7;--white:#fff;--ink:#171915;--muted:#575c51;--line:#e3e5da;--card:#202419;--card-line:#454b36;--card-muted:#e3e8d6;--lime:#d9f449}
+:root{--paper:#fafaf7;--white:#fff;--ink:#171915;--muted:#575c51;--line:#e3e5da;--card:#202419;--card-line:#454b36;--card-muted:#e3e8d6;--lime:#d9f449;--income:#c4dcbf;--positive:#a6efa9;--negative:#ffacaa}
 *{box-sizing:border-box}
 body{margin:0;background:#eceee6;color:var(--ink);font:650 14px/1.5 Manrope,system-ui,sans-serif}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
@@ -35,17 +35,22 @@ svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.75;fill:none;strok
 .bank-controls{display:flex;gap:4px}
 .bank-controls .control{background:#ffffff13;color:#fff}
 .bank-controls .control:focus-visible{outline-color:var(--lime)}
-.figures{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:12px;align-items:end;margin:26px 0 21px}
-.figures>div:last-child{text-align:right}
+.figures{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);column-gap:12px;row-gap:4px;align-items:baseline;margin:26px 0 21px}
+.figures>div{display:contents}
+.figures .label{grid-row:1}
+.figures .figure{grid-row:2;margin-top:0}
+.figures .expense>*{grid-column:1}
+.figures .income>*{grid-column:2;text-align:right;color:var(--income)}
 .label{display:block;color:var(--card-muted);font-size:12px}
 .figure{display:block;line-height:1.16;margin-top:4px;font-size:clamp(23px,7vw,32px);letter-spacing:-.058em;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.income .figure{font-size:clamp(15px,4.4vw,20px);letter-spacing:-.038em}
-.income .label{font-size:12px}
+.income .figure{font-size:clamp(14px,3.8vw,16px);letter-spacing:-.025em}
+.income .label{font-size:11px}
 .flow{border-top:1px solid var(--card-line);padding:17px 0 12px}
-.flow-line{display:flex;align-items:start;gap:9px;justify-content:space-between;flex-wrap:wrap}
-.flow-line strong{font-weight:800;display:block;font-size:24px;line-height:1.2;margin-top:4px;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
-.delta{display:inline-flex;align-items:center;gap:3px;min-height:27px;padding:3px 8px;border-radius:8px;color:var(--lime);background:#414b2c;font-size:12px;font-weight:800}
-.delta.down{color:#ffd7ba;background:#5a3f32}
+.flow strong{font-weight:800;display:block;font-size:24px;line-height:1.2;margin-top:4px;letter-spacing:-.05em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.delta{display:inline-block;padding:2px 6px;border-radius:6px;margin-top:5px;background:#ffffff0d;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+.flow .up{color:var(--positive)}
+.flow .down{color:var(--negative)}
+.flow .neutral{color:var(--card-muted)}
 .comparison{color:var(--card-muted);margin:9px 0 0;font-size:12px}
 .dots{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 0 4px}
 .dot{width:6px;height:6px;border-radius:20px;background:#8c947f}
@@ -62,7 +67,7 @@ dialog{border:1px solid var(--line);border-radius:20px;padding:20px;width:min(34
 dialog::backdrop{background:#17191555}
 dialog h2{font-size:17px;margin:0 0 7px}
 dialog .control{padding-inline:15px;background:var(--lime);font-weight:800}
-@media(max-width:360px){.main{padding-inline:13px}.bank-card{padding-inline:15px}.figures{gap:8px}.top{padding-inline:13px}}
+@media(max-width:360px){.main{padding-inline:13px}.bank-card{padding-inline:15px}.figures{column-gap:8px}.top{padding-inline:13px}}
 @media(prefers-reduced-motion:no-preference){.dot{transition:width .16s ease,background .16s ease}}
 </style>
 </head>
@@ -98,14 +103,13 @@ dialog .control{padding-inline:15px;background:var(--lime);font-weight:800}
         </div>
       </div>
       <div class="figures" aria-live="polite" aria-atomic="true">
-        <div><span class="label">Uang keluar</span><strong class="figure" id="expense"></strong></div>
+        <div class="expense"><span class="label">Uang keluar</span><strong class="figure" id="expense"></strong></div>
         <div class="income"><span class="label">Uang masuk · manual</span><strong class="figure" id="income"></strong></div>
       </div>
-      <div class="flow">
-        <div class="flow-line">
-          <div><span class="label">Arus kas bersih</span><strong id="net"></strong></div>
-          <span class="delta" id="delta"></span>
-        </div>
+      <div class="flow" aria-live="polite" aria-atomic="true">
+        <span class="label">Arus kas bersih</span>
+        <span class="delta" id="delta"></span>
+        <strong id="net"></strong>
         <p class="comparison" id="comparison"></p>
       </div>
       <div class="dots" id="dots" aria-label="Posisi kartu"></div>
@@ -129,7 +133,7 @@ dialog .control{padding-inline:15px;background:var(--lime);font-weight:800}
 const banks = [
   {name: "Mandiri", mark: "M", months: [{out: 1000000, in: 1450000}, {out: 850000, in: 1450000}]},
   {name: "BRI", mark: "B", months: [null, {out: 320000, in: 600000}]},
-  {name: "Jago", mark: "J", months: [{out: 150000, in: 400000}, {out: 180000, in: 400000}]}
+  {name: "Jago", mark: "J", months: [{out: 150000, in: 400000}, {out: 460000, in: 400000}]}
 ];
 const months = ["Oktober 2026", "November 2026"];
 const $ = id => document.getElementById(id);
@@ -137,6 +141,7 @@ const formatNumber = new Intl.NumberFormat("id-ID", {maximumFractionDigits: 0});
 const formatPercent = new Intl.NumberFormat("id-ID", {maximumFractionDigits: 1});
 const rupiah = value => (value < 0 ? "−" : "") + "Rp" + formatNumber.format(Math.abs(value));
 const signedMoney = value => (value > 0 ? "+" : "") + rupiah(value);
+const tone = value => value > 0 ? "up" : value < 0 ? "down" : "neutral";
 let bankIndex = 0;
 let monthIndex = months.length - 1;
 let swipeStart = null;
@@ -153,7 +158,8 @@ function render() {
   $("expense").textContent = current ? rupiah(current.out) : "—";
   $("income").textContent = current ? rupiah(current.in) : "—";
   const net = current ? current.in - current.out : null;
-  $("net").textContent = net === null ? "—" : rupiah(net);
+  $("net").textContent = net === null ? "—" : signedMoney(net);
+  $("net").className = tone(net);
   const delta = $("delta");
   delta.hidden = true;
   if (current && prior) {
@@ -164,7 +170,8 @@ function render() {
       const pct = difference / priorNet * 100;
       const prefix = pct > 0 ? "+" : pct < 0 ? "−" : "";
       delta.textContent = prefix + formatPercent.format(Math.abs(pct)) + "%";
-      delta.classList.toggle("down", pct < 0);
+      delta.className = "delta " + tone(pct);
+      delta.setAttribute("aria-label", delta.textContent + " dibanding bulan lalu");
       delta.hidden = false;
     }
   } else {

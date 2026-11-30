@@ -87,10 +87,10 @@
 
 ## Mockup Home Ringkasan satu section
 
-[Mockup interaktif](../design/ringkasan-srs/ringkasan.html) · [Pratinjau Home](../design/ringkasan-srs/ringkasan-preview.png)
+[Mockup interaktif](../design/ringkasan-srs/ringkasan.html) · [Pratinjau Home](../design/ringkasan-srs/ringkasan-preview.png) · [BRI sebelum dan sesudah](../design/ringkasan-srs/ringkasan-sebelum-sesudah.png) · [Arus kas positif dan negatif](../design/ringkasan-srs/ringkasan-arus-kas.png)
 
 1. **Kontrol layar**. Judul Ringkasan, ikon status pembaruan, pemilih bulan dan navigasi utama.
-2. **Kartu geser bank**. Satu kartu terlihat pada satu waktu. Nama bank di atas. Nominal keluar paling besar di kiri dan nominal masuk dari catatan manual lebih kecil di kanan. Bagian bawah kartu memuat arus kas bersih dan perbandingan bulan sebelumnya untuk bank yang sama.
+2. **Kartu geser bank**. Satu kartu terlihat pada satu waktu. Nama bank di atas. Nominal keluar paling besar di kiri dan nominal masuk dari catatan manual lebih kecil dengan hijau lembut di kanan. Kedua nominal sejajar pada garis dasar angka. Arus kas bersih positif tampil hijau, negatif merah, dan nol netral. Persentase pembanding ditampilkan kecil tepat di atas nominal arus kas dan warnanya mengikuti arah perubahan.
 3. **Contoh Mandiri**. Uang masuk Rp1.450.000 dikurangi uang keluar Rp850.000 menghasilkan arus kas bersih Rp600.000. Arus kas bersih Oktober Rp450.000. Selisih November +Rp150.000 atau +33,3%.
 4. **Perbandingan**. Persentase mengikuti basis bulan sebelumnya yang sebanding dan positif pada mockup. Jika angka bulan sebelumnya hilang atau periodenya tidak sebanding, tampilkan status pembanding belum tersedia. Jika basis nol atau negatif, gunakan selisih rupiah untuk menghindari persentase yang menyesatkan.
 5. **Arah revisi**. FR-77 versi v0.7 menyebut jumlah transaksi sebagai headline. Desain terbaru memindahkan fokus ke nominal keluar. Metrik tambahan FR-30, jalur drill-down FR-32, dan tampilan widget CR-010 memerlukan keputusan penempatan sebelum revisi dikunci.
