@@ -12,6 +12,14 @@
 | Desain Home satu kartu utama disetujui pemilik pada 30 November 2026 WIB. | Kartu bank memakai hierarki nominal, perataan, warna arus kas, dan posisi persentase sesuai mockup yang disetujui di bawah. |
 | Widget dan notifikasi menjadi fitur PAM. | Tambahkan persyaratan formal menggunakan CR-010. Detail pengiriman latar dan pengujian menjadi bagian acceptance. |
 
+## Pemilihan bank saat daftar dan mencatat transaksi
+
+- Setelah masuk dengan Google untuk pertama kali, pengguna wajib menambahkan minimal satu bank. Dropdown dapat dicari dan menerima beberapa pilihan. Opsi **Bank lain** memungkinkan pengguna mengetik nama jika banknya tidak ditemukan. Pengguna dapat menambah atau mengelola pilihannya dari Pengaturan.
+- Setiap pemasukan dan pengeluaran manual harus terhubung ke salah satu bank yang dipilih pengguna. Jika hanya satu bank, formulir boleh memilihnya otomatis dan tetap memperlihatkan pilihan tersebut. Pengguna dengan bank selain Mandiri, BRI, dan Jago tetap dapat memakai PAM melalui pencatatan manual.
+- Pilihan bank di katalog dan dukungan impor adalah dua hal terpisah. Mandiri, BRI, dan Jago menerima impor pengeluaran hanya setelah konektor dan template masing-masing tervalidasi. Bank lain serta nama khusus memakai pencatatan manual.
+- Kandidat katalog adalah [data-bank-indonesia](https://github.com/riobahtiar/data-bank-indonesia) yang menyatakan lisensi MIT. Cocokkan nama aktif dan alias dengan [Daftar Peserta BI-FAST Bank Indonesia](https://www.bi.go.id/id/fungsi-utama/sistem-pembayaran/ritel/infrastruktur/Documents/List-Peserta-BI-FAST.pdf). Daftar BI-FAST adalah daftar peserta, sehingga perlu menyaring lembaga nonbank dan menyediakan pilihan Bank lain. Usulan teknis: simpan snapshot JSON yang ditinjau dan sajikan dari API Go PAM. GitHub berfungsi sebagai sumber data, sedangkan dropdown memakai katalog PAM.
+- Usulan untuk peninjauan: jika bank sudah dipakai transaksi, arsipkan dari pilihan baru dan pertahankan identitasnya di riwayat. Pastikan pengguna tetap punya minimal satu pilihan aktif.
+
 ## A. Revisi SRS
 
 | Referensi | Perubahan yang dibutuhkan | Kriteria penerimaan yang harus tertulis |
@@ -19,9 +27,9 @@
 | §3.1, §3.11, FR-51/53/57/72–74, OI-28 | Tetapkan alur Google Sign-In dan pendaftaran Google. Pensiunkan FR-51 untuk kata sandi sebagai jalur produk, sesuaikan FR-53 untuk pembatasan percobaan pada endpoint Google, dan pertahankan FR-57 untuk sesi PAM. Definisikan pendaftaran akun baru dan migrasi identitas lama. | Pengguna baru dan lama yang sudah tertaut masuk lewat Google. OAuth Gmail adalah persetujuan terpisah dengan pilihan tautkan atau lewati. Putus Gmail menghentikan impor, dan logout PAM mencabut sesi perangkat. |
 | FR-73, FR-47, AC09/14 | Pertahankan syarat membuktikan kepemilikan akun lama sebelum penautan. Tetapkan alur migrasi yang diotorisasi pemilik. Penghapusan data memakai verifikasi Google yang baru dan konfirmasi eksplisit. | Identitas lama tetap memakai pemilik dan data yang sama. Akun lama yang belum tertaut punya jalur migrasi/dukungan yang sah. Penghapusan dapat dilakukan oleh pengguna Google-only. |
 | FR-11–22, FR-26, FR-75–76, AC15, DR terkait | Tegaskan pemasukan manual untuk ketiga bank. Setiap pengeluaran hasil impor memerlukan pengirim, template, metode, tanggal, nominal, arah, dan status sukses yang sudah diverifikasi. | Satu notifikasi pengeluaran valid membuat maksimal satu baris. Notifikasi masuk, gagal, ambigu, atau belum didukung tercatat sebagai hasil lewati/tinjau sesuai mekanisme audit. Impor email tidak pernah membuat CREDIT. |
-| FR-30–33, FR-77–78 | Pertahankan target tiga bank. Revisi FR-77 untuk mengganti headline jumlah transaksi dengan nominal uang keluar. Gunakan tata letak satu kartu utama yang sudah disetujui. Tentukan lokasi metrik tambahan dan atribusi transaksi manual ke bank. | Nilai kartu dan daftar transaksi memakai bank serta bulan yang sama. Gross masuk/keluar menampilkan kontributor yang tepat. Perbandingan memakai periode, bank, definisi metrik, dan cakupan yang sebanding. |
-| OI-25, BR-02/03 | Dokumentasikan batas perlakuan transfer sendiri lintas bank. Usulan interim mengikuti baseline. Gross tetap menghitung transaksi yang tercatat, transfer sendiri yang ditandai keluar dari nilai terklasifikasi, dan refund manual yang ditautkan mengikuti BR-03. | Dua sisi transfer tidak dilink otomatis dari nominal atau merchant. Perlakuan rekening lawan, transfer satu sisi, dan biaya transfer menunggu keputusan pemilik. |
-| CR-010 W-01–03 | Tambahkan widget Android. Satu kartu bank per widget. Tampilkan nama bank, bulan WIB dan jumlah transaksi. Dukung state belum login, memuat, kosong, offline dan gagal. | Jumlah cocok dengan daftar transaksi untuk bank dan periode yang sama. Penyesuaian tampilan widget terhadap desain Home yang baru menunggu review. Tap membawa pengguna ke Ringkasan. Data pemilik lama hilang dari widget saat logout/ganti akun. |
+| FR-30–33, FR-77–78 | Pertahankan target tiga bank. Revisi FR-77 untuk mengganti headline jumlah transaksi dengan nominal uang keluar. Gunakan tata letak satu kartu utama yang sudah disetujui. Tentukan lokasi metrik tambahan. Setiap transaksi manual wajib memakai bank yang dipilih pengguna. | Nilai kartu dan daftar transaksi memakai bank serta bulan yang sama. Gross masuk/keluar menampilkan kontributor yang tepat. Perbandingan memakai periode, bank, definisi metrik, dan cakupan yang sebanding. |
+| OI-25, BR-02/03 | Keluarkan perpindahan dana antar rekening sendiri dari pencatatan baru. Pisahkan transaksi pembayaran ke pihak lain yang memakai metode transfer. Tinjau perlakuan data historis dan biaya yang muncul sebagai debit terpisah. | Tidak ada entri pasangan transfer sendiri atau pencocokan otomatis dari nominal. Notifikasi yang ambigu tidak otomatis menjadi pengeluaran. |
+| CR-010 W-01–03 | Widget mengikuti kartu Home untuk satu bank per widget. Tampilkan nama bank, bulan WIB, uang keluar, uang masuk, arus kas bersih, dan pembanding saat tersedia. Sesuaikan proporsi dengan ruang launcher. | Angka dan tanda sama dengan Home pada bank/periode yang sama. Tap membuka Ringkasan. Snapshot pemilik lama dibersihkan setelah logout/ganti akun. |
 | CR-010 N-01–03 | Tambahkan notifikasi impor baru yang bersifat opt-in. Kelompokkan transaksi per siklus setelah commit server. Notifikasi generik memiliki aksi ke detail atau daftar terkait. | Notifikasi tampil saat aplikasi ditutup normal pada perangkat uji dengan izin aktif. Uji bahwa backfill, replay, duplikat, dan entri manual tidak memicu notifikasi. Tap memeriksa sesi dan kepemilikan. |
 | FR-67, NFR-15/23/29/31/32 | Nyatakan batas yang diukur. Riwayat setahun WIB, antrean kategori setelah backfill, pemulihan, benchmark dan pembiayaan pilot. Kondisi aktual dicatat sebagai bukti delivery. | Sukses impor dan backup terlihat dari bukti runtime. Klaim presisi dan biaya memerlukan hasil pengukuran. |
 | Appendix A dan keterlacakan | Susun A1 Use Case, A2 ERD, A3 Activity, A4 Kamus Data. Perbarui kebutuhan, glosarium, daftar isi, matriks FR/NFR/AC, dan diagram untuk keputusan yang disahkan. | Gunakan skill Excalidraw proyek untuk sumber editable dan PNG. ERD dan Kamus Data membedakan skema yang sudah ada dari atribut atau entitas yang baru direncanakan. |
@@ -94,19 +102,21 @@
 2. **Kartu geser bank**. Satu kartu terlihat pada satu waktu. Nama bank di atas. Nominal keluar paling besar di kiri dan nominal masuk dari catatan manual lebih kecil dengan hijau lembut di kanan. Kedua nominal sejajar pada garis dasar angka. Arus kas bersih positif tampil hijau dengan tanda plus, negatif merah dengan tanda minus, dan nol netral. Jika tersedia, persentase pembanding ditampilkan kecil tepat di atas nominal arus kas. Warna persentase mengikuti arah perubahan terhadap bulan sebelumnya, terpisah dari tanda arus kas bulan berjalan.
 3. **Contoh Mandiri**. Uang masuk Rp1.450.000 dikurangi uang keluar Rp850.000 menghasilkan arus kas bersih Rp600.000. Arus kas bersih Oktober Rp450.000. Selisih November +Rp150.000 atau +33,3%.
 4. **Perbandingan**. Persentase mengikuti basis bulan sebelumnya yang sebanding dan positif pada mockup. Jika angka bulan sebelumnya hilang atau periodenya tidak sebanding, tampilkan status pembanding belum tersedia. Jika basis nol atau negatif, gunakan selisih rupiah untuk menghindari persentase yang menyesatkan.
-5. **Arah revisi**. FR-77 versi v0.7 menyebut jumlah transaksi sebagai headline. Desain terbaru memindahkan fokus ke nominal keluar. Metrik tambahan FR-30, jalur drill-down FR-32, dan tampilan widget CR-010 memerlukan keputusan penempatan sebelum revisi dikunci.
+5. **Arah revisi**. FR-77 versi v0.7 menyebut jumlah transaksi sebagai headline. Desain terbaru memindahkan fokus ke nominal keluar. Metrik tambahan FR-30, jalur drill-down FR-32, memerlukan keputusan penempatan sebelum revisi dikunci.
 
-Mockup menggunakan data sintetis. Seluruh nilai kartu mengikuti bank yang sedang terlihat. Pemasukan pada contoh dianggap sudah diberi bank oleh pengguna. Cara mengaitkan transaksi manual ke bank masih terbuka.
+Mockup menggunakan data sintetis. Seluruh nilai kartu mengikuti bank yang sedang terlihat. Pemasukan pada contoh dianggap sudah diberi bank oleh pengguna. Sesuai keputusan pemilik, transaksi manual wajib memakai bank yang dipilih saat pendaftaran atau ditambahkan lewat Pengaturan.
 
 ## Keputusan tersisa sebelum cakupan dikunci
 
 - [ ] Tetapkan cara migrasi akun PAM lama yang belum tertaut ke Google serta cara verifikasi ulang sebelum penghapusan.
 - [x] Desain Home satu kartu utama disetujui, termasuk perataan dan warna nominal serta posisi persentase pembanding.
 - [ ] Tentukan lokasi metrik tambahan FR-30 dan jalur ke daftar kontributor FR-32. Putuskan apakah perlu tampilan gabungan “Semua bank”.
-- [ ] Tentukan apakah entri manual harus, boleh, atau tidak boleh diberi bank. Keputusan ini menentukan apakah pemasukan manual ikut dihitung dalam kartu bank.
-- [ ] Putuskan perlakuan transfer sendiri lintas bank dan kasus satu sisi berdasarkan OI-25.
+- [x] Wajib menetapkan minimal satu bank saat pendaftaran dan memilih bank pada setiap transaksi manual. Daftar bank dapat dikelola dari Pengaturan.
+- [x] Perpindahan dana antar rekening sendiri berada di luar cakupan pencatatan.
+- [ ] Tentukan perlakuan biaya transfer yang muncul sebagai debit terpisah dan data transfer historis.
 - [ ] Tetapkan kriteria aktivasi per bank/metode dan jalur sumber BRI/Jago berdasarkan contoh email yang disamarkan.
-- [ ] Setujui rincian CR-010 serta pengiriman latar yang akan diuji. Putuskan profil hosting rilis dan verifikasi batas biaya.
+- [x] Widget mengikuti tampilan dan metrik kartu Home.
+- [ ] Tetapkan kriteria dan bukti pengiriman notifikasi saat aplikasi ditutup normal. Putuskan profil hosting rilis dan verifikasi batas biaya.
 - [ ] Periksa pedoman akademik asli untuk OI-27, lalu tetapkan versi revisi SRS dan matriks penerimaannya.
 
 ## Sumber pembanding
