@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PAM — Mockup Ringkasan bulanan</title>
+<style>
+@font-face{font-family:Manrope;src:url(manrope.ttf);font-weight:400 800;font-display:swap}
+:root{--ink:#171915;--paper:#fafaf7;--surface:#fff;--muted:#54584d;--line:#e3e4dc;--lime:#d9f449;--green:#286039;--soft:#f1f3e9}
+*{box-sizing:border-box}
+body{margin:0;background:#edece5;color:var(--ink);font:600 14px/1.5 Manrope,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;min-height:48px;border:0;background:none}
+button:focus-visible{outline:3px solid #346931;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.shell{max-width:420px;margin:auto;min-height:100svh;background:var(--paper);padding:18px 20px 22px}
+.top{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;text-align:center}
+.top h1{font-size:20px;margin:0;font-weight:800}
+.mark{background:var(--ink);color:var(--lime);width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:19px;font-weight:800}
+.back{font-size:24px;border-radius:14px;background:var(--surface);width:48px}
+.demo{margin:10px 0 14px;color:var(--muted);font-size:12px;text-align:center}
+.period{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;padding:0 3px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.period button{min-width:48px;font-size:24px}
+.hero{background:var(--ink);color:white;border-radius:24px;padding:16px 18px 10px;touch-action:pan-y}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.hero-top strong{font-size:17px}
+.bank-mark{display:inline-grid;place-items:center;width:34px;height:34px;background:#393c34;border-radius:10px;color:var(--lime);margin-right:9px}
+.hero-arrow{background:#34382f;border-radius:12px;min-width:48px;font-size:22px}
+.hero-stat{width:100%;text-align:left;padding:12px 0;color:inherit}
+.hero-stat strong{font-size:34px;font-weight:800;display:block;line-height:1.16;font-variant-numeric:tabular-nums}
+.hero-stat span{color:#d4d7c9;font-size:13px}
+.hero-footer{border-top:1px solid #424539;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hero-link{color:var(--lime);text-align:left;padding:0}
+.dots{display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:10px;background:#787b71}
+.dot.on{background:var(--lime);width:20px}
+.section-title{font-size:17px;margin:18px 0 9px;font-weight:800}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.metric{display:block;text-align:left;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--surface);min-width:0}
+.metric span{display:block;color:var(--muted);font-size:12px}
+.metric strong{display:block;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.metric.net{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft)}
+.hint{color:var(--muted);font-size:12px;margin:8px 0 13px}
+.compare{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:11px 13px}
+.compare strong{display:block;color:var(--green);font-size:14px}
+.compare span{color:var(--muted);font-size:12px}
+.cta{width:100%;margin-top:12px;border-radius:15px;background:var(--lime);font-weight:800}
+.summary-list{margin:13px 0 0;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--surface)}
+.row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:10px 13px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row span{overflow-wrap:anywhere}
+.row small{display:block;color:var(--muted);font-size:12px}
+.row strong{text-align:right;overflow-wrap:anywhere}
+.tag{padding:4px 8px;border-radius:7px;background:var(--soft);font-size:12px}
+.drill-total{margin:12px 0 3px;font-size:25px;font-variant-numeric:tabular-nums}
+.scope{margin:7px 0 12px;color:var(--muted)}
+.empty{padding:14px;background:var(--surface);border-radius:12px;color:var(--muted)}
+.notice{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft);color:var(--muted);font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:350px){.shell{padding-inline:12px}.metric strong{font-size:16px}.hero{padding-inline:12px}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="top"><span id="mark" class="mark" aria-label="PAM">P</span><button id="back" class="back" type="button" aria-label="Kembali" hidden>‹</button><h1 id="title">Ringkasan</h1><span></span></header>
+  <p class="demo">Mockup PAM · data contoh</p>
+  <section id="summary">
+    <div class="period"><button id="older" aria-label="Bulan sebelumnya">‹</button><strong id="period"></strong><button id="newer" aria-label="Bulan berikutnya">›</button></div>
+    <div class="hero" id="hero" aria-roledescription="Kartu bank geser" aria-label="Pilih bank">
+      <div class="hero-top"><strong><span class="bank-mark" id="bank-initial"></span><span id="bank"></span></strong><div><button class="hero-arrow" id="prev-bank" aria-label="Bank sebelumnya">‹</button> <button class="hero-arrow" id="next-bank" aria-label="Bank berikutnya">›</button></div></div>
+      <button id="card" class="hero-stat"><strong id="count"></strong><span>transaksi tercatat</span></button>
+      <div class="hero-footer"><button id="open-all" class="hero-link">Lihat transaksi <span aria-hidden="true">↗</span></button><div id="dots" class="dots" aria-hidden="true"></div></div>
+    </div>
+    <h2 class="section-title" id="metrics-title">Arus kas tercatat</h2>
+    <div class="grid">
+      <button id="income" class="metric"><span>Masuk · manual</span><strong></strong></button>
+      <button id="expense" class="metric"><span>Keluar · tercatat</span><strong></strong></button>
+      <button id="net" class="metric net"><span>Arus kas bersih</span><strong></strong></button>
+    </div>
+    <p class="hint">Angka dari transaksi yang tercatat di PAM.</p>
+    <div class="compare"><strong id="comparison"></strong><span id="compare-base"></span></div>
+    <button id="open-details" class="cta">Rincian bulan <span aria-hidden="true">→</span></button>
+  </section>
+  <section id="details" hidden>
+    <p id="details-scope" class="scope"></p>
+    <div id="meta-list" class="summary-list"></div>
+    <h2 class="section-title">Menurut kategori</h2>
+    <div id="categories" class="summary-list"></div>
+    <p class="notice">Ketuk metrik atau kategori untuk melihat transaksi pembentuk angkanya.</p>
+  </section>
+  <section id="transactions" hidden>
+    <p id="tx-scope" class="scope"></p>
+    <h2 id="tx-total" class="drill-total"></h2>
+    <p id="tx-count" class="hint"></p>
+    <div id="tx-list" class="summary-list"></div>
+  </section>
+</main>
+<script>
+const data = {
+  Mandiri: {
+    source: "Livin by Mandiri",
+    rows: [
+      ["Uang saku", "Pemasukan", 1250000, "Manual", "7 Nov"],
+      ["Penggantian biaya", "Pemasukan", 200000, "Manual", "11 Nov"],
+      ["Belanja kebutuhan", "Belanja", -400000, "Gmail", "13 Nov"],
+      ["Perjalanan", "Transportasi", -250000, "Gmail", "18 Nov"],
+      ["Iuran rumah", "Rumah tangga", -200000, "Gmail", "20 Nov"]
+    ],
+    prior: [
+      ["Uang saku", "Pemasukan", 1350000, "Manual", "7 Okt"],
+      ["Belanja kebutuhan", "Belanja", -600000, "Gmail", "13 Okt"],
+      ["Perjalanan", "Transportasi", -400000, "Gmail", "18 Okt"]
+    ],
+    coverage: "Lengkap untuk sumber contoh"
+  },
+  BRI: {
+    source: "Notifikasi BRI · contoh",
+    rows: [["Uang saku", "Pemasukan", 600000, "Manual", "7 Nov"], ["Belanja", "Belanja", -320000, "Gmail", "17 Nov"]],
+    prior: [],
+    coverage: "Lengkap untuk sumber contoh"
+  },
+  Jago: {
+    source: "Notifikasi Jago · contoh",
+    rows: [["Uang saku", "Pemasukan", 400000, "Manual", "7 Nov"], ["Makan siang", "Belum berkategori", -180000, "Gmail", "17 Nov"]],
+    prior: [["Belanja", "Belanja", -150000, "Gmail", "17 Okt"]],
+    coverage: "Cakupan parsial · contoh"
+  }
+};
+const names = Object.keys(data);
+const labels = {summary:"Ringkasan", details:"Rincian bulan", transactions:"Transaksi"};
+const $ = id => document.getElementById(id);
+const money = value => new Intl.NumberFormat("id-ID", {style:"currency", currency:"IDR", maximumFractionDigits:0}).format(value);
+let index = 0;
+let month = 1;
+let screen = "summary";
+let returnScreen = "summary";
+let swipeStart;
+const name = () => names[index];
+const period = () => (month ? "November" : "Oktober") + " 2026";
+const bank = () => data[name()];
+const rows = () => month ? bank().rows : bank().prior;
+const total = selected => selected.reduce((sum, row) => sum + row[2], 0);
+const debit = row => row[2] < 0;
+const credit = row => row[2] > 0;
+const categorized = row => row[1] !== "Belum berkategori";
+function go(target) {
+  if (target === "transactions") returnScreen = screen;
+  screen = target;
+  for (const view of Object.keys(labels)) $(view).hidden = view !== target;
+  $("title").textContent = labels[target];
+  $("mark").hidden = target !== "summary";
+  $("back").hidden = target === "summary";
+  window.scrollTo(0, 0);
+}
+function selectBank(change) {
+  index = (index + change + names.length) % names.length;
+  render();
+}
+function render() {
+  const selected = rows();
+  const inc = total(selected.filter(credit));
+  const out = -total(selected.filter(debit));
+  $("bank").textContent = name();
+  $("bank-initial").textContent = name()[0];
+  $("period").textContent = period();
+  $("older").disabled = !month;
+  $("newer").disabled = !!month;
+  $("count").textContent = selected.length;
+  $("card").setAttribute("aria-label", name() + ", " + selected.length + " transaksi, buka daftar");
+  $("dots").replaceChildren(...names.map((_, i) => {
+    const dot = document.createElement("span");
+    dot.className = i === index ? "dot on" : "dot";
+    return dot;
+  }));
+  $("income").querySelector("strong").textContent = money(inc);
+  $("expense").querySelector("strong").textContent = money(out);
+  $("net").querySelector("strong").textContent = money(inc - out);
+  const prior = -total(bank().prior.filter(debit));
+  if (month && prior > 0 && name() === "Mandiri") {
+    const difference = out - prior;
+    const rate = new Intl.NumberFormat("id-ID", {maximumFractionDigits:1}).format(Math.abs(difference) / prior * 100);
+    const direction = difference < 0 ? "turun" : difference > 0 ? "naik" : "tetap";
+    $("comparison").textContent = "Pengeluaran " + direction + " " + rate + "%";
+    $("compare-base").textContent = money(Math.abs(difference)) + " selisih dari Oktober 2026";
+  } else {
+    $("comparison").textContent = "Perbandingan tidak tersedia";
+    $("compare-base").textContent = "Perlu bulan sebelumnya dengan cakupan sebanding.";
+  }
+}
+function rowElement(label, value, subtitle, action) {
+  const element = document.createElement(action ? "button" : "div");
+  element.className = "row";
+  const left = document.createElement("span");
+  left.textContent = label;
+  if (subtitle) {
+    const sub = document.createElement("small");
+    sub.textContent = subtitle;
+    left.append(sub);
+  }
+  const right = document.createElement("strong");
+  right.textContent = value;
+  element.append(left, right);
+  if (action) element.onclick = action;
+  return element;
+}
+function showTransactions(label, filter = () => true, gross = false) {
+  const selected = rows().filter(filter);
+  $("tx-scope").textContent = [name(), period(), label].join(" · ");
+  $("tx-total").textContent = gross ? money(Math.abs(total(selected))) : money(total(selected));
+  $("tx-count").textContent = selected.length + " transaksi";
+  if (selected.length) {
+    $("tx-list").replaceChildren(...selected.map(row => rowElement(row[0], money(row[2]), [row[4],row[3],row[1]].join(" · "))));
+  } else {
+    $("tx-list").replaceChildren(rowElement("Tidak ada transaksi dalam filter ini.", "", ""));
+  }
+  go("transactions");
+}
+function showDetails() {
+  $("details-scope").textContent = [name(), period()].join(" · ");
+  const selected = rows();
+  const manual = row => row[3] === "Manual";
+  const unassigned = row => !categorized(row);
+  const classifiedIncome = row => credit(row) && categorized(row);
+  const classifiedExpense = row => debit(row) && categorized(row);
+  $("meta-list").replaceChildren(
+    rowElement("Sumber email", bank().source),
+    rowElement("Cakupan impor", !month && !selected.length ? "Belum ada data impor" : bank().coverage),
+    rowElement("Arus kas bersih", money(total(selected)), "Buka komponen masuk dan keluar", () => showTransactions("Komponen arus kas bersih")),
+    rowElement("Masuk terklasifikasi", money(total(selected.filter(classifiedIncome))), "", () => showTransactions("Masuk terklasifikasi", classifiedIncome, true)),
+    rowElement("Keluar terklasifikasi", money(-total(selected.filter(classifiedExpense))), "", () => showTransactions("Keluar terklasifikasi", classifiedExpense, true)),
+    rowElement("Transaksi manual", String(selected.filter(manual).length), "", () => showTransactions("Manual", manual)),
+    rowElement("Belum berkategori", String(selected.filter(unassigned).length), "", () => showTransactions("Belum berkategori", unassigned))
+  );
+  const categories = [...new Set(selected.filter(debit).map(row => row[1]))];
+  $("categories").replaceChildren(
+    ...categories.map(category => {
+      const match = row => row[1] === category && debit(row);
+      return rowElement(category, money(-total(selected.filter(match))), "", () => showTransactions(category, match, true));
+    })
+  );
+  if (!categories.length) $("categories").append(rowElement("Belum ada pengeluaran", ""));
+  go("details");
+}
+$("prev-bank").onclick = () => selectBank(-1);
+$("next-bank").onclick = () => selectBank(1);
+$("older").onclick = () => {month = 0; render();};
+$("newer").onclick = () => {month = 1; render();};
+$("back").onclick = () => go(screen === "transactions" ? returnScreen : "summary");
+$("open-details").onclick = showDetails;
+$("net").onclick = showDetails;
+$("income").onclick = () => showTransactions("Masuk", credit, true);
+$("expense").onclick = () => showTransactions("Keluar", debit, true);
+$("card").onclick = $("open-all").onclick = () => showTransactions("Semua arah");
+$("hero").addEventListener("touchstart", event => {swipeStart = event.touches[0].clientX;}, {passive:true});
+$("hero").addEventListener("touchend", event => {
+  if (swipeStart === undefined) return;
+  const delta = event.changedTouches[0].clientX - swipeStart;
+  swipeStart = undefined;
+  if (Math.abs(delta) > 45) selectBank(delta < 0 ? 1 : -1);
+}, {passive:true});
+render();
+</script>
+</body>
+</html>
