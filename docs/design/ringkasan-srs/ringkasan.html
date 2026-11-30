@@ -3,260 +3,201 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PAM — Mockup Ringkasan bulanan</title>
+<title>PAM · Mockup Ringkasan</title>
 <style>
 @font-face{font-family:Manrope;src:url(manrope.ttf);font-weight:400 800;font-display:swap}
-:root{--ink:#171915;--paper:#fafaf7;--surface:#fff;--muted:#54584d;--line:#e3e4dc;--lime:#d9f449;--green:#286039;--soft:#f1f3e9}
+:root{--paper:#fafaf7;--white:#fff;--ink:#171915;--muted:#575c51;--line:#e3e5da;--card:#202419;--card-line:#454b36;--card-muted:#e3e8d6;--lime:#d9f449}
 *{box-sizing:border-box}
-body{margin:0;background:#edece5;color:var(--ink);font:600 14px/1.5 Manrope,system-ui,sans-serif}
-button{font:inherit;color:inherit;cursor:pointer;min-height:48px;border:0;background:none}
-button:focus-visible{outline:3px solid #346931;outline-offset:2px}
-button:disabled{opacity:.45;cursor:default}
-.shell{max-width:420px;margin:auto;min-height:100svh;background:var(--paper);padding:18px 20px 22px}
-.top{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;text-align:center}
-.top h1{font-size:20px;margin:0;font-weight:800}
-.mark{background:var(--ink);color:var(--lime);width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:19px;font-weight:800}
-.back{font-size:24px;border-radius:14px;background:var(--surface);width:48px}
-.demo{margin:10px 0 14px;color:var(--muted);font-size:12px;text-align:center}
-.period{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;padding:0 3px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
-.period button{min-width:48px;font-size:24px}
-.hero{background:var(--ink);color:white;border-radius:24px;padding:16px 18px 10px;touch-action:pan-y}
-.hero-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
-.hero-top strong{font-size:17px}
-.bank-mark{display:inline-grid;place-items:center;width:34px;height:34px;background:#393c34;border-radius:10px;color:var(--lime);margin-right:9px}
-.hero-arrow{background:#34382f;border-radius:12px;min-width:48px;font-size:22px}
-.hero-stat{width:100%;text-align:left;padding:12px 0;color:inherit}
-.hero-stat strong{font-size:34px;font-weight:800;display:block;line-height:1.16;font-variant-numeric:tabular-nums}
-.hero-stat span{color:#d4d7c9;font-size:13px}
-.hero-footer{border-top:1px solid #424539;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.hero-link{color:var(--lime);text-align:left;padding:0}
-.dots{display:flex;align-items:center;gap:6px}
-.dot{width:7px;height:7px;border-radius:10px;background:#787b71}
-.dot.on{background:var(--lime);width:20px}
-.section-title{font-size:17px;margin:18px 0 9px;font-weight:800}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.metric{display:block;text-align:left;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--surface);min-width:0}
-.metric span{display:block;color:var(--muted);font-size:12px}
-.metric strong{display:block;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.metric.net{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft)}
-.hint{color:var(--muted);font-size:12px;margin:8px 0 13px}
-.compare{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:11px 13px}
-.compare strong{display:block;color:var(--green);font-size:14px}
-.compare span{color:var(--muted);font-size:12px}
-.cta{width:100%;margin-top:12px;border-radius:15px;background:var(--lime);font-weight:800}
-.summary-list{margin:13px 0 0;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--surface)}
-.row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:10px 13px;border-bottom:1px solid var(--line)}
-.row:last-child{border-bottom:0}
-.row span{overflow-wrap:anywhere}
-.row small{display:block;color:var(--muted);font-size:12px}
-.row strong{text-align:right;overflow-wrap:anywhere}
-.tag{padding:4px 8px;border-radius:7px;background:var(--soft);font-size:12px}
-.drill-total{margin:12px 0 3px;font-size:25px;font-variant-numeric:tabular-nums}
-.scope{margin:7px 0 12px;color:var(--muted)}
-.empty{padding:14px;background:var(--surface);border-radius:12px;color:var(--muted)}
-.notice{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft);color:var(--muted);font-size:12px}
+body{margin:0;background:#eceee6;color:var(--ink);font:650 14px/1.5 Manrope,system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:3px solid #307440;outline-offset:3px}
+button:disabled{opacity:.38;cursor:default}
 [hidden]{display:none!important}
-@media(max-width:350px){.shell{padding-inline:12px}.metric strong{font-size:16px}.hero{padding-inline:12px}}
+svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.home{max-width:430px;min-height:100svh;margin:auto;background:var(--paper);display:flex;flex-direction:column}
+.system{height:36px;padding:8px 24px 0;display:flex;align-items:center;justify-content:space-between;font-size:12px;flex:none}
+.system-icons{display:flex;align-items:center;gap:7px}
+.system-icons svg{width:16px;height:16px}
+.top{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:8px 20px 14px;text-align:center}
+.top h1{font-size:21px;line-height:1.3;font-weight:800;margin:0}
+.mark{display:grid;place-items:center;background:var(--ink);color:var(--lime);width:32px;height:32px;border-radius:10px;font-size:18px;font-weight:800}
+.control{min-width:48px;min-height:48px;display:inline-grid;place-items:center;border-radius:13px}
+.top .control{background:#efefe9}
+.main{padding:0 18px 24px;flex:1}
+.period{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;min-height:50px;padding-inline:3px;text-align:center;border:1px solid var(--line);border-radius:15px;background:var(--white);margin-bottom:14px}
+.period strong{font-size:15px;font-weight:800}
+.bank-card{position:relative;overflow:hidden;isolation:isolate;border-radius:25px;background:linear-gradient(148deg,#2c3323 0%,#202419 52%,#191e14 100%);color:#fff;padding:19px 17px 13px;touch-action:pan-y}
+.bank-card::before{content:"";position:absolute;z-index:-1;top:-136px;right:-130px;width:366px;height:366px;border-radius:50%;border:1px solid #4f5938;box-shadow:0 0 0 26px #ffffff05,0 0 0 52px #ffffff05;pointer-events:none}
+.bank-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bank-identity{display:flex;align-items:center;gap:10px;min-width:0}
+.bank-mark{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:12px;background:var(--lime);color:var(--ink);font-size:17px;font-weight:800}
+.bank-identity h2{font-weight:800;font-size:18px;line-height:1.2;margin:0}
+.bank-controls{display:flex;gap:4px}
+.bank-controls .control{background:#ffffff13;color:#fff}
+.bank-controls .control:focus-visible{outline-color:var(--lime)}
+.figures{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:12px;align-items:end;margin:26px 0 21px}
+.figures>div:last-child{text-align:right}
+.label{display:block;color:var(--card-muted);font-size:12px}
+.figure{display:block;line-height:1.16;margin-top:4px;font-size:clamp(23px,7vw,32px);letter-spacing:-.058em;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.income .figure{font-size:clamp(15px,4.4vw,20px);letter-spacing:-.038em}
+.income .label{font-size:12px}
+.flow{border-top:1px solid var(--card-line);padding:17px 0 12px}
+.flow-line{display:flex;align-items:start;gap:9px;justify-content:space-between;flex-wrap:wrap}
+.flow-line strong{font-weight:800;display:block;font-size:24px;line-height:1.2;margin-top:4px;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.delta{display:inline-flex;align-items:center;gap:3px;min-height:27px;padding:3px 8px;border-radius:8px;color:var(--lime);background:#414b2c;font-size:12px;font-weight:800}
+.delta.down{color:#ffd7ba;background:#5a3f32}
+.comparison{color:var(--card-muted);margin:9px 0 0;font-size:12px}
+.dots{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 0 4px}
+.dot{width:6px;height:6px;border-radius:20px;background:#8c947f}
+.dot.on{width:19px;background:var(--lime)}
+.caption{margin:13px 1px 0;color:var(--muted);font-size:12px;text-align:center}
+nav{background:var(--white);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:9px 9px 8px}
+.tab{display:grid;justify-items:center;align-content:start;gap:4px;min-width:0;font-size:11px;font-weight:750;color:var(--muted);overflow-wrap:anywhere}
+.tab-icon{display:grid;place-items:center;width:49px;height:30px;border-radius:10px}
+.tab[aria-current] .tab-icon{background:#e9f59a;color:var(--ink)}
+.tab[aria-current]{color:var(--ink);font-weight:800}
+.gesture{background:var(--white);height:17px;display:grid;place-items:center}
+.gesture::before{content:"";width:104px;height:4px;border-radius:20px;background:var(--ink)}
+dialog{border:1px solid var(--line);border-radius:20px;padding:20px;width:min(340px,90vw);color:var(--ink)}
+dialog::backdrop{background:#17191555}
+dialog h2{font-size:17px;margin:0 0 7px}
+dialog .control{padding-inline:15px;background:var(--lime);font-weight:800}
+@media(max-width:360px){.main{padding-inline:13px}.bank-card{padding-inline:15px}.figures{gap:8px}.top{padding-inline:13px}}
+@media(prefers-reduced-motion:no-preference){.dot{transition:width .16s ease,background .16s ease}}
 </style>
 </head>
 <body>
-<main class="shell">
-  <header class="top"><span id="mark" class="mark" aria-label="PAM">P</span><button id="back" class="back" type="button" aria-label="Kembali" hidden>‹</button><h1 id="title">Ringkasan</h1><span></span></header>
-  <p class="demo">Mockup PAM · data contoh</p>
-  <section id="summary">
-    <div class="period"><button id="older" aria-label="Bulan sebelumnya">‹</button><strong id="period"></strong><button id="newer" aria-label="Bulan berikutnya">›</button></div>
-    <div class="hero" id="hero" aria-roledescription="Kartu bank geser" aria-label="Pilih bank">
-      <div class="hero-top"><strong><span class="bank-mark" id="bank-initial"></span><span id="bank"></span></strong><div><button class="hero-arrow" id="prev-bank" aria-label="Bank sebelumnya">‹</button> <button class="hero-arrow" id="next-bank" aria-label="Bank berikutnya">›</button></div></div>
-      <button id="card" class="hero-stat"><strong id="count"></strong><span>transaksi tercatat</span></button>
-      <div class="hero-footer"><button id="open-all" class="hero-link">Lihat transaksi <span aria-hidden="true">↗</span></button><div id="dots" class="dots" aria-hidden="true"></div></div>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-5l-2 2M4 3v5h5m-5 5a8 8 0 0 0 14 5l2-2m0 5v-5h-5"/></symbol>
+  <symbol id="home-icon" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
+  <symbol id="transactions" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6m-6 4h6m-6 4h3"/></symbol>
+  <symbol id="analysis" viewBox="0 0 24 24"><path d="M4 19h16M7 15v-4m5 4V6m5 9v-6"/></symbol>
+  <symbol id="settings" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle fill="var(--white)" cx="9" cy="7" r="2"/><circle fill="var(--white)" cx="15" cy="12" r="2"/><circle fill="var(--white)" cx="10" cy="17" r="2"/></symbol>
+</svg>
+<div class="home">
+  <div class="system" aria-hidden="true"><span>09.41</span><span class="system-icons"><svg viewBox="0 0 24 24"><path d="m3 9 9-5 9 5m-15 3 6-3 6 3m-9 3 3-2 3 2m-3 4h.01"/></svg><svg viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M22 10v4m-16-4h10v4H6z"/></svg></span></div>
+  <header class="top">
+    <span class="mark" aria-label="PAM">P</span>
+    <h1>Ringkasan</h1>
+    <button class="control" id="status" aria-label="Status pembaruan"><svg aria-hidden="true"><use href="#refresh"/></svg></button>
+  </header>
+  <main class="main">
+    <div class="period">
+      <button class="control" id="older" aria-label="Bulan sebelumnya"><svg aria-hidden="true"><use href="#left"/></svg></button>
+      <strong id="period"></strong>
+      <button class="control" id="newer" aria-label="Bulan berikutnya"><svg aria-hidden="true"><use href="#right"/></svg></button>
     </div>
-    <h2 class="section-title" id="metrics-title">Arus kas tercatat</h2>
-    <div class="grid">
-      <button id="income" class="metric"><span>Masuk · manual</span><strong></strong></button>
-      <button id="expense" class="metric"><span>Keluar · tercatat</span><strong></strong></button>
-      <button id="net" class="metric net"><span>Arus kas bersih</span><strong></strong></button>
-    </div>
-    <p class="hint">Angka dari transaksi yang tercatat di PAM.</p>
-    <div class="compare"><strong id="comparison"></strong><span id="compare-base"></span></div>
-    <button id="open-details" class="cta">Rincian bulan <span aria-hidden="true">→</span></button>
-  </section>
-  <section id="details" hidden>
-    <p id="details-scope" class="scope"></p>
-    <div id="meta-list" class="summary-list"></div>
-    <h2 class="section-title">Menurut kategori</h2>
-    <div id="categories" class="summary-list"></div>
-    <p class="notice">Ketuk metrik atau kategori untuk melihat transaksi pembentuk angkanya.</p>
-  </section>
-  <section id="transactions" hidden>
-    <p id="tx-scope" class="scope"></p>
-    <h2 id="tx-total" class="drill-total"></h2>
-    <p id="tx-count" class="hint"></p>
-    <div id="tx-list" class="summary-list"></div>
-  </section>
-</main>
+    <section class="bank-card" id="bank-card" aria-labelledby="bank" aria-roledescription="Kartu geser">
+      <div class="bank-head">
+        <div class="bank-identity"><span class="bank-mark" id="mark" aria-hidden="true"></span><h2 id="bank"></h2></div>
+        <div class="bank-controls">
+          <button class="control" id="prev-bank" aria-label="Bank sebelumnya"><svg aria-hidden="true"><use href="#left"/></svg></button>
+          <button class="control" id="next-bank" aria-label="Bank berikutnya"><svg aria-hidden="true"><use href="#right"/></svg></button>
+        </div>
+      </div>
+      <div class="figures" aria-live="polite" aria-atomic="true">
+        <div><span class="label">Uang keluar</span><strong class="figure" id="expense"></strong></div>
+        <div class="income"><span class="label">Uang masuk · manual</span><strong class="figure" id="income"></strong></div>
+      </div>
+      <div class="flow">
+        <div class="flow-line">
+          <div><span class="label">Arus kas bersih</span><strong id="net"></strong></div>
+          <span class="delta" id="delta"></span>
+        </div>
+        <p class="comparison" id="comparison"></p>
+      </div>
+      <div class="dots" id="dots" aria-label="Posisi kartu"></div>
+    </section>
+    <p class="caption">Mockup · data contoh</p>
+  </main>
+  <nav aria-label="Navigasi utama">
+    <span class="tab" aria-current="page"><span class="tab-icon"><svg aria-hidden="true"><use href="#home-icon"/></svg></span>Ringkasan</span>
+    <span class="tab"><span class="tab-icon"><svg aria-hidden="true"><use href="#transactions"/></svg></span>Transaksi</span>
+    <span class="tab"><span class="tab-icon"><svg aria-hidden="true"><use href="#analysis"/></svg></span>Analisis</span>
+    <span class="tab"><span class="tab-icon"><svg aria-hidden="true"><use href="#settings"/></svg></span>Pengaturan</span>
+  </nav>
+  <div class="gesture" aria-hidden="true"></div>
+</div>
+<dialog id="status-dialog" aria-labelledby="status-title">
+  <h2 id="status-title">Status pembaruan</h2>
+  <p>Sinkronisasi terakhir pukul 09.25. Waktu ini menggunakan data contoh.</p>
+  <form method="dialog"><button class="control">Tutup</button></form>
+</dialog>
 <script>
-const data = {
-  Mandiri: {
-    source: "Livin by Mandiri",
-    rows: [
-      ["Uang saku", "Pemasukan", 1250000, "Manual", "7 Nov"],
-      ["Penggantian biaya", "Pemasukan", 200000, "Manual", "11 Nov"],
-      ["Belanja kebutuhan", "Belanja", -400000, "Gmail", "13 Nov"],
-      ["Perjalanan", "Transportasi", -250000, "Gmail", "18 Nov"],
-      ["Iuran rumah", "Rumah tangga", -200000, "Gmail", "20 Nov"]
-    ],
-    prior: [
-      ["Uang saku", "Pemasukan", 1350000, "Manual", "7 Okt"],
-      ["Belanja kebutuhan", "Belanja", -600000, "Gmail", "13 Okt"],
-      ["Perjalanan", "Transportasi", -400000, "Gmail", "18 Okt"]
-    ],
-    coverage: "Lengkap untuk sumber contoh"
-  },
-  BRI: {
-    source: "Notifikasi BRI · contoh",
-    rows: [["Uang saku", "Pemasukan", 600000, "Manual", "7 Nov"], ["Belanja", "Belanja", -320000, "Gmail", "17 Nov"]],
-    prior: [],
-    coverage: "Lengkap untuk sumber contoh"
-  },
-  Jago: {
-    source: "Notifikasi Jago · contoh",
-    rows: [["Uang saku", "Pemasukan", 400000, "Manual", "7 Nov"], ["Makan siang", "Belum berkategori", -180000, "Gmail", "17 Nov"]],
-    prior: [["Belanja", "Belanja", -150000, "Gmail", "17 Okt"]],
-    coverage: "Cakupan parsial · contoh"
-  }
-};
-const names = Object.keys(data);
-const labels = {summary:"Ringkasan", details:"Rincian bulan", transactions:"Transaksi"};
+const banks = [
+  {name: "Mandiri", mark: "M", months: [{out: 1000000, in: 1450000}, {out: 850000, in: 1450000}]},
+  {name: "BRI", mark: "B", months: [null, {out: 320000, in: 600000}]},
+  {name: "Jago", mark: "J", months: [{out: 150000, in: 400000}, {out: 180000, in: 400000}]}
+];
+const months = ["Oktober 2026", "November 2026"];
 const $ = id => document.getElementById(id);
-const money = value => new Intl.NumberFormat("id-ID", {style:"currency", currency:"IDR", maximumFractionDigits:0}).format(value);
-let index = 0;
-let month = 1;
-let screen = "summary";
-let returnScreen = "summary";
-let swipeStart;
-const name = () => names[index];
-const period = () => (month ? "November" : "Oktober") + " 2026";
-const bank = () => data[name()];
-const rows = () => month ? bank().rows : bank().prior;
-const total = selected => selected.reduce((sum, row) => sum + row[2], 0);
-const debit = row => row[2] < 0;
-const credit = row => row[2] > 0;
-const categorized = row => row[1] !== "Belum berkategori";
-function go(target) {
-  if (target === "transactions") returnScreen = screen;
-  screen = target;
-  for (const view of Object.keys(labels)) $(view).hidden = view !== target;
-  $("title").textContent = labels[target];
-  $("mark").hidden = target !== "summary";
-  $("back").hidden = target === "summary";
-  window.scrollTo(0, 0);
-}
-function selectBank(change) {
-  index = (index + change + names.length) % names.length;
-  render();
-}
+const formatNumber = new Intl.NumberFormat("id-ID", {maximumFractionDigits: 0});
+const formatPercent = new Intl.NumberFormat("id-ID", {maximumFractionDigits: 1});
+const rupiah = value => (value < 0 ? "−" : "") + "Rp" + formatNumber.format(Math.abs(value));
+const signedMoney = value => (value > 0 ? "+" : "") + rupiah(value);
+let bankIndex = 0;
+let monthIndex = months.length - 1;
+let swipeStart = null;
+
 function render() {
-  const selected = rows();
-  const inc = total(selected.filter(credit));
-  const out = -total(selected.filter(debit));
-  $("bank").textContent = name();
-  $("bank-initial").textContent = name()[0];
-  $("period").textContent = period();
-  $("older").disabled = !month;
-  $("newer").disabled = !!month;
-  $("count").textContent = selected.length;
-  $("card").setAttribute("aria-label", name() + ", " + selected.length + " transaksi, buka daftar");
-  $("dots").replaceChildren(...names.map((_, i) => {
+  const bank = banks[bankIndex];
+  const current = bank.months[monthIndex];
+  const prior = bank.months[monthIndex - 1];
+  $("bank").textContent = bank.name;
+  $("mark").textContent = bank.mark;
+  $("period").textContent = months[monthIndex];
+  $("older").disabled = monthIndex === 0;
+  $("newer").disabled = monthIndex === months.length - 1;
+  $("expense").textContent = current ? rupiah(current.out) : "—";
+  $("income").textContent = current ? rupiah(current.in) : "—";
+  const net = current ? current.in - current.out : null;
+  $("net").textContent = net === null ? "—" : rupiah(net);
+  const delta = $("delta");
+  delta.hidden = true;
+  if (current && prior) {
+    const priorNet = prior.in - prior.out;
+    const difference = net - priorNet;
+    $("comparison").textContent = signedMoney(difference) + " dibanding " + months[monthIndex - 1];
+    if (priorNet > 0) {
+      const pct = difference / priorNet * 100;
+      const prefix = pct > 0 ? "+" : pct < 0 ? "−" : "";
+      delta.textContent = prefix + formatPercent.format(Math.abs(pct)) + "%";
+      delta.classList.toggle("down", pct < 0);
+      delta.hidden = false;
+    }
+  } else {
+    $("comparison").textContent = current ? "Perbandingan bulan lalu belum tersedia" : "Data bulan ini belum tersedia";
+  }
+  $("dots").replaceChildren(...banks.map((item, i) => {
     const dot = document.createElement("span");
-    dot.className = i === index ? "dot on" : "dot";
+    dot.className = "dot" + (i === bankIndex ? " on" : "");
+    dot.setAttribute("aria-hidden", "true");
     return dot;
   }));
-  $("income").querySelector("strong").textContent = money(inc);
-  $("expense").querySelector("strong").textContent = money(out);
-  $("net").querySelector("strong").textContent = money(inc - out);
-  const prior = -total(bank().prior.filter(debit));
-  if (month && prior > 0 && name() === "Mandiri") {
-    const difference = out - prior;
-    const rate = new Intl.NumberFormat("id-ID", {maximumFractionDigits:1}).format(Math.abs(difference) / prior * 100);
-    const direction = difference < 0 ? "turun" : difference > 0 ? "naik" : "tetap";
-    $("comparison").textContent = "Pengeluaran " + direction + " " + rate + "%";
-    $("compare-base").textContent = money(Math.abs(difference)) + " selisih dari Oktober 2026";
-  } else {
-    $("comparison").textContent = "Perbandingan tidak tersedia";
-    $("compare-base").textContent = "Perlu bulan sebelumnya dengan cakupan sebanding.";
-  }
+  $("dots").setAttribute("aria-label", "Kartu " + (bankIndex + 1) + " dari " + banks.length);
 }
-function rowElement(label, value, subtitle, action) {
-  const element = document.createElement(action ? "button" : "div");
-  element.className = "row";
-  const left = document.createElement("span");
-  left.textContent = label;
-  if (subtitle) {
-    const sub = document.createElement("small");
-    sub.textContent = subtitle;
-    left.append(sub);
-  }
-  const right = document.createElement("strong");
-  right.textContent = value;
-  element.append(left, right);
-  if (action) element.onclick = action;
-  return element;
+function selectBank(delta) {
+  bankIndex = (bankIndex + delta + banks.length) % banks.length;
+  render();
 }
-function showTransactions(label, filter = () => true, gross = false) {
-  const selected = rows().filter(filter);
-  $("tx-scope").textContent = [name(), period(), label].join(" · ");
-  $("tx-total").textContent = gross ? money(Math.abs(total(selected))) : money(total(selected));
-  $("tx-count").textContent = selected.length + " transaksi";
-  if (selected.length) {
-    $("tx-list").replaceChildren(...selected.map(row => rowElement(row[0], money(row[2]), [row[4],row[3],row[1]].join(" · "))));
-  } else {
-    $("tx-list").replaceChildren(rowElement("Tidak ada transaksi dalam filter ini.", "", ""));
-  }
-  go("transactions");
-}
-function showDetails() {
-  $("details-scope").textContent = [name(), period()].join(" · ");
-  const selected = rows();
-  const manual = row => row[3] === "Manual";
-  const unassigned = row => !categorized(row);
-  const classifiedIncome = row => credit(row) && categorized(row);
-  const classifiedExpense = row => debit(row) && categorized(row);
-  $("meta-list").replaceChildren(
-    rowElement("Sumber email", bank().source),
-    rowElement("Cakupan impor", !month && !selected.length ? "Belum ada data impor" : bank().coverage),
-    rowElement("Arus kas bersih", money(total(selected)), "Buka komponen masuk dan keluar", () => showTransactions("Komponen arus kas bersih")),
-    rowElement("Masuk terklasifikasi", money(total(selected.filter(classifiedIncome))), "", () => showTransactions("Masuk terklasifikasi", classifiedIncome, true)),
-    rowElement("Keluar terklasifikasi", money(-total(selected.filter(classifiedExpense))), "", () => showTransactions("Keluar terklasifikasi", classifiedExpense, true)),
-    rowElement("Transaksi manual", String(selected.filter(manual).length), "", () => showTransactions("Manual", manual)),
-    rowElement("Belum berkategori", String(selected.filter(unassigned).length), "", () => showTransactions("Belum berkategori", unassigned))
-  );
-  const categories = [...new Set(selected.filter(debit).map(row => row[1]))];
-  $("categories").replaceChildren(
-    ...categories.map(category => {
-      const match = row => row[1] === category && debit(row);
-      return rowElement(category, money(-total(selected.filter(match))), "", () => showTransactions(category, match, true));
-    })
-  );
-  if (!categories.length) $("categories").append(rowElement("Belum ada pengeluaran", ""));
-  go("details");
-}
+$("older").onclick = () => { if (monthIndex > 0) {monthIndex--; render();} };
+$("newer").onclick = () => { if (monthIndex < months.length - 1) {monthIndex++; render();} };
 $("prev-bank").onclick = () => selectBank(-1);
 $("next-bank").onclick = () => selectBank(1);
-$("older").onclick = () => {month = 0; render();};
-$("newer").onclick = () => {month = 1; render();};
-$("back").onclick = () => go(screen === "transactions" ? returnScreen : "summary");
-$("open-details").onclick = showDetails;
-$("net").onclick = showDetails;
-$("income").onclick = () => showTransactions("Masuk", credit, true);
-$("expense").onclick = () => showTransactions("Keluar", debit, true);
-$("card").onclick = $("open-all").onclick = () => showTransactions("Semua arah");
-$("hero").addEventListener("touchstart", event => {swipeStart = event.touches[0].clientX;}, {passive:true});
-$("hero").addEventListener("touchend", event => {
-  if (swipeStart === undefined) return;
-  const delta = event.changedTouches[0].clientX - swipeStart;
-  swipeStart = undefined;
-  if (Math.abs(delta) > 45) selectBank(delta < 0 ? 1 : -1);
-}, {passive:true});
+$("status").onclick = () => $("status-dialog").showModal();
+$("bank-card").addEventListener("touchstart", event => {
+  swipeStart = {x: event.touches[0].clientX, y: event.touches[0].clientY};
+}, {passive: true});
+$("bank-card").addEventListener("touchend", event => {
+  if (!swipeStart) return;
+  const dx = event.changedTouches[0].clientX - swipeStart.x;
+  const dy = event.changedTouches[0].clientY - swipeStart.y;
+  swipeStart = null;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) selectBank(dx < 0 ? 1 : -1);
+}, {passive: true});
+$("bank-card").addEventListener("touchcancel", () => {swipeStart = null;}, {passive: true});
 render();
 </script>
 </body>
