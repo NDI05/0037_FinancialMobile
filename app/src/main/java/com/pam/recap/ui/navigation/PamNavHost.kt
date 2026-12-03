@@ -214,12 +214,13 @@ fun PamNavHost(
 
                 composable<PamDestination.Overview> {
                     OverviewScreen(
-                        onOpenTransactions = { categoryCode, monthId, direction ->
+                        onOpenTransactions = { categoryCode, monthId, direction, bankId ->
                             navController.navigate(
                                 PamDestination.Transactions(
                                     categoryCode = categoryCode,
                                     monthId = monthId,
                                     direction = direction?.name,
+                                    bank = bankId,
                                 ),
                             )
                         },

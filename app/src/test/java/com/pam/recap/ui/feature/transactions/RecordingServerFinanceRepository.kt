@@ -34,6 +34,7 @@ internal data class SearchCall(
     val limit: Int,
     val categoryId: String?,
     val direction: String?,
+    val bankId: String? = null,
 )
 
 /**
@@ -91,8 +92,9 @@ internal open class RecordingServerFinanceRepository : ServerFinanceRepository {
         direction: String?,
         limit: Int,
         cursor: String?,
+        bankId: String?,
     ): Outcome<ServerTransactionPage> {
-        val call = SearchCall(ownerId, query, month, cursor, limit, categoryId, direction)
+        val call = SearchCall(ownerId, query, month, cursor, limit, categoryId, direction, bankId)
         searchCalls += call
         suspendBeforeSearch?.invoke(call)
         return pageProvider(call)
@@ -150,7 +152,7 @@ internal open class RecordingServerFinanceRepository : ServerFinanceRepository {
         month: JakartaMonth,
         limit: Int,
         cursor: String?,
-    ): Outcome<ServerTransactionPage> = searchMonth(ownerId, month, "", null, null, limit, cursor)
+    ): Outcome<ServerTransactionPage> = searchMonth(ownerId, month, "", null, null, limit, cursor, null)
 
     override suspend fun summary(ownerId: String, month: JakartaMonth): Outcome<MonthlySummary> =
         summaryOutcome ?: Outcome.Failure(AppError.NotFound("summary"))

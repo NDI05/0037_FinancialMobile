@@ -90,26 +90,30 @@ import com.pam.recap.ui.util.coverageBannerRes
 import com.pam.recap.ui.util.directionLabelRes
 
 /**
- * Stitch Ringkasan: centred title with the update-status icon, a compact month pill, the Option B
- * bank card (expense hero + income drill-down), a six-column category chart and the three latest
- * rows inside one grouped list.
+ * Stitch Ringkasan: centred title with the update-status icon, a compact month pill, one real bank
+ * card per active owner bank (expense hero + income drill-down), a six-column category chart and the
+ * three latest rows inside one grouped list.
  *
- * [monthTransactions] is additive and optional: when the host already holds the month's rows it
- * yields exact per-direction counts. Without it the authoritative amounts still come from
- * [MonthlySummary], while Mandiri's EMAIL count uses the summary arithmetic (recorded minus manual).
+ * The card, category split and recent rows all use the same selected bank, so a tap on a figure
+ * opens exactly the rows behind it (FR-78). The month is owned by the view model and swiping only
+ * changes the bank.
  */
 @Composable
 fun OverviewScreen(
-    onOpenTransactions: (categoryCode: String?, monthId: String?, direction: Direction?) -> Unit,
+    onOpenTransactions: (
+        categoryCode: String?,
+        monthId: String?,
+        direction: Direction?,
+        bankId: String?,
+    ) -> Unit,
     onOpenTransaction: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: OverviewViewModel = hiltViewModel(),
-    monthTransactions: List<Transaction> = emptyList(),
+    onOpenBankSettings: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val month = state.month
     val summary = state.summary
-    val rowsForBanks = monthTransactions.ifEmpty { state.monthTransactions }
 
     PamScaffold(
         modifier = modifier,
@@ -148,47 +152,59 @@ fun OverviewScreen(
                     }
                 }
 
-                if (summary != null) {
+                val error = state.error
+                if (error != null) {
+                    item {
+                        Spacer(modifier = Modifier.height(24.dp))
+                        OverviewErrorCard(error = error, onRetry = viewModel::retry)
+                    }
+                }
+
+                if (state.cards.isNotEmpty()) {
                     item {
                         Spacer(modifier = Modifier.height(38.dp))
-                        val counts = rowsForBanks
-                            .takeIf { it.isNotEmpty() }
-                            ?.let { monthlyDirectionCounts(it, month) }
-                        val mandiriCount = if (rowsForBanks.isNotEmpty()) {
-                            emailTransactionCount(rowsForBanks, month)
-                        } else {
-                            summaryEmailCount(summary)
+                        val selectedIndex = state.cards
+                            .indexOfFirst { it.bankId == state.selectedBankId }
+                            .coerceAtLeast(0)
+                        val openScope = { direction: Direction?, card: BankCardData ->
+                            onOpenTransactions(null, month.id(), direction, card.bankId)
                         }
                         BankCards(
-                            cards = buildBankCards(month = month, mandiriEmailCount = mandiriCount),
-                            expense = summary.grossOutflow,
-                            income = summary.grossInflow,
-                            expenseCount = counts?.expense,
-                            incomeCount = counts?.income,
-                            onOpenExpense = {
-                                onOpenTransactions(null, month.id(), Direction.DEBIT)
-                            },
-                            onOpenIncome = {
-                                onOpenTransactions(null, month.id(), Direction.CREDIT)
-                            },
+                            cards = state.cards,
+                            selectedIndex = selectedIndex,
+                            onSelectBank = viewModel::selectBank,
+                            onOpenBank = { card -> openScope(null, card) },
+                            onOpenExpense = { card -> openScope(Direction.DEBIT, card) },
+                            onOpenIncome = { card -> openScope(Direction.CREDIT, card) },
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
 
-                    if (summary.hasData) {
-                        item {
-                            Spacer(modifier = Modifier.height(2.dp))
-                            CategoryBreakdown(
-                                summary = summary,
-                                onOpenCategory = { code -> onOpenTransactions(code, month.id(), null) },
-                                onSeeAll = { onOpenTransactions(null, month.id(), null) },
-                            )
+                    if (summary != null) {
+                        if (summary.hasData) {
+                            item {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                CategoryBreakdown(
+                                    summary = summary,
+                                    onOpenCategory = { code ->
+                                        onOpenTransactions(code, month.id(), null, state.selectedBankId)
+                                    },
+                                    onSeeAll = {
+                                        onOpenTransactions(null, month.id(), null, state.selectedBankId)
+                                    },
+                                )
+                            }
+                        } else {
+                            item {
+                                Spacer(modifier = Modifier.height(24.dp))
+                                EmptyMonthCard(coverage = summary.coverage)
+                            }
                         }
-                    } else {
-                        item {
-                            Spacer(modifier = Modifier.height(24.dp))
-                            EmptyMonthCard(coverage = summary.coverage)
-                        }
+                    }
+                } else if (!state.isLoading && state.needsBankSetup) {
+                    item {
+                        Spacer(modifier = Modifier.height(38.dp))
+                        NoBankCard(onOpenBankSettings = onOpenBankSettings)
                     }
                 }
 
@@ -214,7 +230,12 @@ fun OverviewScreen(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(PamRadius.sm))
                                     .clickable(role = Role.Button) {
-                                        onOpenTransactions(null, month.id(), null)
+                                        onOpenTransactions(
+                                            null,
+                                            month.id(),
+                                            null,
+                                            state.selectedBankId,
+                                        )
                                     }
                                     .padding(horizontal = PamSpacing.xs, vertical = PamSpacing.xs),
                             )
@@ -245,39 +266,64 @@ fun OverviewScreen(
                             }
                         }
                     }
-                } else if (state.error != null) {
-                    item {
-                        // Same connection failure treatment as Transaksi: centred copy and CTA.
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = PamSpacing.lg, vertical = PamSpacing.xl),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.transactions_retry_banner_title),
-                                style = TitleM,
-                                color = OnInk,
-                                textAlign = TextAlign.Center,
-                            )
-                            Spacer(modifier = Modifier.height(PamSpacing.xs))
-                            Text(
-                                text = stringResource(appErrorRes(requireNotNull(state.error))),
-                                style = BodyM,
-                                color = OnInkMuted,
-                                textAlign = TextAlign.Center,
-                            )
-                            Spacer(modifier = Modifier.height(PamSpacing.md))
-                            PillButton(
-                                text = stringResource(R.string.action_retry),
-                                onClick = viewModel::retry,
-                                style = PillButtonStyle.Secondary,
-                            )
-                        }
-                    }
                 }
             }
         }
+    }
+}
+
+/** Failure notice with the same treatment as Transaksi, shown above the bank carousel. */
+@Composable
+private fun OverviewErrorCard(error: com.pam.recap.core.result.AppError, onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = PamSpacing.lg),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.transactions_retry_banner_title),
+            style = TitleM,
+            color = OnInk,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(PamSpacing.xs))
+        Text(
+            text = stringResource(appErrorRes(error)),
+            style = BodyM,
+            color = OnInkMuted,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(PamSpacing.md))
+        PillButton(
+            text = stringResource(R.string.action_retry),
+            onClick = onRetry,
+            style = PillButtonStyle.Secondary,
+        )
+    }
+}
+
+/** Server scope without an active bank: no fake all-bank card, just the route to add one. */
+@Composable
+private fun NoBankCard(onOpenBankSettings: () -> Unit) {
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.overview_no_bank_title),
+            style = HeadlineM,
+            color = OnInk,
+        )
+        Spacer(modifier = Modifier.height(PamSpacing.xs))
+        Text(
+            text = stringResource(R.string.overview_no_bank_body),
+            style = BodyM,
+            color = OnInkMuted,
+        )
+        Spacer(modifier = Modifier.height(PamSpacing.md))
+        PillButton(
+            text = stringResource(R.string.overview_manage_banks),
+            onClick = onOpenBankSettings,
+            style = PillButtonStyle.Primary,
+        )
     }
 }
 

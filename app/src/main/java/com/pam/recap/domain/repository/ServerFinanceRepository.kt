@@ -53,7 +53,26 @@ data class BankOption(
     val catalogId: String? = null,
     val isActive: Boolean = true,
     val importSupport: BankImportSupport = BankImportSupport(),
-)
+    /** Reviewed catalog aliases, used by the client-side picker search (FR-84). */
+    val aliases: List<String> = emptyList(),
+    /** Only custom ("Bank Lain") banks carry a renameable custom name. */
+    val customName: String? = null,
+    /** ISO timestamp when an archived bank was archived; null for an active bank. */
+    val archivedAt: String? = null,
+) {
+    val isCustom: Boolean get() = catalogId == null
+
+    /** True when no reviewed import source exists, so every row must be manual (FR-96). */
+    val isManualOnly: Boolean
+        get() = !importSupport.qris && !importSupport.transfer && !importSupport.biFast
+}
+
+/** One Daftar/agent bank choice: exactly one of the two fields is populated. */
+sealed interface BankSelection {
+    data class Catalog(val catalogId: String) : BankSelection
+
+    data class Custom(val customName: String) : BankSelection
+}
 
 /** Which import methods the reviewed source allowlist supports for a bank (FR-89). */
 data class BankImportSupport(
@@ -213,7 +232,8 @@ interface ServerFinanceRepository {
 
     /**
      * One server-side page of a filtered search. The cursor belongs to the exact query/month: the
-     * caller must drop it whenever any filter changes.
+     * caller must drop it whenever any filter changes. A non-null [bankId] narrows the rows to one
+     * owner bank; the server rejects a bank that does not belong to this owner.
      */
     suspend fun searchMonth(
         ownerId: String,
@@ -223,6 +243,7 @@ interface ServerFinanceRepository {
         direction: String? = null,
         limit: Int = 50,
         cursor: String? = null,
+        bankId: String? = null,
     ): Outcome<ServerTransactionPage> = listMonth(ownerId, month, limit, cursor)
 
     suspend fun updateTransaction(
@@ -266,6 +287,32 @@ interface ServerFinanceRepository {
      * keep compiling; the real server implementation reads `GET /v1/me/banks`.
      */
     suspend fun banks(ownerId: String): Outcome<List<BankOption>> = Outcome.Success(emptyList())
+
+    /** Owner bank list including archived rows, for Pengaturan → Bank (FR-85). */
+    suspend fun banks(
+        ownerId: String,
+        includeArchived: Boolean,
+    ): Outcome<List<BankOption>> = banks(ownerId)
+
+    /** Reviewed catalog used by Daftar and Pengaturan → Bank (FR-84). */
+    suspend fun bankCatalog(ownerId: String): Outcome<List<BankOption>> =
+        Outcome.Failure(AppError.Configuration("backend_bank_catalog_not_supported"))
+
+    /** Adds one catalog bank or one Bank Lain custom name; the server is idempotent (FR-85). */
+    suspend fun addBank(
+        ownerId: String,
+        selection: BankSelection,
+    ): Outcome<BankOption> =
+        Outcome.Failure(AppError.Configuration("backend_bank_write_not_supported"))
+
+    /** Renames a custom bank and/or archives/restores an owned bank (FR-85). */
+    suspend fun updateBank(
+        ownerId: String,
+        bankId: String,
+        customName: String? = null,
+        archived: Boolean? = null,
+    ): Outcome<BankOption> =
+        Outcome.Failure(AppError.Configuration("backend_bank_write_not_supported"))
 
     suspend fun classifyTransactions(
         ownerId: String,

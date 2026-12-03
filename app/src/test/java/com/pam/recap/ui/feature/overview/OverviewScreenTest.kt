@@ -28,8 +28,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * FR-32: the "Pemasukan tercatat"/"Pengeluaran tercatat" cards on Ringkasan must open the rows that actually form those
- * totals, so the tap carries the direction (CREDIT/DEBIT) and the month — not an unfiltered list.
+ * FR-77/78/32: the gross expense/income figures on Ringkasan must open the rows that actually form
+ * those totals. Offline mode has no bank identity, so the drill-down carries no bank filter.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -63,6 +63,7 @@ class OverviewScreenTest {
         var category: String? = "unset"
         var month: String? = null
         var direction: Direction? = null
+        var bankId: String? = "unset"
     }
 
     private fun render(): Opened {
@@ -71,10 +72,11 @@ class OverviewScreenTest {
         composeRule.setContent {
             PamTheme {
                 OverviewScreen(
-                    onOpenTransactions = { category, month, direction ->
+                    onOpenTransactions = { category, month, direction, bankId ->
                         opened.category = category
                         opened.month = month
                         opened.direction = direction
+                        opened.bankId = bankId
                     },
                     onOpenTransaction = {},
                     viewModel = viewModel,
@@ -87,26 +89,28 @@ class OverviewScreenTest {
     }
 
     @Test
-    fun `the Pemasukan card opens the credit rows of the displayed month`() {
+    fun `the gross income figure opens the credit rows of the displayed month`() {
         val opened = render()
 
-        composeRule.onNodeWithText("Pemasukan tercatat").performClick()
+        composeRule.onNodeWithText("Pemasukan bruto").performClick()
         composeRule.waitForIdle()
 
         assertEquals(Direction.CREDIT, opened.direction)
         assertEquals(testMonth.id(), opened.month)
         assertNull(opened.category)
+        assertNull(opened.bankId)
     }
 
     @Test
-    fun `the Pengeluaran card opens the debit rows of the displayed month`() {
+    fun `the gross expense figure opens the debit rows of the displayed month`() {
         val opened = render()
 
-        composeRule.onNodeWithText("Pengeluaran tercatat").performClick()
+        composeRule.onNodeWithText("Pengeluaran bruto").performClick()
         composeRule.waitForIdle()
 
         assertEquals(Direction.DEBIT, opened.direction)
         assertEquals(testMonth.id(), opened.month)
         assertNull(opened.category)
+        assertNull(opened.bankId)
     }
 }

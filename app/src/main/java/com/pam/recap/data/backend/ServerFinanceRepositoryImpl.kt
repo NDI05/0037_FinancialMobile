@@ -16,6 +16,7 @@ import com.pam.recap.domain.model.Transaction
 import com.pam.recap.domain.model.TransactionSource
 import com.pam.recap.domain.repository.BankImportSupport
 import com.pam.recap.domain.repository.BankOption
+import com.pam.recap.domain.repository.BankSelection
 import com.pam.recap.domain.repository.CategoryDrainResult
 import com.pam.recap.domain.repository.CategoryEnqueueResult
 import com.pam.recap.domain.repository.ManualTransactionDraft
@@ -180,8 +181,11 @@ class ServerFinanceRepositoryImpl @Inject constructor(
         direction: String?,
         limit: Int,
         cursor: String?,
+        bankId: String?,
     ): Outcome<ServerTransactionPage> = when (
-        val result = api.searchTransactions(ownerId, month.id(), query, categoryId, direction, limit, cursor)
+        val result = api.searchTransactions(
+            ownerId, month.id(), query, categoryId, direction, limit, cursor, bankId,
+        )
     ) {
         is Outcome.Success -> wireMap {
             ServerTransactionPage(
@@ -239,26 +243,71 @@ class ServerFinanceRepositoryImpl @Inject constructor(
     }
 
     override suspend fun banks(ownerId: String): Outcome<List<BankOption>> =
-        when (val result = api.userBanks(ownerId)) {
+        banks(ownerId, includeArchived = false)
+
+    override suspend fun banks(
+        ownerId: String,
+        includeArchived: Boolean,
+    ): Outcome<List<BankOption>> = when (val result = api.userBanks(ownerId, includeArchived)) {
+        is Outcome.Success -> Outcome.Success(result.value.items.map { it.toOption() })
+        is Outcome.Failure -> result
+    }
+
+    override suspend fun bankCatalog(ownerId: String): Outcome<List<BankOption>> =
+        when (val result = api.bankCatalog(ownerId)) {
             is Outcome.Success -> Outcome.Success(
-                result.value.items.map { bank ->
+                result.value.items.map { item ->
                     BankOption(
-                        id = bank.bankId,
-                        displayName = bank.displayName,
-                        stableCode = bank.stableCode,
-                        catalogId = bank.catalogId,
-                        isActive = bank.isActive,
-                        importSupport = BankImportSupport(
-                            manual = bank.importSupport.manual,
-                            qris = bank.importSupport.qris,
-                            transfer = bank.importSupport.transfer,
-                            biFast = bank.importSupport.biFast,
-                        ),
+                        id = item.id,
+                        displayName = item.displayName,
+                        stableCode = item.stableCode,
+                        catalogId = item.id,
+                        isActive = item.active,
+                        importSupport = item.importSupport.toDomain(),
+                        aliases = item.aliases,
                     )
                 },
             )
             is Outcome.Failure -> result
         }
+
+    override suspend fun addBank(
+        ownerId: String,
+        selection: BankSelection,
+    ): Outcome<BankOption> = when (val result = api.addUserBank(ownerId, selection)) {
+        is Outcome.Success -> Outcome.Success(result.value.toOption())
+        is Outcome.Failure -> result
+    }
+
+    override suspend fun updateBank(
+        ownerId: String,
+        bankId: String,
+        customName: String?,
+        archived: Boolean?,
+    ): Outcome<BankOption> = when (
+        val result = api.updateUserBank(ownerId, bankId, customName, archived)
+    ) {
+        is Outcome.Success -> Outcome.Success(result.value.toOption())
+        is Outcome.Failure -> result
+    }
+
+    private fun RemoteUserBank.toOption(): BankOption = BankOption(
+        id = bankId,
+        displayName = displayName,
+        stableCode = stableCode,
+        catalogId = catalogId,
+        isActive = isActive,
+        importSupport = importSupport.toDomain(),
+        customName = customName,
+        archivedAt = archivedAt,
+    )
+
+    private fun RemoteImportSupport.toDomain(): BankImportSupport = BankImportSupport(
+        manual = manual,
+        qris = qris,
+        transfer = transfer,
+        biFast = biFast,
+    )
 
     override suspend fun classifyTransactions(
         ownerId: String,

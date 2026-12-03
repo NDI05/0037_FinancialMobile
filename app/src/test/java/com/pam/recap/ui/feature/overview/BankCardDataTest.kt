@@ -1,129 +1,163 @@
 package com.pam.recap.ui.feature.overview
 
 import com.pam.recap.core.money.Money
+import com.pam.recap.core.money.PercentChange
 import com.pam.recap.core.time.JakartaMonth
-import com.pam.recap.domain.model.Category
-import com.pam.recap.domain.model.CategoryOrigin
-import com.pam.recap.domain.model.Direction
-import com.pam.recap.domain.model.ParseStatus
-import com.pam.recap.domain.model.Transaction
-import com.pam.recap.domain.model.TransactionSource
+import com.pam.recap.domain.model.CoverageStatus
+import com.pam.recap.domain.model.MonthlySummary
+import com.pam.recap.domain.repository.BankImportSupport
+import com.pam.recap.domain.repository.BankOption
+import kotlin.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import kotlin.time.Instant
 import org.junit.Test
 
+/**
+ * FR-77/78/96/97: the Beranda card is built only from the owner's real bank and that bank's
+ * `summary?bankId=` payload. No synthetic counts, no cross-bank total.
+ */
 class BankCardDataTest {
 
     private val month = JakartaMonth(2026, 11)
-    private val inMonth = Instant.parse("2026-11-19T02:15:20Z")
-    private val nextMonth = Instant.parse("2026-12-01T02:15:20Z")
+    private val generatedAt = Instant.parse("2026-11-30T02:15:20Z")
 
     @Test
-    fun `email count ignores manual failed non-idr and other-month rows`() {
-        val rows = listOf(
-            row("email-ok"),
-            row("manual-ok", source = TransactionSource.MANUAL),
-            row("email-failed", status = ParseStatus.FAILED),
-            row("email-usd", currency = "USD"),
-            row("email-december", at = nextMonth),
+    fun `card uses the selected bank summary for hero income net and count`() {
+        val card = buildBankCard(
+            bank = bank(id = "b_mandiri", name = "Mandiri"),
+            month = month,
+            summary = summary(outflow = 125_000, inflow = 400_000, net = 275_000, count = 7),
+            previous = null,
         )
 
-        assertEquals(1, emailTransactionCount(rows, month))
+        assertEquals("b_mandiri", card.bankId)
+        assertEquals("Mandiri", card.bankName)
+        assertEquals(Money(125_000), card.expense)
+        assertEquals(Money(400_000), card.income)
+        assertEquals(Money(275_000), card.net)
+        assertEquals(7, card.transactionCount)
+        assertEquals("November 2026", card.periodLabel)
+        assertNull(card.comparison)
     }
 
     @Test
-    fun `mandiri count is summary transactions minus manual entries`() {
-        assertEquals(9, recordedEmailCount(transactionCount = 12, manualEntryCount = 3))
-        assertEquals(0, recordedEmailCount(transactionCount = 3, manualEntryCount = 7))
-    }
-
-    @Test
-    fun `buildBankCards keeps Mandiri real and labels previews synthetic`() {
-        val cards = buildBankCards(month = month, mandiriEmailCount = 7)
-
-        assertEquals(3, cards.size)
-        val mandiri = cards.first()
-        assertEquals("mandiri", mandiri.key)
-        assertEquals(7, mandiri.transactionCount)
-        assertFalse(mandiri.isPreview)
-        assertTrue(mandiri.isEmailDerived)
-        assertEquals("November 2026", mandiri.periodLabel)
-
-        val previews = cards.drop(1)
-        assertEquals(listOf("jago", "bri"), previews.map { it.key })
-        assertTrue(previews.all { it.isPreview && !it.isEmailDerived })
-        assertEquals(listOf(JAGO_PREVIEW_COUNT, BRI_PREVIEW_COUNT), previews.map { it.transactionCount })
-    }
-
-    @Test
-    fun `preview counts never react to month rows`() {
-        val withRows = buildBankCards(month, mandiriEmailCount = 40)
-        val withoutRows = buildBankCards(month, mandiriEmailCount = 0)
-
-        assertEquals(
-            withRows.filter { it.isPreview }.map { it.transactionCount },
-            withoutRows.filter { it.isPreview }.map { it.transactionCount },
-        )
-    }
-
-    @Test
-    fun `single supported bank produces a single full-width card`() {
-        val cards = buildBankCards(month = month, mandiriEmailCount = 4, includePreviews = false)
-
-        assertEquals(1, cards.size)
-        assertEquals("mandiri", cards.single().key)
-    }
-
-    @Test
-    fun `direction counts include manual and credit rows but not failed ones`() {
-        val rows = listOf(
-            row("debit-email"),
-            row("debit-manual", source = TransactionSource.MANUAL),
-            row("credit-email", direction = Direction.CREDIT),
-            row("failed", status = ParseStatus.FAILED),
+    fun `comparison uses the prior expense of the same bank`() {
+        val card = buildBankCard(
+            bank = bank(),
+            month = month,
+            summary = summary(outflow = 120_000),
+            previous = summary(outflow = 100_000),
         )
 
-        val counts = monthlyDirectionCounts(rows, month)
-
-        assertEquals(2, counts.expense)
-        assertEquals(1, counts.income)
+        assertEquals(Money(100_000), card.comparison?.previousExpense)
+        assertTrue(card.comparison?.change is PercentChange.Value)
+        assertEquals(0.2, (card.comparison?.change as PercentChange.Value).fraction, 0.0001)
     }
 
-    private fun row(
-        id: String,
-        source: TransactionSource = TransactionSource.EMAIL,
-        direction: Direction = Direction.DEBIT,
-        status: ParseStatus = ParseStatus.POSTED,
-        currency: String = "IDR",
-        at: Instant = inMonth,
-    ): Transaction = Transaction(
+    @Test
+    fun `a prior month without data is not a comparable denominator`() {
+        val card = buildBankCard(
+            bank = bank(),
+            month = month,
+            summary = summary(outflow = 120_000),
+            previous = summary(outflow = 0, inflow = 0, net = 0, count = 0),
+        )
+
+        assertNull(card.comparison)
+    }
+
+    @Test
+    fun `manual coverage is disclosed for a manual-only bank`() {
+        val manualBank = bank(importSupport = BankImportSupport(manual = true))
+        val card = buildBankCard(
+            bank = manualBank,
+            month = month,
+            summary = summary(outflow = 80_000, count = 2, manual = 1),
+            previous = null,
+        )
+
+        assertTrue(card.manualOnly)
+        assertTrue(card.hasData)
+    }
+
+    @Test
+    fun `a bank with reviewed import support is not labelled manual-only`() {
+        val supported = bank(importSupport = BankImportSupport(manual = true, qris = true))
+        val card = buildBankCard(
+            bank = supported,
+            month = month,
+            summary = summary(outflow = 80_000, count = 2, manual = 0),
+            previous = null,
+        )
+
+        assertFalse(card.manualOnly)
+    }
+
+    @Test
+    fun `empty bank month keeps an explicit empty state`() {
+        val card = buildBankCard(
+            bank = bank(),
+            month = month,
+            summary = summary(outflow = 0, inflow = 0, net = 0, count = 0),
+            previous = null,
+        )
+
+        assertFalse(card.hasData)
+        assertFalse(card.manualOnly)
+        assertNull(card.comparison)
+    }
+
+    @Test
+    fun `legacy all-banks card carries no bank identity`() {
+        val card = buildBankCard(
+            bank = null,
+            month = month,
+            summary = summary(outflow = 10_000, count = 1),
+            previous = null,
+        )
+
+        assertNull(card.bankId)
+        assertNull(card.bankName)
+    }
+
+    private fun bank(
+        id: String = "b_mandiri",
+        name: String = "Mandiri",
+        importSupport: BankImportSupport = BankImportSupport(manual = true, qris = true),
+    ) = BankOption(
         id = id,
+        displayName = name,
+        stableCode = "MANDIRI",
+        catalogId = "cat_mandiri",
+        importSupport = importSupport,
+    )
+
+    private fun summary(
+        outflow: Long = 100_000,
+        inflow: Long = 200_000,
+        net: Long = 100_000,
+        count: Int = 3,
+        manual: Int = 0,
+    ) = MonthlySummary(
+        id = "summary",
         ownerId = "u_owner",
-        direction = direction,
-        source = source,
-        amount = Money(16_000),
-        currency = currency,
-        eventAt = at,
-        receivedAt = null,
-        description = "QRIS $id",
-        merchantLabel = null,
-        acquirer = null,
-        status = status,
-        fingerprint = "a".repeat(32),
-        parserVersion = "livin-v1",
-        parserConfidence = 0.9f,
-        category = Category.UNCATEGORIZED,
-        categoryOrigin = CategoryOrigin.USER,
-        categoryConfidence = null,
-        categoryUpdatedAt = null,
-        isInternalTransfer = false,
-        linkedRefundOf = null,
-        note = null,
-        importJobId = null,
-        revision = 1,
-        createdAt = inMonth,
-        updatedAt = inMonth,
+        month = month,
+        mailboxLabel = null,
+        grossInflow = Money(inflow),
+        grossOutflow = Money(outflow),
+        netCashFlow = Money(net),
+        classifiedIncome = Money(inflow),
+        classifiedExpense = Money(outflow),
+        categoryTotals = emptyList(),
+        uncategorizedCount = 0,
+        manualEntryCount = manual,
+        nonIdrExcludedCount = 0,
+        transactionCount = count,
+        coverage = if (count == 0) CoverageStatus.EMPTY else CoverageStatus.COMPLETE,
+        inputRevision = 1,
+        summaryVersion = MonthlySummary.SUMMARY_VERSION,
+        generatedAt = generatedAt,
     )
 }

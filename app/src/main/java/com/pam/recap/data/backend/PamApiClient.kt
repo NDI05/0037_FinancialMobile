@@ -6,6 +6,7 @@ import com.pam.recap.core.result.AppErrorRules
 import com.pam.recap.core.result.Outcome
 import com.pam.recap.core.result.SafeLogger
 import com.pam.recap.domain.repository.BackendSessionRepository
+import com.pam.recap.domain.repository.BankSelection
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.DeserializationStrategy
@@ -55,9 +56,46 @@ class PamApiClient @Inject constructor(
     suspend fun bankCatalog(ownerId: String): Outcome<RemoteBankCatalogResponse> =
         get(ownerId, "/v1/banks/catalog", RemoteBankCatalogResponse.serializer())
 
-    /** Owner-selected active banks (`GET /v1/me/banks`). */
-    suspend fun userBanks(ownerId: String): Outcome<RemoteUserBanksResponse> =
-        get(ownerId, "/v1/me/banks", RemoteUserBanksResponse.serializer())
+    /** Owner-selected banks (`GET /v1/me/banks`), optionally including archived rows. */
+    suspend fun userBanks(
+        ownerId: String,
+        includeArchived: Boolean = false,
+    ): Outcome<RemoteUserBanksResponse> {
+        val base = config.endpoint("/v1/me/banks")
+            ?: return Outcome.Failure(AppError.Configuration("backend_not_configured"))
+        val url = base.toHttpUrl().newBuilder()
+            .apply { if (includeArchived) addQueryParameter("includeArchived", "true") }
+            .build()
+        return request(ownerId, Request.Builder().url(url).get(), RemoteUserBanksResponse.serializer())
+    }
+
+    /** Adds one catalog bank or one custom Bank Lain name (`POST /v1/me/banks`). */
+    suspend fun addUserBank(
+        ownerId: String,
+        selected: BankSelection,
+    ): Outcome<RemoteUserBank> {
+        val body = when (selected) {
+            is BankSelection.Catalog -> RemoteAddBank(catalogId = selected.catalogId)
+            is BankSelection.Custom -> RemoteAddBank(customName = selected.customName)
+        }
+        val encoded = json.encodeToString(RemoteAddBank.serializer(), body)
+        return send(ownerId, "POST", "/v1/me/banks", encoded, null, RemoteUserBank.serializer())
+    }
+
+    /** Renames a custom bank and/or archives an owned bank (`PATCH /v1/me/banks/{bankId}`). */
+    suspend fun updateUserBank(
+        ownerId: String,
+        bankId: String,
+        customName: String? = null,
+        archived: Boolean? = null,
+    ): Outcome<RemoteUserBank> {
+        val encoded = json.encodeToString(
+            RemoteUpdateBank.serializer(),
+            RemoteUpdateBank(customName = customName, archived = archived),
+        )
+        return send(ownerId, "PATCH", "/v1/me/banks/$bankId", encoded, null,
+            RemoteUserBank.serializer())
+    }
 
     /**
      * C10 owner-scoped category list/search. `q` matches code or label case-insensitively on the
@@ -138,6 +176,7 @@ class PamApiClient @Inject constructor(
         direction: String?,
         limit: Int,
         cursor: String?,
+        bankId: String? = null,
     ): Outcome<RemoteTransactionPage> {
         val base = config.endpoint("/v1/transactions")
             ?: return Outcome.Failure(AppError.Configuration("backend_not_configured"))
@@ -148,6 +187,7 @@ class PamApiClient @Inject constructor(
                 query.trim().takeIf { it.isNotEmpty() }?.let { addQueryParameter("q", it) }
                 categoryId?.takeIf { it.isNotBlank() }?.let { addQueryParameter("categoryId", it) }
                 direction?.takeIf { it.isNotBlank() }?.let { addQueryParameter("direction", it) }
+                bankId?.takeIf { it.isNotBlank() }?.let { addQueryParameter("bankId", it) }
                 cursor?.takeIf { it.isNotBlank() }?.let { addQueryParameter("cursor", it) }
             }
             .build()
@@ -815,6 +855,18 @@ data class RemoteUserBank(
 
 @Serializable
 data class RemoteUserBanksResponse(val items: List<RemoteUserBank> = emptyList())
+
+@Serializable
+data class RemoteAddBank(
+    val catalogId: String? = null,
+    val customName: String? = null,
+)
+
+@Serializable
+data class RemoteUpdateBank(
+    val customName: String? = null,
+    val archived: Boolean? = null,
+)
 
 // Kept for callers that need the raw JSON object shape (dynamic attributes).
 typealias RemoteAttributes = JsonObject

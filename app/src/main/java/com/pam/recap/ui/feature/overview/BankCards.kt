@@ -21,19 +21,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.MailOutline
-import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -43,16 +43,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pam.recap.R
+import com.pam.recap.core.money.IdrFormatter
 import com.pam.recap.core.money.Money
+import com.pam.recap.core.money.PercentChange
 import com.pam.recap.core.time.JakartaMonth
-import com.pam.recap.domain.model.Direction
 import com.pam.recap.domain.model.MonthlySummary
-import com.pam.recap.domain.model.Transaction
-import com.pam.recap.domain.model.TransactionSource
+import com.pam.recap.domain.repository.BankOption
 import com.pam.recap.ui.components.MoneyText
 import com.pam.recap.ui.components.MoneyTone
 import com.pam.recap.ui.theme.BodyS
 import com.pam.recap.ui.theme.DisplayL
+import com.pam.recap.ui.theme.ExpenseRose
+import com.pam.recap.ui.theme.IncomeMint
 import com.pam.recap.ui.theme.LabelM
 import com.pam.recap.ui.theme.OnInk
 import com.pam.recap.ui.theme.OnInkFaint
@@ -64,180 +66,123 @@ import com.pam.recap.ui.theme.Surface
 import com.pam.recap.ui.theme.SurfaceLow
 import com.pam.recap.ui.theme.TitleL
 import com.pam.recap.ui.theme.TitleM
-import com.pam.recap.ui.theme.WarningAmber
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-/** Fixed, clearly-labelled sample counts for banks PAM cannot see yet (no bank dimension in DTO). */
-const val JAGO_PREVIEW_COUNT: Int = 9
-const val BRI_PREVIEW_COUNT: Int = 12
-
 /**
- * One card in the Stitch bank carousel. Mandiri is fed by real EMAIL rows for the selected month;
- * previews are synthetic and say so — they never claim an account balance.
+ * One card in the Beranda bank carousel. The amounts are the owner's real per-bank summary for the
+ * selected month (FR-77/78/96): gross expense is the hero number, gross income is smaller, net is
+ * signed, and a previous-month comparison is present only when the previous scope existed.
  */
 data class BankCardData(
-    val key: String,
-    val bankName: String,
-    val productName: String,
+    val bankId: String?,
+    val bankName: String?,
     val periodLabel: String,
+    val expense: Money,
+    val income: Money,
+    val net: Money,
     val transactionCount: Int,
-    val isPreview: Boolean,
-    val isEmailDerived: Boolean,
+    val manualOnly: Boolean,
+    val hasData: Boolean,
+    val comparison: BankCardComparison?,
 )
 
-/** Direction split for the two summary cards (all posted IDR rows, manual included). */
-data class OverviewDirectionCounts(
-    val expense: Int,
-    val income: Int,
+/** Previous-month expense of the same bank scope; null means it was not comparable. */
+data class BankCardComparison(
+    val previousExpense: Money,
+    val change: PercentChange,
 )
 
 /**
- * Counts EMAIL rows that actually contribute to the month totals. MANUAL rows, failed parses and
- * non-IDR rows are excluded, exactly like [com.pam.recap.domain.model.Transaction.countsTowardsTotals].
+ * Pure card builder. [bank] is null only for the legacy/offline all-bank card; a server-backed
+ * card always carries its owner bank and is built from `summary?bankId=`, never from another bank.
  */
-fun emailTransactionCount(transactions: List<Transaction>, month: JakartaMonth): Int = transactions.count { transaction ->
-    transaction.source == TransactionSource.EMAIL &&
-        transaction.countsTowardsTotals &&
-        month.contains(transaction.eventAt)
-}
-
-/** EMAIL-only month count derived from the summary (transactionCount includes MANUAL). */
-fun recordedEmailCount(transactionCount: Int, manualEntryCount: Int): Int =
-    (transactionCount - manualEntryCount).coerceAtLeast(0)
-
-/** Same rule as [recordedEmailCount], reading the summary directly. */
-fun summaryEmailCount(summary: MonthlySummary): Int =
-    recordedEmailCount(summary.transactionCount, summary.manualEntryCount)
-
-/** Expense/income counts for the summary cards; empty input means "unknown", not zero. */
-fun monthlyDirectionCounts(transactions: List<Transaction>, month: JakartaMonth): OverviewDirectionCounts {
-    var expense = 0
-    var income = 0
-    transactions.forEach { transaction ->
-        if (transaction.countsTowardsTotals && month.contains(transaction.eventAt)) {
-            if (transaction.direction == Direction.DEBIT) expense++ else income++
-        }
-    }
-    return OverviewDirectionCounts(expense = expense, income = income)
-}
-
-/**
- * Pure carousel data. [mandiriEmailCount] must already be EMAIL-only; preview counts are fixed
- * placeholders and deliberately do not react to the selected month's rows.
- */
-fun buildBankCards(
+fun buildBankCard(
+    bank: BankOption?,
     month: JakartaMonth,
-    mandiriEmailCount: Int,
-    includePreviews: Boolean = true,
-): List<BankCardData> {
-    val period = month.label()
-    return buildList {
-        add(
-            BankCardData(
-                key = "mandiri",
-                bankName = "Mandiri",
-                productName = "Livin' by Mandiri",
-                periodLabel = period,
-                transactionCount = mandiriEmailCount.coerceAtLeast(0),
-                isPreview = false,
-                isEmailDerived = true,
-            ),
+    summary: MonthlySummary,
+    previous: MonthlySummary?,
+): BankCardData {
+    val comparablePrevious = previous?.takeIf { it.hasData }
+    val manualOnly = summary.hasData && (
+        summary.manualEntryCount >= summary.transactionCount ||
+            bank?.isManualOnly == true
         )
-        if (includePreviews) {
-            add(
-                BankCardData(
-                    key = "jago",
-                    bankName = "Jago",
-                    productName = "Kantong Utama",
-                    periodLabel = period,
-                    transactionCount = JAGO_PREVIEW_COUNT,
-                    isPreview = true,
-                    isEmailDerived = false,
-                ),
+    return BankCardData(
+        bankId = bank?.id,
+        bankName = bank?.displayName,
+        periodLabel = month.label(),
+        expense = summary.grossOutflow,
+        income = summary.grossInflow,
+        net = summary.netCashFlow,
+        transactionCount = summary.transactionCount,
+        manualOnly = manualOnly,
+        hasData = summary.hasData,
+        comparison = comparablePrevious?.let { prior ->
+            BankCardComparison(
+                previousExpense = prior.grossOutflow,
+                change = PercentChange.of(summary.grossOutflow, prior.grossOutflow),
             )
-            add(
-                BankCardData(
-                    key = "bri",
-                    bankName = "BRI",
-                    productName = "BRImo",
-                    periodLabel = period,
-                    transactionCount = BRI_PREVIEW_COUNT,
-                    isPreview = true,
-                    isEmailDerived = false,
-                ),
-            )
-        }
-    }
+        },
+    )
 }
 
 /**
- * Stitch Option B: one full-width card when only Mandiri exists, otherwise a snapping pager with
- * a position indicator. The carousel is presentational only — swiping never changes the filter.
+ * FR-98: exactly one card is visible at a time. Swiping changes only the selected bank — the month
+ * is owned by the screen, so a carousel move can never silently change the period (FR-78).
  */
 @Composable
 fun BankCards(
     cards: List<BankCardData>,
-    expense: Money,
-    income: Money,
-    expenseCount: Int?,
-    incomeCount: Int?,
-    onOpenExpense: () -> Unit,
-    onOpenIncome: () -> Unit,
+    selectedIndex: Int,
+    onSelectBank: (BankCardData) -> Unit,
+    onOpenBank: (BankCardData) -> Unit,
+    onOpenExpense: (BankCardData) -> Unit,
+    onOpenIncome: (BankCardData) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (cards.isEmpty()) return
     if (cards.size == 1) {
         BankCard(
             card = cards.first(),
-            expense = expense,
-            income = income,
-            expenseCount = expenseCount,
-            incomeCount = incomeCount,
-            onOpenExpense = onOpenExpense,
-            onOpenIncome = onOpenIncome,
+            onOpenBank = { onOpenBank(cards.first()) },
+            onOpenExpense = { onOpenExpense(cards.first()) },
+            onOpenIncome = { onOpenIncome(cards.first()) },
             modifier = modifier.fillMaxWidth(),
         )
         return
     }
-    BankCardPager(
-        cards = cards,
-        expense = expense,
-        income = income,
-        expenseCount = expenseCount,
-        incomeCount = incomeCount,
-        onOpenExpense = onOpenExpense,
-        onOpenIncome = onOpenIncome,
-        modifier = modifier,
-    )
-}
 
-@Composable
-private fun BankCardPager(
-    cards: List<BankCardData>,
-    expense: Money,
-    income: Money,
-    expenseCount: Int?,
-    incomeCount: Int?,
-    onOpenExpense: () -> Unit,
-    onOpenIncome: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val pagerState = rememberPagerState(pageCount = { cards.size })
+    val initialPage = selectedIndex.coerceIn(cards.indices)
+    val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { cards.size })
     val scope = rememberCoroutineScope()
+
+    // A selection made elsewhere (e.g. Transaksi's bank chip, or a restored scope) moves the
+    // carousel, while a swipe is published back so all screens agree on one bank.
+    LaunchedEffect(selectedIndex, cards.size) {
+        val target = selectedIndex.coerceIn(cards.indices)
+        if (pagerState.currentPage != target) pagerState.animateScrollToPage(target)
+    }
+    LaunchedEffect(pagerState, cards) {
+        snapshotFlow { pagerState.currentPage }.collect { page ->
+            cards.getOrNull(page)?.let(onSelectBank)
+        }
+    }
+
     Column(modifier = modifier.fillMaxWidth()) {
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxWidth(),
             pageSpacing = PamSpacing.sm,
         ) { page ->
+            val card = cards[page]
             BankCard(
-                card = cards[page],
-                expense = expense,
-                income = income,
-                expenseCount = expenseCount,
-                incomeCount = incomeCount,
-                onOpenExpense = onOpenExpense,
-                onOpenIncome = onOpenIncome,
+                card = card,
+                onOpenBank = { onOpenBank(card) },
+                onOpenExpense = { onOpenExpense(card) },
+                onOpenIncome = { onOpenIncome(card) },
                 hasPrevious = page > 0,
                 hasNext = page < cards.lastIndex,
                 onPrevious = {
@@ -265,7 +210,10 @@ private fun BankCardPager(
             cards.forEachIndexed { index, card ->
                 BankCardDot(
                     selected = pagerState.currentPage == index,
-                    label = stringResource(R.string.bank_card_select, card.bankName),
+                    label = stringResource(
+                        R.string.bank_card_select,
+                        card.bankName ?: stringResource(R.string.bank_card_all_banks),
+                    ),
                     onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
                 )
             }
@@ -299,16 +247,13 @@ private fun BankCardDot(selected: Boolean, label: String, onClick: () -> Unit) {
 }
 
 /**
- * Stitch bank card: header with bank mark and carousel arrows, a dominant expense amount with the
- * month's recorded count, then an income row that drills into the credit-filtered list.
+ * Stitch bank card: header with bank mark and carousel arrows, gross expense as the hero number,
+ * gross income smaller on the right, previous-month comparison, signed net and manual coverage.
  */
 @Composable
 private fun BankCard(
     card: BankCardData,
-    expense: Money,
-    income: Money,
-    expenseCount: Int?,
-    incomeCount: Int?,
+    onOpenBank: () -> Unit,
     onOpenExpense: () -> Unit,
     onOpenIncome: () -> Unit,
     modifier: Modifier = Modifier,
@@ -318,27 +263,29 @@ private fun BankCard(
     onNext: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(PamRadius.xl)
+    val bankName = card.bankName ?: stringResource(R.string.bank_card_all_banks)
     Column(
         modifier = modifier
             .heightIn(min = 245.dp)
             .clip(shape)
             .background(Surface)
             .border(1.dp, OutlineVariant, shape)
+            .clickable(role = Role.Button, onClick = onOpenBank)
             .padding(PamSpacing.lg),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BankMonogram(card)
+            BankMonogram(bankName)
             Spacer(modifier = Modifier.width(PamSpacing.sm))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = card.bankName,
+                    text = bankName,
                     style = TitleM,
                     color = OnInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = card.productName,
+                    text = card.periodLabel,
                     style = BodyS,
                     color = OnInkFaint,
                     maxLines = 1,
@@ -363,81 +310,174 @@ private fun BankCard(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        if (card.isPreview) {
+        if (!card.hasData) {
             Text(
-                text = stringResource(R.string.bank_card_recorded),
-                style = LabelM,
+                text = stringResource(R.string.bank_card_empty),
+                style = BodyS,
                 color = OnInkMuted,
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(PamSpacing.xs))
             Text(
-                text = pluralStringResource(
-                    R.plurals.overview_recorded_count,
-                    card.transactionCount,
-                    card.transactionCount,
-                ),
-                style = DisplayL,
-                color = OnInkFaint,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = stringResource(R.string.bank_card_preview_note),
+                text = stringResource(R.string.bank_card_empty_hint),
                 style = BodyS,
                 color = OnInkFaint,
             )
         } else {
-            Text(
-                text = stringResource(R.string.overview_expense_recorded),
-                style = LabelM,
-                color = OnInkMuted,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button, onClick = onOpenExpense),
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            MoneyText(
-                amount = expense,
-                tone = MoneyTone.Neutral,
-                style = DisplayL,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button, onClick = onOpenExpense),
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = expenseCount?.let {
-                    pluralStringResource(R.plurals.overview_recorded_count, it, it)
-                } ?: stringResource(R.string.bank_card_recorded),
-                style = BodyS,
-                color = OnInkFaint,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(role = Role.Button, onClick = onOpenExpense),
+                ) {
+                    Text(
+                        text = stringResource(R.string.overview_expense_gross),
+                        style = LabelM,
+                        color = OnInkMuted,
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    MoneyText(
+                        amount = card.expense,
+                        tone = MoneyTone.Neutral,
+                        style = DisplayL,
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .clickable(role = Role.Button, onClick = onOpenIncome)
+                        .padding(start = PamSpacing.sm),
+                    horizontalAlignment = Alignment.End,
+                ) {
+                    Text(
+                        text = stringResource(R.string.overview_income_gross),
+                        style = LabelM,
+                        color = OnInkMuted,
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    MoneyText(amount = card.income, tone = MoneyTone.Income, style = TitleL)
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.overview_recorded_count,
+                        card.transactionCount,
+                        card.transactionCount,
+                    ),
+                    style = BodyS,
+                    color = OnInkFaint,
+                )
+                if (card.manualOnly) {
+                    Spacer(modifier = Modifier.width(PamSpacing.xs))
+                    Text(
+                        text = stringResource(R.string.bank_card_manual_only),
+                        style = LabelM,
+                        color = OnInkMuted,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(PamRadius.pill))
+                            .background(SurfaceLow)
+                            .padding(horizontal = PamSpacing.xs, vertical = 2.dp),
+                    )
+                }
+            }
         }
 
-        Spacer(modifier = Modifier.height(26.dp))
+        Spacer(modifier = Modifier.height(PamSpacing.md))
         HorizontalDivider(color = OutlineVariant)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 44.dp)
-                .clickable(role = Role.Button, onClick = onOpenIncome)
-                .padding(vertical = PamSpacing.xxs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.overview_income_recorded),
-                style = LabelM,
-                color = OnInkMuted,
-                modifier = Modifier.weight(1f),
-            )
-            MoneyText(amount = income, tone = MoneyTone.Income, style = TitleL)
-            Icon(
-                imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = null,
-                tint = OnInkFaint,
-                modifier = Modifier.size(18.dp),
-            )
+
+        if (card.hasData) {
+            ComparisonLine(card)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp)
+                    .clickable(role = Role.Button, onClick = onOpenBank),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.overview_net_signed),
+                    style = LabelM,
+                    color = OnInkMuted,
+                    modifier = Modifier.weight(1f),
+                )
+                MoneyText(
+                    amount = card.net.absolute,
+                    tone = when {
+                        card.net.isPositive -> MoneyTone.Income
+                        card.net.isNegative -> MoneyTone.Expense
+                        else -> MoneyTone.Neutral
+                    },
+                    style = TitleL,
+                    prefix = when {
+                        card.net.isPositive -> "+"
+                        card.net.isNegative -> "−"
+                        else -> null
+                    },
+                )
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = OnInkFaint,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
     }
+}
+
+/** Comparison colour follows the expense delta, never the net sign (FR-97). */
+@Composable
+private fun ComparisonLine(card: BankCardData) {
+    val comparison = card.comparison
+    val label: String
+    val color: Color
+    when {
+        comparison == null -> {
+            label = stringResource(R.string.bank_card_comparison_unavailable)
+            color = OnInkMuted
+        }
+
+        comparison.change is PercentChange.Value -> {
+            val points = abs((comparison.change as PercentChange.Value).percent).roundToInt()
+            val percent = if ((comparison.change as PercentChange.Value).isDecrease) {
+                stringResource(R.string.percent_decrease, points)
+            } else {
+                stringResource(R.string.percent_increase, points)
+            }
+            label = stringResource(R.string.bank_card_comparison_expense, percent)
+            color = if (points == 0) OnInkMuted else if (
+                (comparison.change as PercentChange.Value).isIncrease
+            ) {
+                ExpenseRose
+            } else {
+                IncomeMint
+            }
+        }
+
+        else -> {
+            val delta = card.expense - comparison.previousExpense
+            label = stringResource(
+                R.string.bank_card_comparison_expense,
+                signedMoney(delta),
+            )
+            color = if (delta.isZero) OnInkMuted else if (delta.isPositive) ExpenseRose else IncomeMint
+        }
+    }
+    Text(
+        text = label,
+        style = BodyS,
+        color = color,
+        modifier = Modifier.padding(vertical = PamSpacing.xxs),
+    )
+}
+
+private fun signedMoney(amount: Money): String = when {
+    amount.isZero -> IdrFormatter.format(Money.ZERO)
+    amount.isPositive -> "+" + IdrFormatter.format(amount)
+    else -> "−" + IdrFormatter.format(amount.absolute)
 }
 
 @Composable
@@ -465,16 +505,16 @@ private fun BankArrow(
 }
 
 @Composable
-private fun BankMonogram(card: BankCardData) {
+private fun BankMonogram(bankName: String) {
     Box(
         modifier = Modifier
             .size(36.dp)
             .clip(RoundedCornerShape(PamRadius.md))
-            .background(com.pam.recap.ui.theme.SurfaceLow),
+            .background(SurfaceLow),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = card.bankName.take(1),
+            text = bankName.take(1).uppercase(Locale.getDefault()),
             style = TitleM,
             color = OnInk,
         )
