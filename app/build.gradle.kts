@@ -101,9 +101,12 @@ android {
         // from the merged manifest package, and a suffixed id makes every one of them fail with
         // "Unable to resolve activity". The assessment artifact is identified by this build type
         // and its APK path, not by a second package name.
+        // Do NOT `initWith(debug)`: that copies every `debugImplementation` dependency, including
+        // Room, SQLCipher and WorkManager, which S4.4 explicitly forbids in this variant. The
+        // debuggable/manifest behaviour is configured explicitly instead.
         create("assessment") {
-            initWith(getByName("debug"))
             matchingFallbacks += listOf("debug", "release")
+            isDebuggable = true
             isMinifyEnabled = false
         }
     }
@@ -118,6 +121,10 @@ android {
             keyPassword = "android"
         }
     }
+
+    // A custom build type is unsigned by default. The assessment APK is installed on a device, so
+    // it uses the same project-local debug key as the debug variant.
+    buildTypes.getByName("assessment").signingConfig = signingConfigs.getByName("debug")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -175,6 +182,16 @@ android {
                 test.maxHeapSize = "2g"
             }
         }
+    }
+}
+
+// S4.4's classpath guard must hold transitively too. Glance 1.1.1 pulls WorkManager (which pulls
+// Room) through Glance's app-widget artifact. The assessment variant still compiles the widget,
+// but no assessment configuration may resolve those libraries.
+configurations.configureEach {
+    if (name.startsWith("assessment")) {
+        exclude(group = "androidx.work")
+        exclude(group = "androidx.room")
     }
 }
 
