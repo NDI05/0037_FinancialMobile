@@ -45,6 +45,24 @@ data class ServerCategoryPage(
     val truncated: Boolean = false,
 )
 
+/** One owner bank or catalog entry, as returned by the v0.3 bank endpoints. */
+data class BankOption(
+    val id: String,
+    val displayName: String,
+    val stableCode: String? = null,
+    val catalogId: String? = null,
+    val isActive: Boolean = true,
+    val importSupport: BankImportSupport = BankImportSupport(),
+)
+
+/** Which import methods the reviewed source allowlist supports for a bank (FR-89). */
+data class BankImportSupport(
+    val manual: Boolean = true,
+    val qris: Boolean = false,
+    val transfer: Boolean = false,
+    val biFast: Boolean = false,
+)
+
 /** A manual action before the server assigns its final id/revision. */
 data class ManualTransactionDraft(
     val direction: String,
@@ -53,6 +71,8 @@ data class ManualTransactionDraft(
     val categoryId: String?,
     val description: String,
     val note: String?,
+    /** v0.3 requires an owned active bank for every manual row. */
+    val bankId: String? = null,
 )
 
 /** Outcome of a queue enqueue: how many rows this call added and the total still waiting. */
@@ -230,6 +250,22 @@ interface ServerFinanceRepository {
     ): Outcome<Transaction>
 
     suspend fun summary(ownerId: String, month: JakartaMonth): Outcome<MonthlySummary>
+
+    /**
+     * Bank-scoped summary. Defaults to the all-banks call so existing test doubles keep working;
+     * the real server implementation overrides it with `?bankId=`.
+     */
+    suspend fun summary(
+        ownerId: String,
+        month: JakartaMonth,
+        bankId: String?,
+    ): Outcome<MonthlySummary> = summary(ownerId, month)
+
+    /**
+     * Active owner banks for the bank selector. Defaults to an empty list so legacy test doubles
+     * keep compiling; the real server implementation reads `GET /v1/me/banks`.
+     */
+    suspend fun banks(ownerId: String): Outcome<List<BankOption>> = Outcome.Success(emptyList())
 
     suspend fun classifyTransactions(
         ownerId: String,

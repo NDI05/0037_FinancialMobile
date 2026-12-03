@@ -11,6 +11,7 @@ import com.pam.recap.data.ai.AiPayloadBuilder
 import com.pam.recap.data.ai.AnalysisCopySource
 import com.pam.recap.data.ai.AndroidAnalysisCopySource
 import com.pam.recap.data.account.LocalAccountSource
+import com.pam.recap.data.backend.OnboardingRepositoryImpl
 import com.pam.recap.data.gmail.LivinQrisParser
 import com.pam.recap.data.gmail.LivinQueryBuilder
 import com.pam.recap.data.gmail.LivinTemplateRegistry
@@ -26,6 +27,7 @@ import com.pam.recap.domain.repository.DemoDataMaintenance
 import com.pam.recap.domain.repository.DemoDataPort
 import com.pam.recap.domain.repository.LivinNotificationParser
 import com.pam.recap.domain.repository.LivinQueryFactory
+import com.pam.recap.domain.repository.OnboardingRepository
 import com.pam.recap.domain.repository.SessionRepository
 import dagger.Binds
 import dagger.Module
@@ -49,6 +51,11 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindSessionRepository(impl: SessionRepositoryImpl): SessionRepository
+
+    @Binds
+    abstract fun bindOnboardingRepository(
+        impl: OnboardingRepositoryImpl,
+    ): OnboardingRepository
 
     @Binds
     abstract fun bindClassificationAttempts(

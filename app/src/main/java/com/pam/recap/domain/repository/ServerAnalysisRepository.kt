@@ -37,6 +37,20 @@ interface ServerAnalysisRepository {
     /** Stored analysis for the month; `Success(null)` means the server has none yet. */
     suspend fun latest(ownerId: String, month: JakartaMonth): Outcome<ServerAnalysis?>
 
+    /** Bank-scoped read; defaults to the legacy all-banks call for existing doubles. */
+    suspend fun latest(
+        ownerId: String,
+        month: JakartaMonth,
+        bankId: String?,
+    ): Outcome<ServerAnalysis?> = latest(ownerId, month)
+
     /** Builds the aggregate payload from server data and asks the backend to analyze it. */
     suspend fun generate(ownerId: String, month: JakartaMonth): Outcome<Unit>
+
+    /** Bank-scoped generation; defaults to the legacy all-banks call for existing doubles. */
+    suspend fun generate(
+        ownerId: String,
+        month: JakartaMonth,
+        bankId: String?,
+    ): Outcome<Unit> = generate(ownerId, month)
 }

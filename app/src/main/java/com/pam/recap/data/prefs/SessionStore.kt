@@ -29,6 +29,9 @@ internal object SessionKeys {
     /** `GET /v1/me` `googleLinked` mirrored onto the session so screens need no round trip. */
     val GOOGLE_LINKED = booleanPreferencesKey("session_google_linked")
 
+    /** Finance Mobile v0.3: a Google identity that still has to save its first bank. */
+    val NEEDS_ONBOARDING = booleanPreferencesKey("session_needs_onboarding")
+
     fun demoSeeded(ownerId: String): Preferences.Key<Boolean> =
         booleanPreferencesKey("demo_seeded_$ownerId")
 

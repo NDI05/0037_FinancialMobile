@@ -46,6 +46,7 @@ class GateRoutingTest {
             graph = createGraph(startDestination = PamDestination.Welcome) {
                 composable<PamDestination.Welcome> { }
                 composable<PamDestination.Account> { }
+                composable<PamDestination.Onboarding> { }
                 composable<PamDestination.Consent> { }
                 composable<PamDestination.Overview> { }
                 composable<PamDestination.Settings> { }
@@ -66,6 +67,22 @@ class GateRoutingTest {
         val nav = controller().at(PamDestination.Account(AccountMode.REGISTER))
 
         assertEquals(PamDestination.Consent, gateRedirect(consentGate, nav.current()))
+    }
+
+    @Test
+    fun `an incomplete Google identity goes straight to Daftar`() {
+        val nav = controller().at(PamDestination.Consent)
+        val onboardingGate = GateState.NeedsOnboarding(session.copy(needsOnboarding = true))
+
+        assertEquals(PamDestination.Onboarding, gateRedirect(onboardingGate, nav.current()))
+    }
+
+    @Test
+    fun `Daftar does not redirect to itself`() {
+        val nav = controller().at(PamDestination.Onboarding)
+        val onboardingGate = GateState.NeedsOnboarding(session.copy(needsOnboarding = true))
+
+        assertNull(gateRedirect(onboardingGate, nav.current()))
     }
 
     @Test

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,6 +68,7 @@ import com.pam.recap.ui.theme.BodyM
 import com.pam.recap.ui.theme.BodyS
 import com.pam.recap.ui.theme.Canvas
 import com.pam.recap.ui.theme.DisplayL
+import com.pam.recap.ui.theme.HeadlineM
 import com.pam.recap.ui.theme.LabelL
 import com.pam.recap.ui.theme.LabelM
 import com.pam.recap.ui.theme.OnInk
@@ -107,6 +109,7 @@ fun ManualEntryScreen(
         if (state.saved) onSaved(state.savedMonthId)
     }
     var showCategorySheet by remember { mutableStateOf(false) }
+    var showBankSheet by remember { mutableStateOf(false) }
 
     PamScaffold(
         modifier = modifier,
@@ -235,6 +238,22 @@ fun ManualEntryScreen(
                     NoticeBanner(text = stringResource(R.string.manual_date_out_of_window))
                 }
 
+                if (state.requiresBank) {
+                    Spacer(modifier = Modifier.height(PamSpacing.md))
+                    FieldLabel(text = stringResource(R.string.manual_bank_label))
+                    Spacer(modifier = Modifier.height(PamSpacing.xxs + 2.dp))
+                    CategoryField(
+                        label = state.banks.firstOrNull { it.id == state.selectedBankId }
+                            ?.displayName
+                            ?: if (state.banksLoading) {
+                                stringResource(R.string.manual_bank_loading)
+                            } else {
+                                stringResource(R.string.manual_bank_placeholder)
+                            },
+                        onClick = { showBankSheet = true },
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(PamSpacing.md))
                 FieldLabel(text = stringResource(R.string.manual_category_stitch))
                 Spacer(modifier = Modifier.height(PamSpacing.xxs + 2.dp))
@@ -259,11 +278,37 @@ fun ManualEntryScreen(
         }
     }
 
+    if (showBankSheet) {
+        SheetScaffold(onDismissRequest = { showBankSheet = false }) {
+            Text(
+                text = stringResource(R.string.manual_bank_label),
+                style = HeadlineM,
+                color = OnInk,
+            )
+            Spacer(modifier = Modifier.height(PamSpacing.sm))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(PamSpacing.xs),
+                verticalArrangement = Arrangement.spacedBy(PamSpacing.xs),
+            ) {
+                state.banks.forEach { bank ->
+                    FilterChip(
+                        selected = state.selectedBankId == bank.id,
+                        onClick = {
+                            viewModel.setBank(bank.id)
+                            showBankSheet = false
+                        },
+                        label = { Text(bank.displayName) },
+                    )
+                }
+            }
+        }
+    }
+
     if (showCategorySheet) {
         SheetScaffold(onDismissRequest = { showCategorySheet = false }) {
             Text(
                 text = stringResource(R.string.manual_category_stitch),
-                style = com.pam.recap.ui.theme.HeadlineM,
+                style = HeadlineM,
                 color = OnInk,
             )
             Spacer(modifier = Modifier.height(PamSpacing.sm))

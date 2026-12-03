@@ -20,6 +20,10 @@ sealed interface PamDestination {
         val mode: com.pam.recap.ui.feature.account.AccountMode = com.pam.recap.ui.feature.account.AccountMode.SIGN_IN,
     ) : PamDestination
 
+    /** Finance Mobile v0.3 Daftar: first-bank selection for a Google-provisioned identity. */
+    @Serializable
+    data object Onboarding : PamDestination
+
     @Serializable
     data object Consent : PamDestination
 

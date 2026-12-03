@@ -49,14 +49,31 @@ class ServerAnalysisRepositoryImpl @Inject constructor(
     override suspend fun latest(
         ownerId: String,
         month: JakartaMonth,
-    ): Outcome<ServerAnalysis?> = when (val result = api.latestAnalysis(ownerId, month.id())) {
+    ): Outcome<ServerAnalysis?> = latest(ownerId, month, null)
+
+    override suspend fun latest(
+        ownerId: String,
+        month: JakartaMonth,
+        bankId: String?,
+    ): Outcome<ServerAnalysis?> = when (
+        val result = api.latestAnalysis(ownerId, month.id(), bankId)
+    ) {
         is Outcome.Success -> Outcome.Success(result.value.toServer())
         is Outcome.Failure ->
             // The backend answers 404 until an analysis exists for the month.
             if (result.error is AppError.NotFound) Outcome.Success(null) else result
     }
 
-    override suspend fun generate(ownerId: String, month: JakartaMonth): Outcome<Unit> {
+    override suspend fun generate(
+        ownerId: String,
+        month: JakartaMonth,
+    ): Outcome<Unit> = generate(ownerId, month, null)
+
+    override suspend fun generate(
+        ownerId: String,
+        month: JakartaMonth,
+        bankId: String?,
+    ): Outcome<Unit> {
         if (!isEnabled) return Outcome.Failure(AppError.Configuration("analysis_backend_not_configured"))
         // Same local gate as RequestAnalysisUseCase: never post an aggregate payload before the
         // owner granted AI-processing consent. The UI disables the button and the backend also
@@ -70,7 +87,7 @@ class ServerAnalysisRepositoryImpl @Inject constructor(
             }
             return Outcome.Failure(AppError.Validation(rule))
         }
-        val summary = when (val result = finance.summary(ownerId, month)) {
+        val summary = when (val result = finance.summary(ownerId, month, bankId)) {
             is Outcome.Success -> result.value
             is Outcome.Failure -> return result
         }
@@ -82,7 +99,7 @@ class ServerAnalysisRepositoryImpl @Inject constructor(
         if (!summary.hasData) {
             return Outcome.Failure(AppError.Validation(AppErrorRules.MONTH_HAS_NO_DATA))
         }
-        val previous = finance.summary(ownerId, month.previous()).getOrNull()
+        val previous = finance.summary(ownerId, month.previous(), bankId).getOrNull()
             ?.takeIf { it.hasData }
         val payload = ServerAnalysisPayload.assemble(summary, previous)
         val request = AnalysisRequest(
@@ -90,6 +107,7 @@ class ServerAnalysisRepositoryImpl @Inject constructor(
             monthId = month.id(),
             inputRevision = summary.currentRevision,
             payload = payload,
+            bankId = bankId,
         )
         return when (val result = remoteEngine.analyze(request)) {
             is Outcome.Success -> Outcome.Success(Unit)

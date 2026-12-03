@@ -15,6 +15,10 @@ import kotlin.time.Instant
 data class Transaction(
     val id: String,
     val ownerId: String,
+    /** v0.3 owner bank; null on legacy rows imported before the bank dimension existed. */
+    val bankId: String? = null,
+    /** Proven method (QRIS/TRANSFER/BI_FAST) when the source supplied one. */
+    val methodCode: String? = null,
     val direction: Direction,
     val source: TransactionSource,
     val amount: Money,

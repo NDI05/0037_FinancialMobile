@@ -71,4 +71,14 @@ interface BackendSessionRepository {
     /** `GET /v1/me` `googleLinked` for the signed-in account. */
     suspend fun googleLinked(ownerId: String): Outcome<Boolean> =
         Outcome.Failure(AppError.Configuration(AppErrorRules.GOOGLE_SSO_DISABLED))
+
+    /**
+     * `POST /v1/onboarding/complete`: saves the first bank selection and replaces the cached
+     * onboarding access token with the full-scope token returned by the same session. The refresh
+     * token is preserved. Defaults keep existing test doubles source-compatible.
+     */
+    suspend fun completeOnboarding(
+        ownerId: String,
+        catalogIds: List<String>,
+    ): Outcome<Unit> = Outcome.Failure(AppError.Configuration("backend_not_configured"))
 }

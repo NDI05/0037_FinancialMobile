@@ -43,6 +43,7 @@ import com.pam.recap.ui.feature.entry.ManualEntryScreen
 import com.pam.recap.domain.model.GmailLinkResult
 import com.pam.recap.ui.feature.gmail.GmailConnectScreen
 import com.pam.recap.ui.feature.gmail.GmailLinkScreen
+import com.pam.recap.ui.feature.onboarding.OnboardingScreen
 import com.pam.recap.ui.feature.overview.OverviewScreen
 import com.pam.recap.ui.feature.settings.ConsentHistoryScreen
 import com.pam.recap.ui.feature.settings.DataDeletionScreen
@@ -179,6 +180,10 @@ fun PamNavHost(
                         onBack = { navController.popBackStack() },
                         onOpenGmailLink = { navController.navigate(PamDestination.GmailLink()) },
                     )
+                }
+
+                composable<PamDestination.Onboarding> {
+                    OnboardingScreen()
                 }
 
                 composable<PamDestination.Consent> {
@@ -369,6 +374,15 @@ internal fun gateRedirect(gate: GateState, destination: NavDestination?): PamDes
         else -> PamDestination.Welcome
     }
 
+    is GateState.NeedsOnboarding ->
+        // The Google identity exists but no bank is saved yet. Daftar is the only allowed page:
+        // every other route needs the full-scope token that completion mints.
+        if (destination == null || !destination.isOnboarding()) {
+            PamDestination.Onboarding
+        } else {
+            null
+        }
+
     is GateState.NeedsConsent ->
         // A session exists but the Gmail decision does not: Consent is the only allowed page, so a
         // profile created on Account moves immediately instead of waiting for a Back press.
@@ -396,6 +410,9 @@ private fun NavDestination?.isTopLevel(): Boolean =
 private fun NavDestination?.isAccount(): Boolean = this?.hasRoute<PamDestination.Account>() == true
 
 private fun NavDestination?.isConsent(): Boolean = this?.hasRoute<PamDestination.Consent>() == true
+
+private fun NavDestination?.isOnboarding(): Boolean =
+    this?.hasRoute<PamDestination.Onboarding>() == true
 
 private fun NavDestination?.isWelcome(): Boolean = this?.hasRoute<PamDestination.Welcome>() == true
 

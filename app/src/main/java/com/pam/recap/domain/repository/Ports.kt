@@ -143,6 +143,8 @@ data class AnalysisRequest(
     val monthId: String,
     val inputRevision: Int,
     val payload: AiAggregatePayload,
+    /** v0.3 bank scope; null keeps the legacy all-banks analysis. */
+    val bankId: String? = null,
 )
 
 /**

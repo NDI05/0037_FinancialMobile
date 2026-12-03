@@ -46,6 +46,7 @@ class SessionRepositoryImpl @Inject constructor(
             session.mailboxLabel?.let { prefs[SessionKeys.MAILBOX_LABEL] = it }
                 ?: prefs.remove(SessionKeys.MAILBOX_LABEL)
             prefs[SessionKeys.GOOGLE_LINKED] = session.googleLinked
+            prefs[SessionKeys.NEEDS_ONBOARDING] = session.needsOnboarding
         }
     }
 
@@ -69,6 +70,7 @@ class SessionRepositoryImpl @Inject constructor(
             prefs.remove(SessionKeys.SIGNED_IN_AT)
             prefs.remove(SessionKeys.IS_DEMO)
             prefs.remove(SessionKeys.GOOGLE_LINKED)
+            prefs.remove(SessionKeys.NEEDS_ONBOARDING)
         }
     }
 
@@ -77,6 +79,14 @@ class SessionRepositoryImpl @Inject constructor(
             dataStore.edit { prefs ->
                 if (prefs[SessionKeys.OWNER_ID] != ownerId) return@edit
                 prefs[SessionKeys.GOOGLE_LINKED] = linked
+            }
+        }
+
+    override suspend fun setNeedsOnboarding(ownerId: String, needed: Boolean): Unit =
+        withContext(ioDispatcher) {
+            dataStore.edit { prefs ->
+                if (prefs[SessionKeys.OWNER_ID] != ownerId) return@edit
+                prefs[SessionKeys.NEEDS_ONBOARDING] = needed
             }
         }
 
@@ -112,6 +122,7 @@ class SessionRepositoryImpl @Inject constructor(
                 ?: Instant.fromEpochMilliseconds(0),
             isDemo = this[SessionKeys.IS_DEMO] ?: false,
             googleLinked = this[SessionKeys.GOOGLE_LINKED] ?: false,
+            needsOnboarding = this[SessionKeys.NEEDS_ONBOARDING] ?: false,
         )
     }
 }

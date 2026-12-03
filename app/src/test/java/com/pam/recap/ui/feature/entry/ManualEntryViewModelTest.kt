@@ -83,6 +83,23 @@ class ManualEntryViewModelTest {
     }
 
     @Test
+    fun `a server-backed manual row cannot be saved without a bank`() {
+        val range = com.pam.recap.core.time.ManualDateRange.of(today)
+        val withoutBank = ManualEntryUiState(
+            amountText = "16000",
+            description = "Makan siang",
+            date = today,
+            today = today,
+            dateRange = range,
+            requiresBank = true,
+        )
+        assertFalse(withoutBank.canSave)
+        assertTrue(withoutBank.copy(selectedBankId = "bank_mandiri").canSave)
+        // The offline local profile has no bank dimension and keeps saving as before.
+        assertTrue(withoutBank.copy(requiresBank = false).canSave)
+    }
+
+    @Test
     fun `manual entry today before noon represents the start of the WIB day`() {
         val (viewModel, transactions) = viewModel(currentInstant = Instant.parse("2026-11-24T01:30:00Z"))
         viewModel.fillDraft()

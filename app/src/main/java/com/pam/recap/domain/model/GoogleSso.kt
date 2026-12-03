@@ -25,6 +25,13 @@ data class GoogleSignInSession(
     val googleLinked: Boolean = true,
     /** Server `user.ownerId` when the backend reports it; the local profile still uses the email. */
     val serverOwnerId: String? = null,
+    /**
+     * A Google-provisioned account starts in the onboarding scope until at least one bank is
+     * saved. Legacy password accounts are registration-complete and never set this.
+     */
+    val registrationRequired: Boolean = false,
+    /** `onboarding` or `full`; kept for diagnostics and to explain a restricted session. */
+    val sessionScope: String? = null,
 )
 
 /** One ID token returned by Credential Manager. */

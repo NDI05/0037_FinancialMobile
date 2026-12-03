@@ -12,6 +12,8 @@ import com.pam.recap.core.time.JakartaMonth
 import com.pam.recap.core.time.ManualDateRange
 import com.pam.recap.domain.model.Category
 import com.pam.recap.domain.model.Direction
+import com.pam.recap.domain.repository.BankOption
+import com.pam.recap.domain.repository.ServerFinanceRepository
 import com.pam.recap.domain.repository.SessionRepository
 import com.pam.recap.data.security.ManualPendingActionStore
 import com.pam.recap.domain.repository.FinanceRefreshBus
@@ -41,6 +43,12 @@ data class ManualEntryUiState(
     /** Jakarta "today" resolved from the clock, so the range stays testable. */
     val today: LocalDate,
     val dateRange: ManualDateRange,
+    /** Active owner banks; the server rejects a manual row without a bank in v0.3. */
+    val banks: List<BankOption> = emptyList(),
+    val selectedBankId: String? = null,
+    val banksLoading: Boolean = false,
+    /** True only for a server-backed session: the offline local profile has no bank dimension. */
+    val requiresBank: Boolean = false,
     val isSaving: Boolean = false,
     val error: AppError? = null,
     val saved: Boolean = false,
@@ -59,7 +67,8 @@ data class ManualEntryUiState(
         get() = !isSaving &&
             parsedAmount?.isPositive == true &&
             description.isNotBlank() &&
-            !dateOutOfWindow
+            !dateOutOfWindow &&
+            (!requiresBank || selectedBankId != null)
 }
 
 /**
@@ -77,6 +86,7 @@ class ManualEntryViewModel @Inject constructor(
     private val addManualEntry: AddManualEntryUseCase,
     clock: ClockProvider,
     private val pendingActions: ManualPendingActionStore? = null,
+    private val server: ServerFinanceRepository? = null,
 ) : ViewModel() {
 
     private val zone: ZoneId = ZoneId.of(JakartaMonth.ZONE.id)
@@ -99,6 +109,34 @@ class ManualEntryViewModel @Inject constructor(
     )
 
     init {
+        if (server?.isEnabled == true) {
+            _state.update { it.copy(requiresBank = true, banksLoading = true) }
+            viewModelScope.launch {
+                val ownerId = sessions.current()?.ownerId
+                if (ownerId == null) {
+                    _state.update { it.copy(banksLoading = false) }
+                    return@launch
+                }
+                when (val result = server.banks(ownerId)) {
+                    is Outcome.Success -> {
+                        val active = result.value.filter { bank -> bank.isActive }
+                        _state.update { current ->
+                            current.copy(
+                                banks = active,
+                                banksLoading = false,
+                                // Preselect the only/first bank so a one-bank owner can save in
+                                // two taps; the selector stays visible for multi-bank owners.
+                                selectedBankId = current.selectedBankId
+                                    ?: active.singleOrNull()?.id,
+                            )
+                        }
+                    }
+                    is Outcome.Failure -> _state.update {
+                        it.copy(banksLoading = false, error = result.error)
+                    }
+                }
+            }
+        }
         viewModelScope.launch {
             val ownerId = sessions.current()?.ownerId ?: return@launch
             val pending = pendingActions?.read(ownerId) ?: return@launch
@@ -142,6 +180,10 @@ class ManualEntryViewModel @Inject constructor(
 
     fun setCategory(category: Category) {
         _state.update { it.copy(category = category) }
+    }
+
+    fun setBank(bankId: String) {
+        _state.update { it.copy(selectedBankId = bankId, error = null) }
     }
 
     /** NFR-15: stepping is clamped to the window, so the arrows stop at the floor and today. */
@@ -222,6 +264,7 @@ class ManualEntryViewModel @Inject constructor(
                     category = current.category,
                     note = current.note,
                     idempotencyKey = key,
+                    bankId = current.selectedBankId,
                 )
             ) {
                 is Outcome.Failure -> _state.update { it.copy(isSaving = false, error = result.error) }

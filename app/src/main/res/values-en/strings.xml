@@ -20,6 +20,17 @@
     <string name="category_transfer">Transfer</string>
     <string name="category_uncategorized">Uncategorized</string>
 
+    <!-- Finance Mobile v0.3 Daftar onboarding. -->
+    <string name="onboarding_title">Choose your banks</string>
+    <string name="onboarding_body">Choose at least one bank so transactions can be recorded per bank. You can add more banks later in Settings.</string>
+    <string name="onboarding_empty">The bank list could not be loaded. Check the connection and try again.</string>
+    <string name="onboarding_retry">Reload</string>
+    <string name="onboarding_continue">Save and continue</string>
+    <string name="onboarding_bank_import_supported">Email import is available for this bank</string>
+    <string name="manual_bank_label">Bank</string>
+    <string name="manual_bank_placeholder">Choose a bank</string>
+    <string name="manual_bank_loading">Loading banks…</string>
+
     <string name="analysis_obs_month_totals">%1$s records %2$s of inflow and %3$s of outflow from email — not a bank statement.</string>
     <string name="analysis_obs_net_positive">Net cash flow this month is positive: %1$s.</string>
     <string name="analysis_obs_net_negative">Net cash flow this month is negative by %1$s.</string>

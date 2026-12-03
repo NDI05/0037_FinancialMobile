@@ -56,6 +56,11 @@ data class Session(
      * session, same owner and role — linking changes only how the next sign-in starts.
      */
     val googleLinked: Boolean = false,
+    /**
+     * Finance Mobile v0.3 onboarding: true while the backend reports a Google-provisioned account
+     * that has not saved a bank yet. The gate routes it to Daftar before Gmail consent.
+     */
+    val needsOnboarding: Boolean = false,
 )
 
 /**

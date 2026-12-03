@@ -22,15 +22,19 @@ sealed interface GateState {
 
     data object NeedsSignIn : GateState
 
+    /** A Google identity that still has to save its first bank (Daftar). */
+    data class NeedsOnboarding(val session: Session) : GateState
+
     data class NeedsConsent(val session: Session) : GateState
 
     data class Ready(val session: Session) : GateState
 }
 
 /**
- * Resolves which surface the user may see: no session → welcome, session without a Gmail decision
- * → consent, otherwise the recap. Only a granted Gmail consent opens the mailbox-dependent tabs
- * (FR-03); a declined or withdrawn AI consent never blocks the summaries.
+ * Resolves which surface the user may see: no session → welcome, an incomplete Google identity →
+ * Daftar, a session without a Gmail decision → consent, otherwise the recap. Only a granted Gmail
+ * consent opens the mailbox-dependent tabs (FR-03); a declined or withdrawn AI consent never blocks
+ * the summaries.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -43,6 +47,10 @@ class SessionGateViewModel @Inject constructor(
         .flatMapLatest { session ->
             if (session == null) {
                 flowOf(GateState.NeedsSignIn)
+            } else if (session.needsOnboarding) {
+                // Daftar runs before any mailbox decision: the full-scope token only exists after
+                // `/v1/onboarding/complete`, and every consent route requires that scope.
+                flowOf(GateState.NeedsOnboarding(session))
             } else {
                 consents.observeLatest(session.ownerId, ConsentPurpose.GMAIL_READ).map { consent ->
                     // FR-03: a *recorded* decision (granted or declined) opens the app; only an

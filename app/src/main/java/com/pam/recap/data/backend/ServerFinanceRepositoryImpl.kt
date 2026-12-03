@@ -14,6 +14,8 @@ import com.pam.recap.domain.model.SummaryFreshness
 import com.pam.recap.domain.model.ParseStatus
 import com.pam.recap.domain.model.Transaction
 import com.pam.recap.domain.model.TransactionSource
+import com.pam.recap.domain.repository.BankImportSupport
+import com.pam.recap.domain.repository.BankOption
 import com.pam.recap.domain.repository.CategoryDrainResult
 import com.pam.recap.domain.repository.CategoryEnqueueResult
 import com.pam.recap.domain.repository.ManualTransactionDraft
@@ -128,6 +130,7 @@ class ServerFinanceRepositoryImpl @Inject constructor(
             direction = draft.direction,
             amountMinor = draft.amountMinor,
             eventAt = Instant.fromEpochMilliseconds(draft.eventAtEpochMilliseconds).toString(),
+            bankId = draft.bankId,
             categoryId = draft.categoryId,
             description = draft.description,
             note = draft.note,
@@ -221,9 +224,39 @@ class ServerFinanceRepositoryImpl @Inject constructor(
         revision: Int?,
     ): Outcome<Unit> = api.deleteTransaction(ownerId, transactionId, revision)
 
-    override suspend fun summary(ownerId: String, month: JakartaMonth): Outcome<MonthlySummary> =
-        when (val result = api.summary(ownerId, month.id())) {
-            is Outcome.Success -> wireMap { result.value.toDomain(ownerId, month) }
+    override suspend fun summary(
+        ownerId: String,
+        month: JakartaMonth,
+    ): Outcome<MonthlySummary> = summary(ownerId, month, null)
+
+    override suspend fun summary(
+        ownerId: String,
+        month: JakartaMonth,
+        bankId: String?,
+    ): Outcome<MonthlySummary> = when (val result = api.summary(ownerId, month.id(), bankId)) {
+        is Outcome.Success -> wireMap { result.value.toDomain(ownerId, month) }
+        is Outcome.Failure -> result
+    }
+
+    override suspend fun banks(ownerId: String): Outcome<List<BankOption>> =
+        when (val result = api.userBanks(ownerId)) {
+            is Outcome.Success -> Outcome.Success(
+                result.value.items.map { bank ->
+                    BankOption(
+                        id = bank.bankId,
+                        displayName = bank.displayName,
+                        stableCode = bank.stableCode,
+                        catalogId = bank.catalogId,
+                        isActive = bank.isActive,
+                        importSupport = BankImportSupport(
+                            manual = bank.importSupport.manual,
+                            qris = bank.importSupport.qris,
+                            transfer = bank.importSupport.transfer,
+                            biFast = bank.importSupport.biFast,
+                        ),
+                    )
+                },
+            )
             is Outcome.Failure -> result
         }
 
@@ -332,6 +365,8 @@ class ServerFinanceRepositoryImpl @Inject constructor(
         return Transaction(
             id = id,
             ownerId = ownerId,
+            bankId = bankId,
+            methodCode = methodCode,
             direction = Direction.valueOf(direction),
             source = TransactionSource.valueOf(source),
             amount = Money(amountMinor),

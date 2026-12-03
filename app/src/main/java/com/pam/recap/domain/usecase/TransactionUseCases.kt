@@ -45,6 +45,7 @@ class AddManualEntryUseCase @Inject constructor(
         category: Category? = null,
         note: String? = null,
         idempotencyKey: String? = null,
+        bankId: String? = null,
     ): Outcome<Transaction> {
         if (!amount.isPositive) {
             return Outcome.Failure(AppError.Validation(AppErrorRules.INVALID_AMOUNT))
@@ -80,6 +81,7 @@ class AddManualEntryUseCase @Inject constructor(
                     categoryId = serverCategoryId,
                     description = description.trim(),
                     note = note?.trim()?.takeIf { it.isNotEmpty() },
+                    bankId = bankId,
                 ),
                 key,
             )
@@ -99,6 +101,7 @@ class AddManualEntryUseCase @Inject constructor(
         val transaction = Transaction(
             id = id,
             ownerId = ownerId,
+            bankId = bankId,
             direction = direction,
             source = TransactionSource.MANUAL,
             amount = amount,

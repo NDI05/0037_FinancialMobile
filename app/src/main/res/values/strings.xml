@@ -23,6 +23,17 @@
     <string name="category_transfer">Transfer</string>
     <string name="category_uncategorized">Belum berkategori</string>
 
+    <!-- Finance Mobile v0.3 Daftar onboarding. -->
+    <string name="onboarding_title">Pilih bank Anda</string>
+    <string name="onboarding_body">Pilih minimal satu bank agar transaksi bisa dicatat per bank. Anda bisa menambah bank lain nanti di Pengaturan.</string>
+    <string name="onboarding_empty">Daftar bank belum bisa dimuat. Periksa koneksi lalu coba lagi.</string>
+    <string name="onboarding_retry">Muat ulang</string>
+    <string name="onboarding_continue">Simpan dan lanjutkan</string>
+    <string name="onboarding_bank_import_supported">Impor email tersedia untuk bank ini</string>
+    <string name="manual_bank_label">Bank</string>
+    <string name="manual_bank_placeholder">Pilih bank</string>
+    <string name="manual_bank_loading">Memuat bank…</string>
+
     <!-- Deterministic on-device analysis observations (FR-36). -->
     <string name="analysis_obs_month_totals">Bulan %1$s mencatat pemasukan %2$s dan pengeluaran %3$s dari email — bukan mutasi rekening.</string>
     <string name="analysis_obs_net_positive">Arus kas bersih bulan ini positif: %1$s.</string>

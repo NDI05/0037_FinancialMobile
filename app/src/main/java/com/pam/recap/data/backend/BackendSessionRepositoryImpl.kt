@@ -112,6 +112,7 @@ class BackendSessionRepositoryImpl @Inject constructor(
                                 accessToken = session.accessToken,
                                 refreshToken = session.refreshToken,
                                 expiresAtEpochMs = expiresAt(session.accessExpiresAt ?: session.expiresAt),
+                                sessionScope = session.sessionScope,
                             ))) {
                             Outcome.Failure(AppError.Unauthorized("backend_session_superseded"))
                         } else {
@@ -343,6 +344,7 @@ class BackendSessionRepositoryImpl @Inject constructor(
                                 expiresAtEpochMs = expiresAt(
                                     session.accessExpiresAt ?: session.expiresAt,
                                 ),
+                                sessionScope = session.sessionScope,
                             ),
                         )
                     ) {
@@ -354,6 +356,8 @@ class BackendSessionRepositoryImpl @Inject constructor(
                                 displayName = session.displayName ?: session.user?.displayName,
                                 googleLinked = session.googleLinked ?: true,
                                 serverOwnerId = session.user?.ownerId,
+                                registrationRequired = session.registrationRequired ?: false,
+                                sessionScope = session.sessionScope,
                             ),
                         )
                     }
@@ -371,6 +375,65 @@ class BackendSessionRepositoryImpl @Inject constructor(
                 403 -> Outcome.Failure(AppError.Validation(AppErrorRules.ACCOUNT_INACTIVE))
                 429 -> Outcome.Failure(AppError.RateLimited(call.errorCode))
                 503 -> Outcome.Failure(AppError.Configuration(AppErrorRules.GOOGLE_SSO_DISABLED))
+                else -> Outcome.Failure(AppError.Network("backend_${call.code}"))
+            }
+        }
+    }
+
+    override suspend fun completeOnboarding(
+        ownerId: String,
+        catalogIds: List<String>,
+    ): Outcome<Unit> {
+        if (catalogIds.isEmpty()) {
+            return Outcome.Failure(AppError.Validation("onboarding_bank_required"))
+        }
+        val endpoint = config.endpoint("/v1/onboarding/complete")
+            ?: return Outcome.Failure(AppError.Configuration(BACKEND_NOT_CONFIGURED))
+        val bearer = when (val tokenResult = token(ownerId)) {
+            is Outcome.Failure -> return tokenResult
+            is Outcome.Success -> tokenResult.value
+        }
+        val body = json.encodeToString(
+            OnboardingCompleteBody.serializer(),
+            OnboardingCompleteBody(banks = catalogIds.map { OnboardingBankBody(it) }),
+        )
+        val attemptGeneration = generation.get()
+        return withContext(ioDispatcher) {
+            val call = call("POST", endpoint, body, bearer)
+                ?: return@withContext Outcome.Failure(AppError.Network("backend_unreachable"))
+            when (call.code) {
+                200, 201 -> {
+                    val session = runCatching {
+                        json.decodeFromString(OnboardingCompleteResponse.serializer(), call.payload)
+                    }.getOrNull()
+                    val current = readCached()
+                    val expiry = session?.accessExpiresAt ?: session?.expiresAt
+                    if (session == null || session.accessToken.isBlank() || current == null ||
+                        current.ownerId != ownerId || expiry == null
+                    ) {
+                        return@withContext Outcome.Failure(
+                            AppError.Network("backend_invalid_response"),
+                        )
+                    }
+                    // Completion upgrades the same session: keep the refresh family and only
+                    // replace the access token/expiry. A concurrent logout wins via generation.
+                    val upgraded = current.copy(
+                        accessToken = session.accessToken,
+                        expiresAtEpochMs = expiresAt(expiry),
+                        sessionScope = session.sessionScope ?: "full",
+                    )
+                    if (!commitLogin(attemptGeneration, upgraded)) {
+                        Outcome.Failure(AppError.Unauthorized("backend_session_superseded"))
+                    } else {
+                        Outcome.Success(Unit)
+                    }
+                }
+                400 -> Outcome.Failure(
+                    AppError.Validation(call.errorCode ?: "invalid_bank_selection"),
+                )
+                401 -> Outcome.Failure(AppError.Unauthorized("backend_401"))
+                409 -> Outcome.Failure(AppError.Validation("onboarding_conflict"))
+                429 -> Outcome.Failure(AppError.RateLimited(call.errorCode))
                 else -> Outcome.Failure(AppError.Network("backend_${call.code}"))
             }
         }
@@ -548,6 +611,7 @@ class BackendSessionRepositoryImpl @Inject constructor(
         val refreshToken: String? = null,
         val refreshExpiresAt: String? = null,
         val displayName: String? = null,
+        val sessionScope: String? = null,
         val user: SessionUser? = null,
     )
 
@@ -581,7 +645,23 @@ class BackendSessionRepositoryImpl @Inject constructor(
         val refreshExpiresAt: String? = null,
         val displayName: String? = null,
         val googleLinked: Boolean? = null,
+        val registrationRequired: Boolean? = null,
+        val sessionScope: String? = null,
         val user: GoogleSessionUser? = null,
+    )
+
+    @Serializable
+    private data class OnboardingBankBody(val catalogId: String)
+
+    @Serializable
+    private data class OnboardingCompleteBody(val banks: List<OnboardingBankBody>)
+
+    @Serializable
+    private data class OnboardingCompleteResponse(
+        val accessToken: String,
+        val expiresAt: String? = null,
+        val accessExpiresAt: String? = null,
+        val sessionScope: String? = null,
     )
 
     @Serializable
@@ -606,6 +686,7 @@ class BackendSessionRepositoryImpl @Inject constructor(
         val serverOwnerId: String? = null,
         val role: String? = null,
         val sessionId: String? = null,
+        val sessionScope: String? = null,
     )
 
     private companion object {

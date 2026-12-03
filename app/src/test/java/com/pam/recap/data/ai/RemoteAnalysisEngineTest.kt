@@ -102,7 +102,22 @@ class RemoteAnalysisEngineTest {
         assertFalse(first == request.copy(inputRevision = 8).idempotencyKey())
         assertFalse(first == request.copy(monthId = "2026-03").idempotencyKey())
         assertFalse(first == request.copy(ownerId = "u_other").idempotencyKey())
+        // v0.3: the same month/revision for a different bank is a different analysis request.
+        assertFalse(first == request.copy(bankId = "bank_mandiri").idempotencyKey())
         assertFalse(first.contains("u_owner_hash_source"))
+    }
+
+    @Test
+    fun `a bank-scoped request adds only the bankId field`() = runTest {
+        server.enqueue(jsonResponse(200, validResponseJson()))
+        val engine = engine()
+
+        val result = engine.analyze(request.copy(bankId = "bank_mandiri"))
+
+        assertTrue(result is Outcome.Success)
+        val body = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        assertEquals(setOf("monthId", "inputRevision", "payload", "bankId"), body.keys)
+        assertEquals("bank_mandiri", body["bankId"]?.jsonPrimitive?.content)
     }
 
     // ---- E5.2: parsed output --------------------------------------------------------------

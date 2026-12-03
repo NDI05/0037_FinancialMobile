@@ -38,8 +38,26 @@ class PamApiClient @Inject constructor(
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
-    suspend fun summary(ownerId: String, monthId: String): Outcome<RemoteSummary> =
-        get(ownerId, "/v1/summaries/$monthId", RemoteSummary.serializer())
+    suspend fun summary(
+        ownerId: String,
+        monthId: String,
+        bankId: String? = null,
+    ): Outcome<RemoteSummary> {
+        val base = config.endpoint("/v1/summaries/$monthId")
+            ?: return Outcome.Failure(AppError.Configuration("backend_not_configured"))
+        val url = base.toHttpUrl().newBuilder()
+            .apply { bankId?.takeIf { it.isNotBlank() }?.let { addQueryParameter("bankId", it) } }
+            .build()
+        return request(ownerId, Request.Builder().url(url).get(), RemoteSummary.serializer())
+    }
+
+    /** Reviewed bank catalog for Daftar onboarding (`GET /v1/banks/catalog`). */
+    suspend fun bankCatalog(ownerId: String): Outcome<RemoteBankCatalogResponse> =
+        get(ownerId, "/v1/banks/catalog", RemoteBankCatalogResponse.serializer())
+
+    /** Owner-selected active banks (`GET /v1/me/banks`). */
+    suspend fun userBanks(ownerId: String): Outcome<RemoteUserBanksResponse> =
+        get(ownerId, "/v1/me/banks", RemoteUserBanksResponse.serializer())
 
     /**
      * C10 owner-scoped category list/search. `q` matches code or label case-insensitively on the
@@ -186,8 +204,18 @@ class PamApiClient @Inject constructor(
         return requestNoContent(ownerId, Request.Builder().url(url).delete())
     }
 
-    suspend fun latestAnalysis(ownerId: String, monthId: String): Outcome<RemoteAnalysis> =
-        get(ownerId, "/v1/analyses/$monthId", RemoteAnalysis.serializer())
+    suspend fun latestAnalysis(
+        ownerId: String,
+        monthId: String,
+        bankId: String? = null,
+    ): Outcome<RemoteAnalysis> {
+        val base = config.endpoint("/v1/analyses/$monthId")
+            ?: return Outcome.Failure(AppError.Configuration("backend_not_configured"))
+        val url = base.toHttpUrl().newBuilder()
+            .apply { bankId?.takeIf { it.isNotBlank() }?.let { addQueryParameter("bankId", it) } }
+            .build()
+        return request(ownerId, Request.Builder().url(url).get(), RemoteAnalysis.serializer())
+    }
 
     suspend fun createImportJob(
         ownerId: String,
@@ -541,6 +569,8 @@ data class RemoteCategoryTotal(
 @Serializable
 data class RemoteTransaction(
     val id: String,
+    val bankId: String? = null,
+    val methodCode: String? = null,
     val categoryId: String? = null,
     val categoryCode: String = "",
     val categoryKind: String? = null,
@@ -604,6 +634,8 @@ data class RemoteTransactionCreate(
     val amountMinor: Long,
     val currency: String = "IDR",
     val eventAt: String,
+    val bankId: String? = null,
+    val methodCode: String? = null,
     val categoryId: String? = null,
     val description: String? = null,
     val merchantLabel: String? = null,
@@ -614,6 +646,7 @@ data class RemoteTransactionCreate(
 @Serializable
 data class RemoteAnalysis(
     val monthId: String = "",
+    val bankId: String? = null,
     val inputRevision: Int = 0,
     val currentRevision: Int = 0,
     val freshness: String = "STALE",
@@ -741,6 +774,47 @@ data class RemoteDeletion(
     val completedAt: String? = null,
     val aggregatesDeleted: Int = 0,
 )
+
+@Serializable
+data class RemoteImportSupport(
+    val manual: Boolean = true,
+    val qris: Boolean = false,
+    val transfer: Boolean = false,
+    val biFast: Boolean = false,
+)
+
+@Serializable
+data class RemoteBankCatalogItem(
+    val id: String,
+    val stableCode: String? = null,
+    val displayName: String,
+    val aliases: List<String> = emptyList(),
+    val catalogRevision: Int = 0,
+    val active: Boolean = true,
+    val importSupport: RemoteImportSupport = RemoteImportSupport(),
+)
+
+@Serializable
+data class RemoteBankCatalogResponse(
+    val items: List<RemoteBankCatalogItem> = emptyList(),
+    val nextCursor: String? = null,
+)
+
+@Serializable
+data class RemoteUserBank(
+    val bankId: String,
+    val catalogId: String? = null,
+    val stableCode: String? = null,
+    val displayName: String,
+    val customName: String? = null,
+    val labelSnapshot: String? = null,
+    val isActive: Boolean = true,
+    val archivedAt: String? = null,
+    val importSupport: RemoteImportSupport = RemoteImportSupport(),
+)
+
+@Serializable
+data class RemoteUserBanksResponse(val items: List<RemoteUserBank> = emptyList())
 
 // Kept for callers that need the raw JSON object shape (dynamic attributes).
 typealias RemoteAttributes = JsonObject

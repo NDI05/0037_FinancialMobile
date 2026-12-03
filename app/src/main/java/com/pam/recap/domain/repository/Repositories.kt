@@ -1,6 +1,7 @@
 package com.pam.recap.domain.repository
 
 import com.pam.recap.core.money.Money
+import com.pam.recap.core.result.Outcome
 import com.pam.recap.core.time.JakartaMonth
 import com.pam.recap.domain.model.Analysis
 import com.pam.recap.domain.model.Category
@@ -206,6 +207,18 @@ interface GmailConnectionRepository {
     suspend fun deleteAll(ownerId: String)
 }
 
+/**
+ * Finance Mobile v0.3 Daftar onboarding: the reviewed catalog plus the completion call that
+ * upgrades the onboarding session to a full-scope session.
+ */
+interface OnboardingRepository {
+
+    suspend fun catalog(ownerId: String): Outcome<List<BankOption>>
+
+    /** Saves at least one catalog bank and clears the local Daftar gate on success. */
+    suspend fun complete(ownerId: String, catalogIds: List<String>): Outcome<Unit>
+}
+
 /** FR-01/FR-05 session state, backed by DataStore. */
 interface SessionRepository {
 
@@ -232,6 +245,12 @@ interface SessionRepository {
      * double source-compatible; only the DataStore implementation persists it.
      */
     suspend fun setGoogleLinked(ownerId: String, linked: Boolean) = Unit
+
+    /**
+     * Clears the Daftar gate once `/v1/onboarding/complete` saved the first bank. Defaults keep
+     * every existing double source-compatible; only the DataStore implementation persists it.
+     */
+    suspend fun setNeedsOnboarding(ownerId: String, needed: Boolean) = Unit
 
     /**
      * Requirement: "Lewati" on the Gmail onboarding sheet is remembered **per owner**. Defaults

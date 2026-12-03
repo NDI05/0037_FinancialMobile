@@ -63,6 +63,7 @@ class SignInUseCase @Inject constructor(
         isDemo: Boolean = false,
         seedDemo: Boolean = false,
         googleLinked: Boolean = false,
+        needsOnboarding: Boolean = false,
     ): Outcome<Session> {
         if (accountId.isBlank()) {
             return Outcome.Failure(AppError.Validation(AppErrorRules.NOT_SIGNED_IN))
@@ -74,6 +75,7 @@ class SignInUseCase @Inject constructor(
             signedInAt = clock.now(),
             isDemo = isDemo,
             googleLinked = googleLinked,
+            needsOnboarding = needsOnboarding,
         )
         sessions.signIn(session)
         if (seedDemo) {

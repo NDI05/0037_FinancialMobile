@@ -110,6 +110,7 @@ class LocalAccountSource @Inject constructor(
             email = normalize(identity.email),
             displayName = identity.displayName,
             googleLinked = identity.googleLinked,
+            needsOnboarding = identity.registrationRequired,
         )
     }
 
@@ -130,6 +131,7 @@ class LocalAccountSource @Inject constructor(
         email: String,
         displayName: String?,
         googleLinked: Boolean = false,
+        needsOnboarding: Boolean = false,
     ): Outcome<Session> {
         val offline = !isBackendEnabled
         // A stored app password means real imports are possible: no sample rows, in any mode.
@@ -143,6 +145,7 @@ class LocalAccountSource @Inject constructor(
             isDemo = offline,
             seedDemo = seedable,
             googleLinked = googleLinked,
+            needsOnboarding = needsOnboarding,
         )
         if (!seedable && result is Outcome.Success) {
             // F2 self-healing: an installation that seeded sample rows before this rule existed.
