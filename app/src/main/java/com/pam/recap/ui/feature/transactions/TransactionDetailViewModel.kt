@@ -292,11 +292,16 @@ class TransactionDetailViewModel @Inject constructor(
                 }
                 return@launch
             }
+            // Omitted fields keep their stored value. Sending the unchanged merchant label would
+            // turn every description/note save into a merchant-repair request, which the server
+            // rejects for manual rows and requires identity proof for imported ones. Only a real
+            // change carries the label plus the fingerprint it was read with.
+            val merchantChanged = merchant != transaction.merchantLabel.orEmpty()
             val patch = TransactionPatch(
                 revision = transaction.revision,
                 description = description,
-                // An empty string clears the field; `null` would mean "keep the current value".
-                merchantLabel = merchant,
+                merchantLabel = merchant.takeIf { merchantChanged },
+                expectedFingerprint = transaction.fingerprint.takeIf { merchantChanged },
                 note = note,
                 attributes = attributes,
             )

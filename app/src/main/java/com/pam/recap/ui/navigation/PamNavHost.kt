@@ -102,11 +102,15 @@ fun PamNavHost(
     // CR-010: widget/notification taps are validated by MainActivity and parked here. The graph
     // itself stays unchanged; targets are applied only once the session gate is Ready.
     LaunchedEffect(gate) {
-        if (gate !is GateState.Ready) {
+        if (gate is GateState.NeedsSignIn) {
             // Never carry an owner-scoped deep link across logout/account switch.
             PamPendingNavigation.clear()
             return@LaunchedEffect
         }
+        // A cold launch starts at Loading. Keep the pending target until the gate resolves; only a
+        // definitive signed-out state clears it. This is what lets a tap on a system-tray FCM
+        // notification open the safe Transaksi list after the process was closed.
+        if (gate !is GateState.Ready) return@LaunchedEffect
         fun openPending(target: PamPendingTarget) {
             when (target) {
                 is PamPendingTarget.Overview -> navController.navigate(

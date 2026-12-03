@@ -43,10 +43,19 @@
                     android:host="gmail"
                     android:pathPrefix="/connected" />
             </intent-filter>
+
+            <!-- FCM notification tap while backgrounded/closed (FR-106). The backend sets this
+                 action on the system-tray notification; MainActivity still verifies the current
+                 session/owner before opening the safe Transaksi list. -->
+            <intent-filter>
+                <action android:name="com.pam.recap.action.OPEN_TRANSACTIONS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
-        <!-- CR-010: FCM data messages. Data-only by contract; the service forwards the map to
-             PushNotificationHandler and never renders a notification payload. -->
+        <!-- CR-010: FCM messages. The backend sends a generic notification plus a DELTA data map;
+             the service forwards the map to PushNotificationHandler and never renders
+             financial details from either surface. -->
         <service
             android:name=".data.push.PamFirebaseMessagingService"
             android:exported="false">

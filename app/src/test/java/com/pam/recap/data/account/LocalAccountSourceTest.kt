@@ -297,6 +297,8 @@ class LocalAccountSourceTest {
             context = context,
             clock = clock,
             ioDispatcher = kotlinx.coroutines.test.UnconfinedTestDispatcher(),
+            sessions = com.pam.recap.testing.FakeSessionRepository(),
+            applicationScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
         )
     }
 

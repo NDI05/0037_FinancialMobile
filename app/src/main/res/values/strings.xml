@@ -221,7 +221,7 @@
     <string name="transactions_empty_title">Bulan ini masih kosong</string>
     <string name="transactions_empty_body">Jalankan impor untuk mengambil notifikasi Livin bulan ini, atau catat transaksi manual.</string>
     <string name="transactions_nomatch_eyebrow">Tidak ada yang cocok</string>
-    <string name="transactions_nomatch_title">Tidak ada email yang cocok</string>
+    <string name="transactions_nomatch_title">Tidak ada transaksi yang cocok</string>
     <string name="transactions_nomatch_body">Coba hapus filter hari atau kategori, atau ubah kata pencarian.</string>
 
     <!-- Transaction detail -->

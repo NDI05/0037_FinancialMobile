@@ -222,7 +222,7 @@ class BackendSyncClient @Inject constructor(
                 }
             }
             if (status == expectedStatus) return status
-            if (status == 401) backendSessions.clear()
+            if (status == 401) backendSessions.expire()
             if (attempt < MAX_ATTEMPTS - 1) delay(RETRY_DELAY_MILLIS)
         }
         SafeLogger.warning(TAG, "sync_push_gave_up")

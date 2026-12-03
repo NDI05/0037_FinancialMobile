@@ -76,6 +76,8 @@ class GoogleSsoBackendTest {
         context = context,
         clock = clock,
         ioDispatcher = UnconfinedTestDispatcher(),
+        sessions = com.pam.recap.testing.FakeSessionRepository(),
+        applicationScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
     )
 
     private fun googleSessionResponse(

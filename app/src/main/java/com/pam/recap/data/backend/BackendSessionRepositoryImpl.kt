@@ -3,6 +3,7 @@ package com.pam.recap.data.backend
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.pam.recap.core.di.ApplicationScope
 import com.pam.recap.core.di.IoDispatcher
 import com.pam.recap.core.result.AppError
 import com.pam.recap.core.result.AppErrorRules
@@ -15,8 +16,11 @@ import com.pam.recap.domain.model.GoogleNonce
 import com.pam.recap.domain.model.GoogleSignInSession
 import com.pam.recap.domain.repository.BackendSessionRepository
 import com.pam.recap.domain.repository.BankSelection
+import com.pam.recap.domain.repository.SessionRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -51,6 +55,8 @@ class BackendSessionRepositoryImpl @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val clock: ClockProvider,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    private val sessions: SessionRepository,
+    @param:ApplicationScope private val applicationScope: CoroutineScope,
 ) : BackendSessionRepository {
 
     private val prefs: SharedPreferences
@@ -147,7 +153,12 @@ class BackendSessionRepositoryImpl @Inject constructor(
             return Outcome.Failure(AppError.Configuration(BACKEND_NOT_CONFIGURED))
         }
         val cached = readCached()
-            ?: return Outcome.Failure(AppError.Unauthorized("backend_no_session"))
+            ?: run {
+                // A local profile without a backend session is stale: end it so the gate returns
+                // to SignIn instead of retrying every screen against a token that cannot exist.
+                expire()
+                return Outcome.Failure(AppError.Unauthorized("backend_no_session"))
+            }
         if (cached.ownerId != ownerId) {
             clear()
             return Outcome.Failure(AppError.Unauthorized("backend_session_other_owner"))
@@ -160,7 +171,10 @@ class BackendSessionRepositoryImpl @Inject constructor(
             refreshMutex.withLock {
                 // Another caller may have refreshed while this one waited.
                 val current = readCached()
-                    ?: return@withLock Outcome.Failure(AppError.Unauthorized("backend_no_session"))
+                    ?: run {
+                        expire()
+                        return@withLock Outcome.Failure(AppError.Unauthorized("backend_no_session"))
+                    }
                 if (current.ownerId != ownerId) {
                     clear()
                     return@withLock Outcome.Failure(AppError.Unauthorized("backend_session_other_owner"))
@@ -179,7 +193,10 @@ class BackendSessionRepositoryImpl @Inject constructor(
         return withContext(ioDispatcher) {
             refreshMutex.withLock {
                 val current = readCached()
-                    ?: return@withLock Outcome.Failure(AppError.Unauthorized("backend_no_session"))
+                    ?: run {
+                        expire()
+                        return@withLock Outcome.Failure(AppError.Unauthorized("backend_no_session"))
+                    }
                 if (current.ownerId != ownerId) {
                     return@withLock Outcome.Failure(AppError.Unauthorized("backend_session_other_owner"))
                 }
@@ -195,7 +212,7 @@ class BackendSessionRepositoryImpl @Inject constructor(
     private fun refreshLocked(current: StoredSession): Outcome<String> {
         val refreshToken = current.refreshToken
             ?: run {
-                clear()
+                expire()
                 return Outcome.Failure(AppError.Unauthorized("backend_session_expired"))
             }
         val endpoint = config.endpoint("/v1/sessions/refresh")
@@ -223,7 +240,7 @@ class BackendSessionRepositoryImpl @Inject constructor(
         // A logout/login that happened while the network call was in flight wins.
 
         if (response.code == 401 || response.code == 403) {
-            clear()
+            expire()
             return Outcome.Failure(AppError.Unauthorized("backend_refresh_rejected"))
         }
         if (response.code != 200) {
@@ -272,6 +289,13 @@ class BackendSessionRepositoryImpl @Inject constructor(
             generation.incrementAndGet()
             prefs.edit(commit = true) { remove(KEY_SESSION) }
         }
+    }
+
+    override fun expire() {
+        clear()
+        // The server rejected the refresh token, so the local profile is dead too. Ending it here
+        // makes the gate fall back to SignIn instead of leaving a signed-in shell full of errors.
+        applicationScope.launch { sessions.signOut() }
     }
 
     // --- Google SSO (contract: /v1/auth/google*) ---

@@ -120,6 +120,23 @@ class TransactionMutationTest {
     }
 
     @Test
+    fun `description-only edit omits the unchanged merchant label`() = runTest {
+        val remote = server()
+        val vm = viewModel(remote)
+        vm.state.first { it.transaction != null }
+
+        vm.setDescription("Kopi pagi")
+        vm.saveMetadata()
+        remote.awaitWrites()
+        vm.state.first { it.savedAt != null }
+
+        val patch = remote.updateCalls.single()
+        assertEquals("Kopi pagi", patch.description)
+        assertNull(patch.merchantLabel)
+        assertNull(patch.expectedFingerprint)
+    }
+
+    @Test
     fun `a 409 keeps the draft, reloads the row and publishes nothing`() = runTest {
         val remote = server()
         remote.updateOutcome = Outcome.Failure(AppError.Conflict("revision_conflict"))

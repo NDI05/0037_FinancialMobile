@@ -89,6 +89,8 @@ class GoogleSsoAccountSourceTest {
         context = context,
         clock = clock,
         ioDispatcher = UnconfinedTestDispatcher(),
+        sessions = com.pam.recap.testing.FakeSessionRepository(),
+        applicationScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
     )
 
     private fun googleSession(email: String = EMAIL, token: String = "token-google") =

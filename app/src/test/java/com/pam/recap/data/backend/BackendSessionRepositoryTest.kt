@@ -285,6 +285,8 @@ class BackendSessionRepositoryTest {
             context = context,
             clock = clock,
             ioDispatcher = UnconfinedTestDispatcher(),
+            sessions = com.pam.recap.testing.FakeSessionRepository(),
+            applicationScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
         )
         assertFalse(repository.isEnabled)
         assertTrue(repository.login(EMAIL, "x") is Outcome.Failure)
@@ -343,6 +345,8 @@ class BackendSessionRepositoryTest {
         context = context,
         clock = clock,
         ioDispatcher = UnconfinedTestDispatcher(),
+        sessions = com.pam.recap.testing.FakeSessionRepository(),
+        applicationScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
     )
 
     private fun sessionResponse(

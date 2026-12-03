@@ -73,7 +73,7 @@ class RemoteAnalysisEngine @Inject constructor(
                 when {
                     outcome.value != null -> return@withContext Outcome.Success(outcome.value)
                     // Expired/revoked session: drop it and retry exactly once with a fresh token.
-                    outcome.unauthorized && attempt == 0 -> backendSessions.clear()
+                    outcome.unauthorized && attempt == 0 -> backendSessions.expire()
                     else -> return@withContext Outcome.Failure(
                         outcome.error ?: AppError.Unknown("backend_empty"),
                     )

@@ -47,6 +47,12 @@ interface BackendSessionRepository {
     /** Drops the cached token without a network call (used after a 401). */
     fun clear()
 
+    /**
+     * Drops a rejected token and ends the local session so the auth gate returns to SignIn.
+     * Defaults keep test doubles source-compatible.
+     */
+    fun expire() = clear()
+
     // --- Google SSO (contract: /v1/auth/google*). Defaults keep existing test doubles compiling
     // and make "SSO unavailable" the safe answer unless a real implementation opts in. ---
 
