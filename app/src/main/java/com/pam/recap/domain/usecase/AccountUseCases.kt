@@ -19,7 +19,6 @@ import com.pam.recap.domain.repository.AnalysisRepository
 import com.pam.recap.domain.repository.AutoCategoryScheduler
 import com.pam.recap.domain.repository.AutoSyncScheduler
 import com.pam.recap.domain.repository.SyncCursorStore
-import com.pam.recap.data.security.DeletionReceiptStore
 import com.pam.recap.domain.repository.BackendDeletionAck
 import com.pam.recap.domain.repository.BackendDeletionSync
 import com.pam.recap.domain.repository.AppPasswordVault

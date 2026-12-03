@@ -3,6 +3,8 @@ package com.pam.recap.data.push
 import com.pam.recap.core.result.Outcome
 import com.pam.recap.core.result.map
 import com.pam.recap.data.backend.PamApiClient
+import com.pam.recap.data.backend.RemoteDevice
+import com.pam.recap.data.backend.RemoteNotificationPreferences
 import com.pam.recap.domain.model.PushNotificationPreferences
 import com.pam.recap.domain.model.RegisteredDevice
 import com.pam.recap.domain.repository.PushNotificationRepository
@@ -43,14 +45,14 @@ class PushNotificationRepositoryImpl @Inject constructor(
     override suspend fun revokeDevice(ownerId: String, deviceId: String): Outcome<Unit> =
         api.revokeDevice(ownerId, deviceId)
 
-    private fun com.pam.recap.data.backend.RemoteNotificationPreferences.toDomain() =
+    private fun RemoteNotificationPreferences.toDomain() =
         PushNotificationPreferences(
             enabled = enabled,
             noticeVersion = noticeVersion,
             updatedAt = updatedAt,
         )
 
-    private fun com.pam.recap.data.backend.RemoteDevice.toDomain() = RegisteredDevice(
+    private fun RemoteDevice.toDomain() = RegisteredDevice(
         deviceId = deviceId,
         installId = installId,
         platform = platform,
