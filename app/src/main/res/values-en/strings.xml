@@ -27,6 +27,13 @@
     <string name="onboarding_retry">Reload</string>
     <string name="onboarding_continue">Save and continue</string>
     <string name="onboarding_bank_import_supported">Email import is available for this bank</string>
+    <string name="onboarding_search_placeholder">Search bank or alias</string>
+    <string name="onboarding_search_empty">No bank matches. Add it under Other bank below.</string>
+    <string name="onboarding_other_bank">Other bank</string>
+    <string name="onboarding_other_bank_body">Cannot find your bank? Save it under your own name.</string>
+    <string name="onboarding_custom_name_label">Bank name</string>
+    <string name="onboarding_custom_name_placeholder">For example: Bank Daerah</string>
+    <string name="onboarding_custom_name_error">Bank name must be 1–80 characters.</string>
     <string name="manual_bank_label">Bank</string>
     <string name="manual_bank_placeholder">Choose a bank</string>
     <string name="manual_bank_loading">Loading banks…</string>

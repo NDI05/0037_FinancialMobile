@@ -30,6 +30,13 @@
     <string name="onboarding_retry">Muat ulang</string>
     <string name="onboarding_continue">Simpan dan lanjutkan</string>
     <string name="onboarding_bank_import_supported">Impor email tersedia untuk bank ini</string>
+    <string name="onboarding_search_placeholder">Cari bank atau alias</string>
+    <string name="onboarding_search_empty">Tidak ada bank yang cocok. Tambahkan lewat Bank Lain di bawah.</string>
+    <string name="onboarding_other_bank">Bank Lain</string>
+    <string name="onboarding_other_bank_body">Tidak menemukan bank Anda? Simpan dengan nama sendiri.</string>
+    <string name="onboarding_custom_name_label">Nama bank</string>
+    <string name="onboarding_custom_name_placeholder">Contoh: Bank Daerah</string>
+    <string name="onboarding_custom_name_error">Nama bank harus 1–80 karakter.</string>
     <string name="manual_bank_label">Bank</string>
     <string name="manual_bank_placeholder">Pilih bank</string>
     <string name="manual_bank_loading">Memuat bank…</string>

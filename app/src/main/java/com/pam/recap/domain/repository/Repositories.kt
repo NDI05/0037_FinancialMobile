@@ -215,8 +215,11 @@ interface OnboardingRepository {
 
     suspend fun catalog(ownerId: String): Outcome<List<BankOption>>
 
-    /** Saves at least one catalog bank and clears the local Daftar gate on success. */
-    suspend fun complete(ownerId: String, catalogIds: List<String>): Outcome<Unit>
+    /**
+     * Saves at least one catalog bank or Bank Lain custom name and clears the local Daftar gate on
+     * success. Each selection carries exactly one of `catalogId`/`customName` (FR-84).
+     */
+    suspend fun complete(ownerId: String, selections: List<BankSelection>): Outcome<Unit>
 }
 
 /** FR-01/FR-05 session state, backed by DataStore. */

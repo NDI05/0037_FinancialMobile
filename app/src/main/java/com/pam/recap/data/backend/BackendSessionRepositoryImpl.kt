@@ -14,6 +14,7 @@ import com.pam.recap.core.time.ClockProvider
 import com.pam.recap.domain.model.GoogleNonce
 import com.pam.recap.domain.model.GoogleSignInSession
 import com.pam.recap.domain.repository.BackendSessionRepository
+import com.pam.recap.domain.repository.BankSelection
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
@@ -382,9 +383,9 @@ class BackendSessionRepositoryImpl @Inject constructor(
 
     override suspend fun completeOnboarding(
         ownerId: String,
-        catalogIds: List<String>,
+        selections: List<BankSelection>,
     ): Outcome<Unit> {
-        if (catalogIds.isEmpty()) {
+        if (selections.isEmpty()) {
             return Outcome.Failure(AppError.Validation("onboarding_bank_required"))
         }
         val endpoint = config.endpoint("/v1/onboarding/complete")
@@ -395,7 +396,14 @@ class BackendSessionRepositoryImpl @Inject constructor(
         }
         val body = json.encodeToString(
             OnboardingCompleteBody.serializer(),
-            OnboardingCompleteBody(banks = catalogIds.map { OnboardingBankBody(it) }),
+            OnboardingCompleteBody(
+                banks = selections.map { selection ->
+                    when (selection) {
+                        is BankSelection.Catalog -> OnboardingBankBody(catalogId = selection.catalogId)
+                        is BankSelection.Custom -> OnboardingBankBody(customName = selection.customName)
+                    }
+                },
+            ),
         )
         val attemptGeneration = generation.get()
         return withContext(ioDispatcher) {
@@ -651,7 +659,10 @@ class BackendSessionRepositoryImpl @Inject constructor(
     )
 
     @Serializable
-    private data class OnboardingBankBody(val catalogId: String)
+    private data class OnboardingBankBody(
+        val catalogId: String? = null,
+        val customName: String? = null,
+    )
 
     @Serializable
     private data class OnboardingCompleteBody(val banks: List<OnboardingBankBody>)

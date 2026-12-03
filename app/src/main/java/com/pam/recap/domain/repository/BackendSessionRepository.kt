@@ -79,6 +79,6 @@ interface BackendSessionRepository {
      */
     suspend fun completeOnboarding(
         ownerId: String,
-        catalogIds: List<String>,
+        selections: List<BankSelection>,
     ): Outcome<Unit> = Outcome.Failure(AppError.Configuration("backend_not_configured"))
 }

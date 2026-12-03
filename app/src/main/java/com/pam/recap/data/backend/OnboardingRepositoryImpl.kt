@@ -5,6 +5,7 @@ import com.pam.recap.core.result.Outcome
 import com.pam.recap.domain.repository.BackendSessionRepository
 import com.pam.recap.domain.repository.BankImportSupport
 import com.pam.recap.domain.repository.BankOption
+import com.pam.recap.domain.repository.BankSelection
 import com.pam.recap.domain.repository.OnboardingRepository
 import com.pam.recap.domain.repository.SessionRepository
 import javax.inject.Inject
@@ -35,6 +36,7 @@ class OnboardingRepositoryImpl @Inject constructor(
                         stableCode = item.stableCode,
                         catalogId = item.id,
                         isActive = item.active,
+                        aliases = item.aliases,
                         importSupport = BankImportSupport(
                             manual = item.importSupport.manual,
                             qris = item.importSupport.qris,
@@ -47,8 +49,30 @@ class OnboardingRepositoryImpl @Inject constructor(
             is Outcome.Failure -> result
         }
 
-    override suspend fun complete(ownerId: String, catalogIds: List<String>): Outcome<Unit> {
-        val distinct = catalogIds.map(String::trim).filter(String::isNotEmpty).distinct()
+    override suspend fun complete(
+        ownerId: String,
+        selections: List<BankSelection>,
+    ): Outcome<Unit> {
+        // The contract permits exactly one of catalogId/customName per entry and a 1–80 character
+        // custom name. Trim before sending; reject an invalid selection instead of silently
+        // dropping it, so Daftar can show a field-level error and stay on the screen.
+        val cleaned = mutableListOf<BankSelection>()
+        selections.forEach { selection ->
+            when (selection) {
+                is BankSelection.Catalog -> {
+                    val id = selection.catalogId.trim()
+                    if (id.isNotEmpty()) cleaned += BankSelection.Catalog(id)
+                }
+                is BankSelection.Custom -> {
+                    val name = selection.customName.trim()
+                    if (name.isEmpty() || name.length > MAX_CUSTOM_BANK_NAME) {
+                        return Outcome.Failure(AppError.Validation("invalid_bank_selection"))
+                    }
+                    cleaned += BankSelection.Custom(name)
+                }
+            }
+        }
+        val distinct = cleaned.distinct()
         if (distinct.isEmpty()) {
             return Outcome.Failure(AppError.Validation("onboarding_bank_required"))
         }
@@ -59,5 +83,9 @@ class OnboardingRepositoryImpl @Inject constructor(
             }
             is Outcome.Failure -> result
         }
+    }
+
+    private companion object {
+        const val MAX_CUSTOM_BANK_NAME = 80
     }
 }

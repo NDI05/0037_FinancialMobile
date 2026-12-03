@@ -1,0 +1,163 @@
+package com.pam.recap.ui.feature.onboarding
+
+import com.pam.recap.core.result.AppError
+import com.pam.recap.core.result.Outcome
+import com.pam.recap.domain.model.Session
+import com.pam.recap.domain.repository.BankOption
+import com.pam.recap.domain.repository.BankSelection
+import com.pam.recap.domain.repository.OnboardingRepository
+import com.pam.recap.testing.FakeSessionRepository
+import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * Daftar (FR-83/84): catalog search covers names and aliases, Bank Lain requires a 1–80 character
+ * name, both kinds of selection reach one completion call, and a failed call leaves the owner on
+ * the screen with the selections intact.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class OnboardingViewModelTest {
+
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val now = Instant.parse("2026-12-03T07:00:00Z")
+
+    private lateinit var sessions: FakeSessionRepository
+
+    private val catalog = listOf(
+        bank(id = "cat_mandiri", name = "Bank Mandiri", aliases = listOf("Livin", "Mandiri")),
+        bank(id = "cat_bri", name = "Bank BRI", aliases = listOf("BRImo")),
+    )
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        sessions = FakeSessionRepository(
+            Session(
+                ownerId = "u_owner",
+                displayName = "Andhika",
+                mailboxLabel = "andhika@example.com",
+                signedInAt = now,
+                isDemo = false,
+            ),
+        )
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `catalog search matches display name and alias`() = runTest(dispatcher) {
+        val vm = OnboardingViewModel(sessions, FakeOnboarding(catalog))
+
+        assertEquals(2, vm.state.value.filteredBanks.size)
+
+        vm.setQuery("livin")
+        assertEquals(listOf("cat_mandiri"), vm.state.value.filteredBanks.map { it.id })
+
+        vm.setQuery("brimo")
+        assertEquals(listOf("cat_bri"), vm.state.value.filteredBanks.map { it.id })
+
+        vm.setQuery("tidak ada")
+        assertTrue(vm.state.value.filteredBanks.isEmpty())
+    }
+
+    @Test
+    fun `custom name is required to be 1 to 80 characters`() = runTest(dispatcher) {
+        val vm = OnboardingViewModel(sessions, FakeOnboarding(catalog))
+        vm.showCustomName()
+
+        vm.setCustomName("   ")
+        assertTrue(vm.state.value.customNameError)
+        assertFalse(vm.state.value.canSubmit)
+
+        vm.setCustomName("x".repeat(81))
+        assertTrue(vm.state.value.customNameError)
+        assertFalse(vm.state.value.canSubmit)
+
+        vm.setCustomName("  Bank Daerah  ")
+        assertFalse(vm.state.value.customNameError)
+        assertTrue(vm.state.value.canSubmit)
+    }
+
+    @Test
+    fun `submit sends catalog and trimmed custom selections together`() = runTest(dispatcher) {
+        val onboarding = FakeOnboarding(catalog)
+        val vm = OnboardingViewModel(sessions, onboarding)
+
+        vm.toggle("cat_bri")
+        vm.showCustomName()
+        vm.setCustomName("  Bank Daerah  ")
+        vm.submit()
+
+        assertEquals(
+            listOf(BankSelection.Catalog("cat_bri"), BankSelection.Custom("Bank Daerah")),
+            onboarding.lastSelections,
+        )
+        assertTrue(vm.state.value.completed)
+    }
+
+    @Test
+    fun `failed completion stays on Daftar with selections intact`() = runTest(dispatcher) {
+        val onboarding = FakeOnboarding(
+            catalog = catalog,
+            completeResult = Outcome.Failure(AppError.Validation("onboarding_bank_required")),
+        )
+        val vm = OnboardingViewModel(sessions, onboarding)
+
+        vm.toggle("cat_mandiri")
+        vm.submit()
+
+        assertFalse(vm.state.value.completed)
+        assertFalse(vm.state.value.submitting)
+        assertNotNull(vm.state.value.error)
+        assertEquals(setOf("cat_mandiri"), vm.state.value.selected)
+        assertEquals(listOf(BankSelection.Catalog("cat_mandiri")), onboarding.lastSelections)
+    }
+
+    @Test
+    fun `empty selection cannot submit`() = runTest(dispatcher) {
+        val onboarding = FakeOnboarding(catalog)
+        val vm = OnboardingViewModel(sessions, onboarding)
+
+        vm.submit()
+
+        assertFalse(vm.state.value.canSubmit)
+        assertEquals(null, onboarding.lastSelections)
+    }
+
+    private fun bank(id: String, name: String, aliases: List<String>): BankOption =
+        BankOption(id = id, displayName = name, catalogId = id, aliases = aliases)
+}
+
+private class FakeOnboarding(
+    private val catalog: List<BankOption>,
+    private val completeResult: Outcome<Unit> = Outcome.Success(Unit),
+) : OnboardingRepository {
+
+    var lastSelections: List<BankSelection>? = null
+
+    override suspend fun catalog(ownerId: String): Outcome<List<BankOption>> =
+        Outcome.Success(catalog)
+
+    override suspend fun complete(
+        ownerId: String,
+        selections: List<BankSelection>,
+    ): Outcome<Unit> {
+        lastSelections = selections
+        return completeResult
+    }
+}
