@@ -317,6 +317,30 @@ class TransactionsPagingTest {
     }
 
     @Test
+    fun `a bank filter is sent to the server and restarts from page one`() = runTest {
+        val server = RecordingServerFinanceRepository()
+        server.pageProvider = { call ->
+            if (call.bankId == "b_jago") {
+                page(listOf(testTransaction("tx_jago").copy(bankId = "b_jago")), null)
+            } else {
+                page(pageOne, "cursor_mandiri")
+            }
+        }
+        val vm = viewModel(server)
+        vm.state.first { it.items.size == 50 && it.hasMore }
+
+        vm.selectBank("b_jago")
+        val scoped = vm.state.first {
+            it.bankId == "b_jago" && it.items.singleOrNull()?.id == "tx_jago"
+        }
+
+        assertEquals("b_jago", server.searchCalls.last().bankId)
+        assertEquals(null, server.searchCalls.last().cursor)
+        assertFalse(scoped.hasMore)
+        assertTrue(scoped.isFiltered)
+    }
+
+    @Test
     fun `a search with no hits reports no-match instead of an empty month`() = runTest {
         val server = RecordingServerFinanceRepository()
         server.pageProvider = { call ->

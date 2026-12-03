@@ -49,12 +49,14 @@ class TransactionFilterStateTest {
                 ActiveTransactionFilter.SOURCE,
                 ActiveTransactionFilter.CATEGORY,
                 ActiveTransactionFilter.DAY,
+                ActiveTransactionFilter.BANK,
             ),
             activeTransactionFilters(
                 direction = Direction.CREDIT,
                 source = TransactionSource.MANUAL,
                 category = com.pam.recap.domain.model.Category.FOOD,
                 day = java.time.LocalDate.of(2026, 11, 19),
+                bankId = "b_mandiri",
             ),
         )
     }
@@ -108,16 +110,48 @@ class TransactionFilterStateTest {
                     "monthId" to testMonth.id(),
                     "direction" to "CREDIT",
                     "categoryCode" to "food",
+                    "bank" to "b_mandiri",
                 ),
             ),
         )
         assertEquals(
-            setOf(ActiveTransactionFilter.DIRECTION, ActiveTransactionFilter.CATEGORY),
+            setOf(
+                ActiveTransactionFilter.DIRECTION,
+                ActiveTransactionFilter.CATEGORY,
+                ActiveTransactionFilter.BANK,
+            ),
             vm.carriedFilters,
         )
 
         val tab = viewModel()
         assertTrue(tab.carriedFilters.isEmpty())
+    }
+
+    @Test
+    fun `the bank chip scopes rows and the month count without changing the period`() = runTest {
+        val rows = listOf(
+            testTransaction("mandiri").copy(bankId = "b_mandiri"),
+            testTransaction("jago").copy(bankId = "b_jago"),
+        )
+        val vm = viewModel(rows = rows)
+        withTimeout(5_000) { vm.state.first { it.month == testMonth && !it.isLoading } }
+
+        vm.selectBank("b_jago")
+        val jago = withTimeout(5_000) {
+            vm.state.first { it.bankId == "b_jago" && !it.isLoading }
+        }
+
+        assertEquals(testMonth, jago.month)
+        assertEquals(listOf("jago"), jago.visibleItems.map { it.id })
+        assertEquals(1, jago.monthTransactionCount)
+        assertTrue(jago.isFiltered)
+        assertEquals(setOf(ActiveTransactionFilter.BANK), activeTransactionFilters(
+            direction = jago.direction,
+            source = jago.source,
+            category = jago.category,
+            day = jago.selectedDay,
+            bankId = jago.bankId,
+        ))
     }
 
     private fun viewModel(

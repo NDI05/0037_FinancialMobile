@@ -117,6 +117,7 @@ fun TransactionsScreen(
         source = state.source,
         category = state.category,
         day = state.selectedDay,
+        bankId = state.bankId,
     )
     // A drill-down only exists to show the filters it carried. Clearing the last one is not a new
     // query, it is "show me the whole list again" — which is the Ringkasan route's job.
@@ -181,6 +182,14 @@ fun TransactionsScreen(
                     onClearAll = {
                         viewModel.clearFilters()
                         clearOrReturn(emptySet())
+                    },
+                    banks = state.banks,
+                    selectedBankId = state.bankId,
+                    onBankChange = { next ->
+                        viewModel.selectBank(next)
+                        if (next == null) {
+                            clearOrReturn(filters - ActiveTransactionFilter.BANK)
+                        }
                     },
                     modifier = Modifier.padding(top = PamSpacing.xs),
                 )
@@ -267,6 +276,7 @@ fun TransactionsScreen(
                         truncated = state.truncated,
                         scanned = state.scanned,
                         isFiltered = state.isFiltered,
+                        bankNames = state.banks.associate { it.id to it.displayName },
                     )
                 }
             }
@@ -477,6 +487,7 @@ private fun TransactionList(
     truncated: Boolean,
     scanned: Int,
     isFiltered: Boolean,
+    bankNames: Map<String, String>,
 ) {
     val grouped = items.groupBy { PamDateFormat.localDateTime(it.eventAt).toLocalDate() }
         .toSortedMap(reverseOrder())
@@ -520,7 +531,7 @@ private fun TransactionList(
                             TransactionRow(
                                 category = transaction.category,
                                 title = transaction.description,
-                                meta = rowMeta(transaction),
+                                meta = rowMeta(transaction, bankNames[transaction.bankId]),
                                 amount = transaction.amount,
                                 direction = transaction.direction,
                                 isLowConfidence = transaction.isLowConfidence,
@@ -576,10 +587,12 @@ private fun TransactionList(
 }
 
 @Composable
-private fun rowMeta(transaction: Transaction): String {
+private fun rowMeta(transaction: Transaction, bankName: String?): String {
     val time = PamDateFormat.time(transaction.eventAt)
     val category = stringResource(categoryLabelRes(transaction.category))
-    return "$time · $category"
+    // The bank is identity, not a financial value; showing it is what lets an all-bank list stay
+    // readable after v0.3 (FR-95) without putting bank data into another screen's totals.
+    return if (bankName.isNullOrBlank()) "$time · $category" else "$time · $category · $bankName"
 }
 
 /**

@@ -17,10 +17,16 @@ import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +39,7 @@ import com.pam.recap.R
 import com.pam.recap.domain.model.Category
 import com.pam.recap.domain.model.Direction
 import com.pam.recap.domain.model.TransactionSource
+import com.pam.recap.domain.repository.BankOption
 import com.pam.recap.ui.theme.GlassBorder
 import com.pam.recap.ui.theme.Ink
 import com.pam.recap.ui.theme.LabelL
@@ -52,7 +59,7 @@ import java.util.Locale
  * Every predicate the transaction list can carry. The month is deliberately absent: a period is
  * always required, so it is navigation rather than something the user can remove.
  */
-enum class ActiveTransactionFilter { DIRECTION, SOURCE, CATEGORY, DAY }
+enum class ActiveTransactionFilter { DIRECTION, SOURCE, CATEGORY, DAY, BANK }
 
 /** The filters that actually narrow the list right now, evaluated in one place for chips and tests. */
 internal fun activeTransactionFilters(
@@ -60,11 +67,13 @@ internal fun activeTransactionFilters(
     source: TransactionSource?,
     category: Category?,
     day: LocalDate?,
+    bankId: String? = null,
 ): Set<ActiveTransactionFilter> = buildSet {
     if (direction != null) add(ActiveTransactionFilter.DIRECTION)
     if (source != null) add(ActiveTransactionFilter.SOURCE)
     if (category != null) add(ActiveTransactionFilter.CATEGORY)
     if (day != null) add(ActiveTransactionFilter.DAY)
+    if (bankId != null) add(ActiveTransactionFilter.BANK)
 }
 
 /**
@@ -99,9 +108,14 @@ fun TransactionFilterBar(
     onCategoryCleared: () -> Unit,
     onDayCleared: () -> Unit,
     onClearAll: () -> Unit,
+    banks: List<BankOption> = emptyList(),
+    selectedBankId: String? = null,
+    onBankChange: (String?) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val filters = activeTransactionFilters(direction, source, category, day)
+    val filters = activeTransactionFilters(direction, source, category, day, selectedBankId)
+    var bankMenuOpen by remember { mutableStateOf(false) }
+    val selectedBankName = banks.firstOrNull { it.id == selectedBankId }?.displayName
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(PamSpacing.xs),
@@ -115,6 +129,44 @@ fun TransactionFilterBar(
                 onPrevious = onPreviousMonth,
                 onNext = onNextMonth,
             )
+        }
+        if (banks.isNotEmpty()) {
+            item(key = "bank") {
+                Box {
+                    FilterChip(
+                        label = selectedBankName
+                            ?: stringResource(R.string.transactions_filter_all_banks),
+                        selected = selectedBankId != null,
+                        onClick = { bankMenuOpen = true },
+                    )
+                    DropdownMenu(
+                        expanded = bankMenuOpen,
+                        onDismissRequest = { bankMenuOpen = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.transactions_filter_all_banks),
+                                    style = LabelL,
+                                )
+                            },
+                            onClick = {
+                                bankMenuOpen = false
+                                onBankChange(null)
+                            },
+                        )
+                        banks.forEach { bank ->
+                            DropdownMenuItem(
+                                text = { Text(text = bank.displayName, style = LabelL) },
+                                onClick = {
+                                    bankMenuOpen = false
+                                    onBankChange(bank.id)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
         }
         item(key = "direction-all") {
             FilterChip(

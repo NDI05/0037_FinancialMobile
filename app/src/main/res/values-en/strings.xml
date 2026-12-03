@@ -193,6 +193,7 @@
     <string name="transactions_eyebrow">Transactions</string>
     <string name="transactions_search_placeholder">Search description or merchant</string>
     <string name="transactions_filter_all">All</string>
+    <string name="transactions_filter_all_banks">All banks</string>
     <string name="transactions_empty_eyebrow">No data yet</string>
     <string name="transactions_empty_title">This month is still empty</string>
     <string name="transactions_empty_body">Run an import to fetch this month\'s Livin notifications, or add a manual entry.</string>

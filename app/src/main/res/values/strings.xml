@@ -208,6 +208,7 @@
     <string name="transactions_eyebrow">Transaksi</string>
     <string name="transactions_search_placeholder">Cari keterangan atau merchant</string>
     <string name="transactions_filter_all">Semua</string>
+    <string name="transactions_filter_all_banks">Semua bank</string>
     <string name="transactions_empty_eyebrow">Belum ada data</string>
     <string name="transactions_empty_title">Bulan ini masih kosong</string>
     <string name="transactions_empty_body">Jalankan impor untuk mengambil notifikasi Livin bulan ini, atau catat transaksi manual.</string>

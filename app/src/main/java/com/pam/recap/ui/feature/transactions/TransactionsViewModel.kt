@@ -14,6 +14,8 @@ import com.pam.recap.domain.model.Direction
 import com.pam.recap.domain.model.Transaction
 import com.pam.recap.domain.model.TransactionFilter
 import com.pam.recap.domain.model.TransactionSource
+import com.pam.recap.domain.repository.BankChangeBus
+import com.pam.recap.domain.repository.BankOption
 import com.pam.recap.domain.repository.FinanceRefreshBus
 import com.pam.recap.domain.repository.ServerCategoryJob
 import com.pam.recap.domain.repository.ServerFinanceRepository
@@ -23,6 +25,7 @@ import com.pam.recap.domain.usecase.AutoCategoryUseCase
 import com.pam.recap.domain.usecase.CategorySweepResult
 import com.pam.recap.domain.usecase.ResolveInitialMonthUseCase
 import com.pam.recap.ui.components.DayStripCell
+import com.pam.recap.ui.selection.ActiveBankStore
 import com.pam.recap.ui.selection.ActiveMonthStore
 import com.pam.recap.ui.util.PamDateFormat
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -54,6 +57,10 @@ data class TransactionsUiState(
     val selectedDay: LocalDate? = null,
     val category: Category? = null,
     val direction: Direction? = null,
+    /** Active owner banks offered by the bank chip; empty in legacy/offline mode. */
+    val banks: List<BankOption> = emptyList(),
+    /** The selected owner bank; null is the explicit "Semua bank" filter. */
+    val bankId: String? = null,
     /**
      * Manual vs Livin mail. Kept client-side because the paged search contract has no source
      * predicate; the chip therefore narrows the rows already loaded and the paging footer stays the
@@ -105,7 +112,7 @@ data class TransactionsUiState(
     /** True when any predicate other than the month narrows the result, locally or server-side. */
     val isFiltered: Boolean
         get() = query.isNotBlank() || category != null || direction != null ||
-            selectedDay != null || source != null
+            selectedDay != null || source != null || bankId != null
 }
 
 /**
@@ -129,6 +136,7 @@ class TransactionsViewModel @Inject constructor(
     private val clock: ClockProvider = SystemClockProvider(),
     private val server: ServerFinanceRepository? = null,
     private val autoCategory: AutoCategoryUseCase? = null,
+    private val activeBank: ActiveBankStore = ActiveBankStore(),
 ) : ViewModel() {
 
     private val month = MutableStateFlow<JakartaMonth?>(null)
@@ -139,6 +147,9 @@ class TransactionsViewModel @Inject constructor(
     private val direction = MutableStateFlow(
         savedStateHandle.get<String>("direction")?.let { runCatching { Direction.valueOf(it) }.getOrNull() },
     )
+    private val bank = MutableStateFlow(savedStateHandle.get<String>("bank"))
+    private val banks = MutableStateFlow<List<BankOption>>(emptyList())
+    private val banksRefreshTick = MutableStateFlow(0L)
     private val source = MutableStateFlow<TransactionSource?>(null)
     private val query = MutableStateFlow("")
     private val refreshTick = MutableStateFlow(0L)
@@ -156,6 +167,7 @@ class TransactionsViewModel @Inject constructor(
         if (category.value != null) add(ActiveTransactionFilter.CATEGORY)
         if (direction.value != null) add(ActiveTransactionFilter.DIRECTION)
         if (selectedDay.value != null) add(ActiveTransactionFilter.DAY)
+        if (bank.value != null) add(ActiveTransactionFilter.BANK)
     }
 
     /** Bumped for every month/query/category/direction/day/owner change. */
@@ -182,6 +194,7 @@ class TransactionsViewModel @Inject constructor(
         val query: String,
         val categoryId: String?,
         val direction: String?,
+        val bankId: String?,
     )
 
     private data class ScreenFilters(
@@ -190,6 +203,7 @@ class TransactionsViewModel @Inject constructor(
         val category: Category?,
         val direction: Direction?,
         val query: String,
+        val bankId: String?,
     )
 
     private data class QueryInput(
@@ -199,6 +213,7 @@ class TransactionsViewModel @Inject constructor(
         val category: Category?,
         val direction: Direction?,
         val query: String,
+        val bankId: String?,
     )
 
     init {
@@ -232,13 +247,55 @@ class TransactionsViewModel @Inject constructor(
             source.collect { value -> _state.update { it.copy(source = value) } }
         }
         viewModelScope.launch {
+            // Pengaturan → Bank changed the set; reload the chip options. A now-archived bank is
+            // reset to "Semua bank" so a stale id is never sent to the server.
+            BankChangeBus.events.collect { ownerId ->
+                if (sessions.current()?.ownerId == ownerId) {
+                    banksRefreshTick.update { it + 1 }
+                }
+            }
+        }
+        viewModelScope.launch {
+            combine(
+                sessions.observe().filterNotNull(),
+                banksRefreshTick,
+            ) { session, _ -> session.ownerId }
+                .collect { ownerId ->
+                    val repo = server
+                    if (repo?.isEnabled != true) {
+                        banks.value = emptyList()
+                        return@collect
+                    }
+                    when (val result = repo.banks(ownerId)) {
+                        is Outcome.Success -> {
+                            banks.value = result.value
+                            val activeIds = result.value.map { it.id }.toSet()
+                            val selected = bank.value
+                            if (selected != null && selected !in activeIds) {
+                                bank.value = null
+                                activeBank.select(ownerId, null, null)
+                            }
+                        }
+                        is Outcome.Failure -> banks.value = emptyList()
+                    }
+                }
+        }
+        viewModelScope.launch {
+            banks.collect { list -> _state.update { it.copy(banks = list) } }
+        }
+        viewModelScope.launch {
             val filters = combine(
-                month.filterNotNull(),
-                selectedDay,
-                category,
-                direction,
-                query,
-            ) { selectedMonth, day, cat, dir, text -> ScreenFilters(selectedMonth, day, cat, dir, text) }
+                combine(
+                    month.filterNotNull(),
+                    selectedDay,
+                    category,
+                    direction,
+                    query,
+                ) { selectedMonth, day, cat, dir, text ->
+                    ScreenFilters(selectedMonth, day, cat, dir, text, bankId = null)
+                },
+                bank,
+            ) { screen, bankId -> screen.copy(bankId = bankId) }
             combine(sessions.observe().filterNotNull(), filters, refreshTick) { session, screen, _ ->
                 QueryInput(
                     ownerId = session.ownerId,
@@ -247,6 +304,7 @@ class TransactionsViewModel @Inject constructor(
                     category = screen.category,
                     direction = screen.direction,
                     query = screen.query,
+                    bankId = screen.bankId,
                 )
             }.collect { input -> requestLoad(input) }
         }
@@ -280,6 +338,27 @@ class TransactionsViewModel @Inject constructor(
                 }
             }
         }
+        // One bank across tabs. A drill-down carries its bank in the route; a tab follows the card
+        // the owner last looked at, and an explicit chip change publishes back to the other screens.
+        viewModelScope.launch {
+            val ownerId = sessions.observe().filterNotNull().first().ownerId
+            val routeBank = savedStateHandle.get<String>("bank")
+            if (routeBank != null) {
+                bank.value = routeBank
+                activeBank.select(ownerId, routeBank, null)
+            } else {
+                val stored = activeBank.current(ownerId)
+                if (stored != null && stored.bankId != bank.value) bank.value = stored.bankId
+            }
+            activeBank.selection.collect { selection ->
+                val currentOwner = sessions.current()?.ownerId ?: return@collect
+                if (selection != null && selection.ownerId == currentOwner &&
+                    selection.bankId != bank.value
+                ) {
+                    bank.value = selection.bankId
+                }
+            }
+        }
     }
 
     private fun requestLoad(input: QueryInput) {
@@ -309,6 +388,7 @@ class TransactionsViewModel @Inject constructor(
                 selectedDay = input.day,
                 category = input.category,
                 direction = input.direction,
+                bankId = input.bankId,
                 query = input.query,
                 error = null,
                 loadMoreError = null,
@@ -322,8 +402,11 @@ class TransactionsViewModel @Inject constructor(
     }
 
     private fun renderLocal(input: QueryInput, all: List<Transaction>): TransactionsUiState {
-        val filtered = all.filter { matches(it, input) }
-        val days = all.groupBy { PamDateFormat.localDateTime(it.eventAt).toLocalDate() }
+        // Month-level counts and the day strip follow the same bank scope as the rows, so an empty
+        // bank cannot masquerade as an empty month (FR-20/FR-96).
+        val scoped = if (input.bankId == null) all else all.filter { it.bankId == input.bankId }
+        val filtered = scoped.filter { matches(it, input) }
+        val days = scoped.groupBy { PamDateFormat.localDateTime(it.eventAt).toLocalDate() }
             .toSortedMap(reverseOrder())
             .map { (date, rows) -> date.toCell(rows.size) }
         val classifier = classification.value
@@ -333,10 +416,12 @@ class TransactionsViewModel @Inject constructor(
             selectedDay = input.day,
             category = input.category,
             direction = input.direction,
+            banks = banks.value,
+            bankId = input.bankId,
             source = source.value,
             query = input.query,
             items = filtered,
-            monthTransactionCount = all.size,
+            monthTransactionCount = scoped.size,
             days = days,
             isClassifying = classifier.isRunning,
             classificationStatus = classifier.status,
@@ -371,6 +456,8 @@ class TransactionsViewModel @Inject constructor(
             selectedDay = input.day,
             category = input.category,
             direction = input.direction,
+            banks = banks.value,
+            bankId = input.bankId,
             query = input.query,
             error = null,
             loadMoreError = null,
@@ -410,6 +497,7 @@ class TransactionsViewModel @Inject constructor(
             direction = input.direction?.name,
             limit = TRANSACTIONS_PAGE_SIZE,
             cursor = null,
+            bankId = input.bankId,
         )
         if (requestGeneration != generation.get()) return
 
@@ -433,6 +521,7 @@ class TransactionsViewModel @Inject constructor(
                     query = input.query.trim(),
                     categoryId = categoryId,
                     direction = input.direction?.name,
+                    bankId = input.bankId,
                 )
                 serverPageKey = key
                 serverCursor = page.value.nextCursor
@@ -473,6 +562,7 @@ class TransactionsViewModel @Inject constructor(
                 direction = key.direction,
                 limit = TRANSACTIONS_PAGE_SIZE,
                 cursor = cursor,
+                bankId = key.bankId,
             )
             if (requestGeneration != generation.get()) return@launch
             when (page) {
@@ -492,6 +582,7 @@ class TransactionsViewModel @Inject constructor(
                             category = current.category,
                             direction = current.direction,
                             query = current.query,
+                            bankId = key.bankId,
                         ),
                         allItems = merged,
                         hasMore = page.value.nextCursor != null,
@@ -556,6 +647,8 @@ class TransactionsViewModel @Inject constructor(
             selectedDay = input.day,
             category = input.category,
             direction = input.direction,
+            banks = banks.value,
+            bankId = input.bankId,
             source = source.value,
             query = input.query,
             items = visible,
@@ -711,15 +804,33 @@ class TransactionsViewModel @Inject constructor(
         query.value = value
     }
 
+    /** Picks one active bank or "Semua bank"; the selection is shared with Beranda/Analisis. */
+    fun selectBank(bankId: String?) {
+        bank.value = bankId
+        viewModelScope.launch {
+            val ownerId = sessions.current()?.ownerId ?: return@launch
+            activeBank.select(
+                ownerId,
+                bankId,
+                banks.value.firstOrNull { it.id == bankId }?.displayName,
+            )
+        }
+    }
+
     fun clearFilters() {
         selectedDay.value = null
         category.value = null
         direction.value = null
         source.value = null
         query.value = ""
+        bank.value = null
+        viewModelScope.launch {
+            sessions.current()?.ownerId?.let { activeBank.select(it, null, null) }
+        }
     }
 
     private fun matches(transaction: Transaction, input: QueryInput): Boolean {
+        if (input.bankId != null && transaction.bankId != input.bankId) return false
         if (input.category != null && transaction.category != input.category) return false
         if (input.direction != null && transaction.direction != input.direction) return false
         if (input.day != null &&
