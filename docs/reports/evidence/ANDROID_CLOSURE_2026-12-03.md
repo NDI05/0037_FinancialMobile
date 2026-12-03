@@ -1,8 +1,8 @@
 # Android v0.3 closure evidence — bank scope, Settings, Assessment, Firebase push
 
 **Tanggal:** 3 Desember 2026 WIB
-**Android:** `main` @ `5711d27` (remote `origin/main` = `5711d27`); baseline review `00d2a14`
-**Backend acuan:** `feat/finance-mobile-v03` @ `f65a687` (baseline review `fb511cd`)
+**Android:** `main` @ `bca25ba` (remote `origin/main` = `bca25ba`); baseline review `00d2a14`
+**Backend acuan:** `feat/finance-mobile-v03` @ `f2fef3f` (baseline review `fb511cd`; P0 bentuk asli Jago ditutup di atas `372a680`)
 **Lingkungan:** macOS lokal, JDK 21, Android Gradle Plugin 8.13, Firebase Messaging 26.0.2, Robolectric; tanpa Firebase project, kredensial FCM, OAuth Google/Gmail, Azure, Turso, atau perangkat terhubung.
 **Status keseluruhan:** unit/classpath **PASS**; gate provider, device, staging, merge/deploy, dan produksi **NOT RUN**.
 
