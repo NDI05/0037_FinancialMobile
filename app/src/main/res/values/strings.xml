@@ -305,6 +305,7 @@
 
     <!-- Analysis -->
     <string name="analysis_title">Analisis</string>
+    <string name="analysis_bank_label">Bank</string>
     <string name="analysis_eyebrow">Analisis tersimpan</string>
     <string name="analysis_disclosure_eyebrow">Sebelum membuat analisis</string>
     <string name="analysis_disclosure_body">Yang dikirim hanya angka agregat: total pemasukan dan pengeluaran, total per kategori, jumlah transaksi, dan status cakupan. Tidak ada isi email, nama merchant, catatan pribadi, atau ID pesan.</string>

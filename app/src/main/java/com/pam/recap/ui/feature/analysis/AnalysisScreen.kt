@@ -2,6 +2,7 @@ package com.pam.recap.ui.feature.analysis
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,8 @@ import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -62,6 +66,7 @@ import com.pam.recap.domain.model.Suggestion
 import com.pam.recap.domain.model.SummaryFreshness
 import com.pam.recap.domain.model.displayStatus
 import com.pam.recap.domain.model.freshnessAgainst
+import com.pam.recap.domain.repository.BankOption
 import com.pam.recap.ui.components.CircularIconWell
 import com.pam.recap.ui.components.EyebrowText
 import com.pam.recap.ui.components.GlassCard
@@ -87,6 +92,7 @@ import com.pam.recap.ui.theme.OutlineVariant
 import com.pam.recap.ui.theme.PamRadius
 import com.pam.recap.ui.theme.PamSpacing
 import com.pam.recap.ui.theme.Primary
+import com.pam.recap.ui.theme.Surface
 import com.pam.recap.ui.theme.SurfaceContainer
 import com.pam.recap.ui.theme.SurfaceLow
 import com.pam.recap.ui.theme.TitleL
@@ -171,6 +177,18 @@ fun AnalysisScreen(
                 onPrevious = viewModel::previousMonth,
                 onNext = viewModel::nextMonth,
             )
+            if (state.banks.isNotEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AnalysisBankSelector(
+                        banks = state.banks,
+                        selectedBankId = state.bankId,
+                        onBankChange = viewModel::selectBank,
+                    )
+                }
+            }
             // The arrow wells are 48 dp tall while the pill itself is 30 dp: this 6 dp spacer puts
             // the first card back on the prototype's y = 110 dp line.
             Spacer(modifier = Modifier.height(6.dp))
@@ -277,6 +295,70 @@ private fun AnalysisMonthPill(
             tint = OnInkMuted,
             modifier = Modifier.align(Alignment.CenterEnd),
         )
+    }
+}
+
+/**
+ * The bank scope is visible, never implicit: the analysis below is the selected owner bank's
+ * summary/report, not a cross-bank aggregate (FR-95/FR-96). Changing it publishes the same scope
+ * back to Beranda/Transaksi through [AnalysisViewModel.selectBank].
+ */
+@Composable
+private fun AnalysisBankSelector(
+    banks: List<BankOption>,
+    selectedBankId: String?,
+    onBankChange: (String?) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val selectedName = banks.firstOrNull { it.id == selectedBankId }?.displayName
+        ?: stringResource(R.string.transactions_filter_all_banks)
+    Box {
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(PamRadius.pill))
+                .background(Surface)
+                .border(1.dp, OutlineVariant, RoundedCornerShape(PamRadius.pill))
+                .clickable(role = Role.Button) { open = true }
+                .padding(horizontal = PamSpacing.md, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(PamSpacing.xxs),
+        ) {
+            Text(
+                text = stringResource(R.string.analysis_bank_label),
+                style = LabelEyebrow,
+                color = OnInkFaint,
+            )
+            Text(
+                text = selectedName,
+                style = LabelM,
+                color = OnInk,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = stringResource(R.string.transactions_filter_all_banks),
+                        style = LabelM,
+                    )
+                },
+                onClick = {
+                    open = false
+                    onBankChange(null)
+                },
+            )
+            banks.forEach { bank ->
+                DropdownMenuItem(
+                    text = { Text(text = bank.displayName, style = LabelM) },
+                    onClick = {
+                        open = false
+                        onBankChange(bank.id)
+                    },
+                )
+            }
+        }
     }
 }
 

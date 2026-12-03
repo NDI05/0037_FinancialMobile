@@ -286,6 +286,7 @@
     <string name="reason_malformed_field">Incomplete fields</string>
 
     <string name="analysis_title">Analysis</string>
+    <string name="analysis_bank_label">Bank</string>
     <string name="analysis_eyebrow">Saved analysis</string>
     <string name="analysis_disclosure_eyebrow">Before generating an analysis</string>
     <string name="analysis_disclosure_body">Only aggregate numbers are sent: inflow and outflow totals, per-category totals, transaction counts and coverage status. No email content, merchant name, private note or message id.</string>
