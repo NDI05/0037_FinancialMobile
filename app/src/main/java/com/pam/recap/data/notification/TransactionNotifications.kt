@@ -124,6 +124,41 @@ object TransactionNotifications {
         runCatching { manager.notify(NOTIFICATION_ID, notification) }
     }
 
+    /**
+     * Generic notification for a backend DELTA push. The payload only says "new transactions
+     * exist"; no transaction id or financial field is available here, so the body stays generic and
+     * tapping opens the Transaksi list.
+     */
+    fun postPushDelta(context: Context) {
+        ensureChannel(context)
+        if (!canPost(context)) return
+        val contentIntent = TransactionNotificationIntents.pendingIntent(
+            context,
+            TransactionNotificationIntents.groupIntent(context, emptyList()),
+            GROUP_REQUEST_CODE,
+        )
+        val title = context.getString(R.string.notification_single_title)
+        val body = context.getString(R.string.notification_single_body)
+        val publicVersion = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification_pam)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .build()
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification_pam)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
+            .setContentIntent(contentIntent)
+            .setAutoCancel(true)
+            .build()
+        runCatching { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification) }
+    }
+
     fun cancel(context: Context) {
         runCatching { NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID) }
     }

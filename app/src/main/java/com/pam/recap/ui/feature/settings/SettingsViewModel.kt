@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pam.recap.core.result.AppError
 import com.pam.recap.core.result.Outcome
+import com.pam.recap.data.push.PushRegistrationCoordinator
 import com.pam.recap.domain.model.Consent
 import com.pam.recap.domain.model.ConsentDecision
 import com.pam.recap.domain.model.ConsentPurpose
@@ -66,6 +67,8 @@ class SettingsViewModel @Inject constructor(
     private val demoData: DemoDataMaintenance,
     /** Optional so legacy preview/test constructions keep rendering without a ledger. */
     private val recordConsent: RecordConsentUseCase? = null,
+    /** Optional so legacy tests keep compiling; the app binds the coordinator. */
+    private val pushRegistration: PushRegistrationCoordinator? = null,
 ) : ViewModel() {
 
     private val actions = MutableStateFlow(ActionState())
@@ -149,6 +152,18 @@ class SettingsViewModel @Inject constructor(
                     error = (result as? Outcome.Failure)?.error,
                 )
             }
+        }
+    }
+
+    /**
+     * Mirrors the local notification switch to the server opt-in. Failure is silent by design:
+     * the local switch remains authoritative and the next app start retries registration.
+     */
+    fun syncPushPreference(enabled: Boolean) {
+        val coordinator = pushRegistration ?: return
+        viewModelScope.launch {
+            val ownerId = sessions.current()?.ownerId ?: return@launch
+            coordinator.sync(ownerId, enabled)
         }
     }
 

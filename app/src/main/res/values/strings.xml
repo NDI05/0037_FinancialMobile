@@ -696,9 +696,9 @@
     <string name="notification_channel_name">Transaksi baru</string>
     <string name="notification_channel_description">Pemberitahuan saat transaksi Livin baru tercatat.</string>
     <string name="notification_single_title">Transaksi baru tercatat</string>
-    <string name="notification_single_body">Buka PAM untuk melihat detail</string>
+    <string name="notification_single_body">Buka Finance Mobile untuk melihat detail</string>
     <string name="notification_group_title">%1$d transaksi baru tercatat</string>
-    <string name="notification_group_body">Buka PAM untuk melihat transaksi</string>
+    <string name="notification_group_body">Buka Finance Mobile untuk melihat transaksi</string>
     <string name="widget_description">Ringkasan transaksi Mandiri bulan ini.</string>
     <string name="widget_preview_description">Pratinjau widget PAM Ringkasan</string>
     <string name="widget_logged_out">Masuk untuk melihat ringkasan</string>

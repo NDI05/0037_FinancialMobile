@@ -6,6 +6,8 @@ import com.pam.recap.core.result.Outcome
 import com.pam.recap.core.security.OwnerIdFactory
 import com.pam.recap.core.time.ClockProvider
 import com.pam.recap.core.util.IdGenerator
+import com.pam.recap.data.push.PushRegistrationCoordinator
+import com.pam.recap.data.security.DeletionReceiptStore
 import com.pam.recap.domain.model.ConsentPurpose
 import com.pam.recap.domain.model.DeletionRequest
 import com.pam.recap.domain.model.DeletionResult
@@ -111,9 +113,14 @@ class SignOutUseCase @Inject constructor(
     private val categoryStatus: CategoryStatusHolder? = null,
     /** Optional so existing tests/doubles keep compiling; the app always binds the real journal. */
     private val importUploadJournal: ImportUploadJournal? = null,
+    /** Optional so legacy tests keep compiling; the app binds the push coordinator. */
+    private val pushRegistration: PushRegistrationCoordinator? = null,
 ) {
 
     suspend operator fun invoke(ownerId: String): Outcome<Unit> {
+        // Device revocation must happen while the server token is still valid, so it precedes the
+        // session invalidation below. Best-effort: sign-out must succeed offline too.
+        runCatching { pushRegistration?.revoke(ownerId) }
         // FR-05: invalidate the server session before the local token cache is dropped.
         runCatching { backendSessions.revoke() }
         // CR-003: ordinary sign-out closes the transport but preserves the owner-scoped Gmail

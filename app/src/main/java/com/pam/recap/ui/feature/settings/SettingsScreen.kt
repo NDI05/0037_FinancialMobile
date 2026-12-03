@@ -212,6 +212,7 @@ fun SettingsScreen(
                         checked = notificationsEnabled,
                         onCheckedChange = { checked ->
                             notificationSettings.setEnabled(checked)
+                            viewModel.syncPushPreference(checked)
                             notificationsEnabled = checked
                             if (checked) {
                                 TransactionNotifications.ensureChannel(context)

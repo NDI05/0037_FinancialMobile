@@ -39,6 +39,9 @@ class PamApiClient @Inject constructor(
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
+    /** True when a backend URL is configured; device/preference sync is skipped otherwise. */
+    val isEnabled: Boolean get() = config.isEnabled
+
     suspend fun summary(
         ownerId: String,
         monthId: String,
@@ -95,6 +98,65 @@ class PamApiClient @Inject constructor(
         )
         return send(ownerId, "PATCH", "/v1/me/banks/$bankId", encoded, null,
             RemoteUserBank.serializer())
+    }
+
+    /** Server-side push opt-in (`GET /v1/me/notification-preferences`). */
+    suspend fun notificationPreferences(ownerId: String): Outcome<RemoteNotificationPreferences> =
+        get(ownerId, "/v1/me/notification-preferences", RemoteNotificationPreferences.serializer())
+
+    /** Explicit opt-in/out; enabling requires a non-empty notice version (contract FR-103). */
+    suspend fun updateNotificationPreferences(
+        ownerId: String,
+        enabled: Boolean,
+        noticeVersion: String,
+    ): Outcome<RemoteNotificationPreferences> {
+        val encoded = json.encodeToString(
+            RemoteNotificationPreferencesUpdate.serializer(),
+            RemoteNotificationPreferencesUpdate(enabled = enabled, noticeVersion = noticeVersion),
+        )
+        return send(
+            ownerId,
+            "PUT",
+            "/v1/me/notification-preferences",
+            encoded,
+            null,
+            RemoteNotificationPreferences.serializer(),
+        )
+    }
+
+    /** Android installs registered for this owner (`GET /v1/me/devices`). */
+    suspend fun devices(ownerId: String): Outcome<RemoteDeviceList> =
+        get(ownerId, "/v1/me/devices", RemoteDeviceList.serializer())
+
+    /** Registers/reactivates one install (`POST /v1/me/devices`); the token is sealed server-side. */
+    suspend fun registerDevice(
+        ownerId: String,
+        installId: String,
+        pushToken: String,
+    ): Outcome<RemoteDevice> {
+        val encoded = json.encodeToString(
+            RemoteDeviceRegistration.serializer(),
+            RemoteDeviceRegistration(
+                installId = installId,
+                platform = "ANDROID",
+                pushToken = pushToken,
+            ),
+        )
+        return send(
+            ownerId,
+            "POST",
+            "/v1/me/devices",
+            encoded,
+            null,
+            RemoteDevice.serializer(),
+        )
+    }
+
+    /** Revokes one install (`DELETE /v1/me/devices/{deviceId}`). */
+    suspend fun revokeDevice(ownerId: String, deviceId: String): Outcome<Unit> {
+        val endpoint = config.endpoint("/v1/me/devices/$deviceId")
+            ?: return Outcome.Failure(AppError.Configuration("backend_not_configured"))
+        return requestNoContent(ownerId, Request.Builder().url(endpoint).delete())
     }
 
     /**
@@ -866,6 +928,39 @@ data class RemoteAddBank(
 data class RemoteUpdateBank(
     val customName: String? = null,
     val archived: Boolean? = null,
+)
+
+@Serializable
+data class RemoteNotificationPreferences(
+    val enabled: Boolean = false,
+    val noticeVersion: String = "",
+    val updatedAt: String? = null,
+)
+
+@Serializable
+data class RemoteNotificationPreferencesUpdate(
+    val enabled: Boolean,
+    val noticeVersion: String,
+)
+
+@Serializable
+data class RemoteDevice(
+    val deviceId: String,
+    val installId: String = "",
+    val platform: String = "ANDROID",
+    val hasPushToken: Boolean = false,
+    val activeAt: String? = null,
+    val revokedAt: String? = null,
+)
+
+@Serializable
+data class RemoteDeviceList(val items: List<RemoteDevice> = emptyList())
+
+@Serializable
+data class RemoteDeviceRegistration(
+    val installId: String,
+    val platform: String,
+    val pushToken: String,
 )
 
 // Kept for callers that need the raw JSON object shape (dynamic attributes).

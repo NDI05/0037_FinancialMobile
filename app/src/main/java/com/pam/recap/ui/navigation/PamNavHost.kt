@@ -55,6 +55,7 @@ import com.pam.recap.ui.feature.account.AccountMode
 import com.pam.recap.ui.feature.account.AccountScreen
 import com.pam.recap.ui.feature.welcome.WelcomeScreen
 import com.pam.recap.ui.feature.welcome.WelcomeViewModel
+import com.pam.recap.ui.push.PushRegistrationViewModel
 import com.pam.recap.ui.session.GateState
 import com.pam.recap.ui.session.SessionGateViewModel
 
@@ -82,12 +83,19 @@ fun PamNavHost(
     }
     val gateViewModel: SessionGateViewModel = hiltViewModel()
     val gate by gateViewModel.state.collectAsStateWithLifecycle()
+    val pushRegistration: PushRegistrationViewModel = hiltViewModel()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val showBottomBar = gate is GateState.Ready && destination.isTopLevel()
 
     LaunchedEffect(gate, destination) {
         gateRedirect(gate, destination)?.let(navController::replaceWith)
+    }
+
+    // A previously opted-in install refreshes its server preference/device row after sign-in. The
+    // no-op token source still registers the install, so a later Firebase rollout needs no UI work.
+    LaunchedEffect(gate) {
+        (gate as? GateState.Ready)?.let { pushRegistration.syncIfEnabled(it.session.ownerId) }
     }
 
     // CR-010: widget/notification taps are validated by MainActivity and parked here. The graph

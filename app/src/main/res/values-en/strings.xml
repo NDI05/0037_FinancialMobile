@@ -673,9 +673,9 @@
     <string name="notification_channel_name">New transactions</string>
     <string name="notification_channel_description">Alerts when a new Livin transaction is recorded.</string>
     <string name="notification_single_title">New transaction recorded</string>
-    <string name="notification_single_body">Open PAM to see the details</string>
+    <string name="notification_single_body">Open Finance Mobile to see the details</string>
     <string name="notification_group_title">%1$d new transactions recorded</string>
-    <string name="notification_group_body">Open PAM to see the transactions</string>
+    <string name="notification_group_body">Open Finance Mobile to see the transactions</string>
     <string name="widget_description">This month\'s Mandiri transaction summary.</string>
     <string name="widget_preview_description">PAM summary widget preview</string>
     <string name="widget_logged_out">Sign in to see your summary</string>

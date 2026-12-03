@@ -262,6 +262,65 @@ class PamApiClientTest {
         assertEquals(AppError.Validation(AppErrorRules.GMAIL_DISABLED), disabled.error)
     }
 
+    @Test
+    fun `notification preferences parse the default-off projection`() = runTest {
+        server.enqueue(json(200, """{"enabled":false,"noticeVersion":"","updatedAt":null}"""))
+
+        val result = client.notificationPreferences("u_1") as Outcome.Success
+
+        assertEquals(false, result.value.enabled)
+        assertEquals("", result.value.noticeVersion)
+        assertEquals("/v1/me/notification-preferences", server.takeRequest().path)
+    }
+
+    @Test
+    fun `updating notification preferences sends the accepted notice version`() = runTest {
+        server.enqueue(
+            json(200, """{"enabled":true,"noticeVersion":"notice-v1","updatedAt":"2026-12-03T00:00:00Z"}"""),
+        )
+
+        val result = client.updateNotificationPreferences("u_1", true, "notice-v1") as Outcome.Success
+
+        val request = server.takeRequest()
+        assertEquals("PUT", request.method)
+        assertEquals("/v1/me/notification-preferences", request.path)
+        assertTrue(request.body.readUtf8().contains("\"enabled\":true"))
+        assertTrue(result.value.enabled)
+        assertEquals("notice-v1", result.value.noticeVersion)
+    }
+
+    @Test
+    fun `device registration sends the install without exposing a token`() = runTest {
+        server.enqueue(
+            json(
+                201,
+                """{"deviceId":"dev_1","installId":"install-1","platform":"ANDROID",
+                   "hasPushToken":true,"activeAt":"2026-12-03T00:00:00Z","revokedAt":null}""",
+            ),
+        )
+
+        val result = client.registerDevice("u_1", "install-1", "fcm-token") as Outcome.Success
+
+        val body = server.takeRequest().body.readUtf8()
+        assertTrue(body.contains("\"installId\":\"install-1\""))
+        assertTrue(body.contains("\"platform\":\"ANDROID\""))
+        assertTrue(body.contains("\"pushToken\":\"fcm-token\""))
+        assertEquals("dev_1", result.value.deviceId)
+        assertTrue(result.value.hasPushToken)
+    }
+
+    @Test
+    fun `device revoke accepts the no-content response`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(204))
+
+        val result = client.revokeDevice("u_1", "dev_1")
+
+        assertTrue(result is Outcome.Success)
+        val request = server.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals("/v1/me/devices/dev_1", request.path)
+    }
+
     private fun json(code: Int, body: String) = MockResponse()
         .setResponseCode(code)
         .setHeader("content-type", "application/json")
