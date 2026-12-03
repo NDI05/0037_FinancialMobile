@@ -45,6 +45,16 @@
             </intent-filter>
         </activity>
 
+        <!-- CR-010: FCM data messages. Data-only by contract; the service forwards the map to
+             PushNotificationHandler and never renders a notification payload. -->
+        <service
+            android:name=".data.push.PamFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <!-- CR-010: home-screen summary widget (2x2 / 4x2, one bank per instance). -->
         <receiver
             android:name=".ui.widget.PamSummaryWidgetReceiver"

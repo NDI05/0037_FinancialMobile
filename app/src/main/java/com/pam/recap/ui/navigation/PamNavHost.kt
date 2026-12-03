@@ -92,8 +92,9 @@ fun PamNavHost(
         gateRedirect(gate, destination)?.let(navController::replaceWith)
     }
 
-    // A previously opted-in install refreshes its server preference/device row after sign-in. The
-    // no-op token source still registers the install, so a later Firebase rollout needs no UI work.
+    // A previously opted-in install refreshes its server preference/device row after sign-in. With
+    // no Firebase project configured the install is still recorded without a token; configured
+    // builds send the real FCM token through the same coordinator.
     LaunchedEffect(gate) {
         (gate as? GateState.Ready)?.let { pushRegistration.syncIfEnabled(it.session.ownerId) }
     }

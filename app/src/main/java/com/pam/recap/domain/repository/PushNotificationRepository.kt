@@ -8,7 +8,7 @@ import com.pam.recap.domain.model.RegisteredDevice
  * Server-side push opt-in and Android install registration (FR-103…FR-107).
  *
  * The transport is intentionally a seam: this repository stores the explicit preference and the
- * device row, while a future Firebase token source supplies the token. Registering without a token
+ * device row, while the Firebase token source supplies the token when configured. Registering without a token
  * is valid (the server stores `hasPushToken=false`), so the app works without
  * `google-services.json` and never fabricates a token.
  */

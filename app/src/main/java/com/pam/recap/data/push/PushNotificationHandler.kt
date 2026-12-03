@@ -9,11 +9,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The receiving seam for a future `FirebaseMessagingService`.
+ * The receiving seam for `PamFirebaseMessagingService`.
  *
- * The service should forward only the data map here. Unknown/malformed payloads are ignored, a
- * disabled local switch posts nothing, and the notification copy is generic: no amount, merchant,
- * email or transaction id from the push is ever read or rendered (BR-11/NFR-18).
+ * The service forwards only the data map here. Unknown/malformed payloads are ignored, a disabled
+ * local switch posts nothing, and the notification copy is generic: no amount, merchant, email or
+ * transaction id from the push is ever read or rendered (BR-11/NFR-18).
  */
 @Singleton
 class PushNotificationHandler @Inject constructor(

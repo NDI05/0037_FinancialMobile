@@ -1,7 +1,11 @@
 package com.pam.recap.di
 
+import com.pam.recap.data.push.BuildConfigFirebaseOptionsProvider
+import com.pam.recap.data.push.FirebaseMessagingTokenProvider
+import com.pam.recap.data.push.FirebaseOptionsProvider
+import com.pam.recap.data.push.FirebasePushTokenSource
+import com.pam.recap.data.push.FirebaseTokenProvider
 import com.pam.recap.data.push.InstallationIdProvider
-import com.pam.recap.data.push.NoOpPushTokenSource
 import com.pam.recap.data.push.PushNotificationRepositoryImpl
 import com.pam.recap.data.push.PushTokenSource
 import com.pam.recap.data.push.SharedPreferencesInstallationId
@@ -13,9 +17,12 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 /**
- * Push transport seam. The checked-in binding is intentionally no-op: no Firebase SDK and no
- * `google-services.json` are required, while the preference/device contract still runs. A Firebase
- * rollout replaces [NoOpPushTokenSource] with a token source; no screen or repository changes.
+ * Push transport seam.
+ *
+ * [FirebasePushTokenSource] is installed for every build. With no Firebase project/default app it
+ * returns null, so devices register with `hasPushToken=false` exactly as before; when the four
+ * `PAM_FIREBASE_*` runtime values (or a future `google-services.json`) are present it returns the
+ * real FCM token. Tests replace [FirebaseTokenProvider] to avoid Firebase resources/network.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -29,7 +36,19 @@ abstract class PushModule {
 
     @Binds
     @Singleton
-    abstract fun bindPushTokenSource(impl: NoOpPushTokenSource): PushTokenSource
+    abstract fun bindPushTokenSource(impl: FirebasePushTokenSource): PushTokenSource
+
+    @Binds
+    @Singleton
+    abstract fun bindFirebaseTokenProvider(
+        impl: FirebaseMessagingTokenProvider,
+    ): FirebaseTokenProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindFirebaseOptionsProvider(
+        impl: BuildConfigFirebaseOptionsProvider,
+    ): FirebaseOptionsProvider
 
     @Binds
     @Singleton

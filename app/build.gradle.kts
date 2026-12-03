@@ -75,6 +75,31 @@ android {
             "PAM_GOOGLE_SSO_ENABLED",
             googleSsoClientId.isNotBlank().toString(),
         )
+        // FCM without the google-services plugin: with no google-services.json there are no
+        // generated Firebase resources, so the app reads the four values below at runtime and
+        // initializes FirebaseOptions manually only when all of them are nonblank. Blank is a
+        // supported configuration: installs continue to register with hasPushToken=false.
+        // Precedence: -P property / gradle.properties, then local.properties.
+        buildConfigField(
+            "String",
+            "PAM_FIREBASE_APPLICATION_ID",
+            "\"${buildProperty("PAM_FIREBASE_APPLICATION_ID")}\"",
+        )
+        buildConfigField(
+            "String",
+            "PAM_FIREBASE_PROJECT_ID",
+            "\"${buildProperty("PAM_FIREBASE_PROJECT_ID")}\"",
+        )
+        buildConfigField(
+            "String",
+            "PAM_FIREBASE_API_KEY",
+            "\"${buildProperty("PAM_FIREBASE_API_KEY")}\"",
+        )
+        buildConfigField(
+            "String",
+            "PAM_FIREBASE_SENDER_ID",
+            "\"${buildProperty("PAM_FIREBASE_SENDER_ID")}\"",
+        )
     }
 
     buildTypes {
@@ -250,6 +275,10 @@ dependencies {
     // assessment variant would re-introduce Room on the classpath no matter what our own code does.
     "debugImplementation"(libs.androidx.work.runtime.ktx)
     "releaseImplementation"(libs.androidx.work.runtime.ktx)
+    // FCM data-message transport. No google-services plugin and no google-services.json are
+    // required: FirebasePushTokenSource resolves/initializes FirebaseOptions at runtime or returns
+    // null, so all variants (including assessment) compile and start without a Firebase project.
+    implementation(libs.firebase.messaging)
     implementation(libs.coil.compose)
 
     implementation(libs.kotlinx.datetime)

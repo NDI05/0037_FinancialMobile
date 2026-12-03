@@ -10,9 +10,9 @@ import javax.inject.Singleton
  * Writes the explicit push opt-in before touching the device row, then registers this install.
  *
  * A disabled preference never registers a token: turning notifications off must stop the server
- * from producing DELTA events at all. When enabled with the no-op token source the install is still
- * recorded (server `hasPushToken=false`), which lets a later Firebase rollout replace only the
- * [PushTokenSource] binding.
+ * from producing DELTA events at all. When enabled without a Firebase project the install is still
+ * recorded (server `hasPushToken=false`); with Firebase configured the [PushTokenSource] supplies
+ * the real FCM token. The registration contract is identical in both cases.
  */
 @Singleton
 class PushRegistrationCoordinator @Inject constructor(

@@ -10,18 +10,12 @@ import javax.inject.Singleton
 /**
  * Supplies the FCM registration token when a Firebase transport is installed.
  *
- * The default build has no `google-services.json` and no Firebase dependency, so
- * [NoOpPushTokenSource] returns null and devices register with `hasPushToken=false`. Swapping in a
- * Firebase-backed implementation is a binding-only change; nothing else in the app reads the
- * Firebase SDK.
+ * With no Firebase project configured [FirebasePushTokenSource] returns null, so devices register
+ * with `hasPushToken=false` and every push preference/device contract still runs. Tokens are read
+ * from Firebase on demand and never cached, fabricated, or replaced by a placeholder.
  */
 interface PushTokenSource {
     suspend fun token(): String?
-}
-
-@Singleton
-class NoOpPushTokenSource @Inject constructor() : PushTokenSource {
-    override suspend fun token(): String? = null
 }
 
 /** Stable per-install identity for `POST /v1/me/devices` (never a hardware identifier). */
