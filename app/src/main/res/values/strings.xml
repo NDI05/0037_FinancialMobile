@@ -5,7 +5,7 @@
     switch and must stay in sync key-for-key.
 -->
 <resources>
-    <string name="app_name">PAM</string>
+    <string name="app_name">Finance Mobile</string>
 
     <!-- Stage A host text; replaced by the real screens in the UI stage. -->
     <string name="stage_a_ready">Fondasi data siap</string>
@@ -121,6 +121,7 @@
     <string name="error_analysis_not_eligible">Data belum cukup untuk analisis.</string>
     <string name="error_reauth_required">Verifikasi ulang diperlukan sebelum menghapus.</string>
     <string name="error_deletion_in_progress">Penghapusan sedang berjalan.</string>
+    <string name="error_last_active_bank">Bank aktif terakhir tidak bisa diarsipkan. Tambahkan bank lain dulu.</string>
     <string name="error_description_required">Keterangan wajib diisi.</string>
     <string name="error_refund_must_be_credit">Pengembalian dana harus berupa pemasukan.</string>
     <string name="error_refund_target_must_be_expense">Pilih transaksi pengeluaran sebagai target.</string>
@@ -619,6 +620,39 @@
     <string name="dynamic_fields_invalid">Periksa lagi kolom tambahan.</string>
     <string name="action_remove">Hapus</string>
     <string name="settings_categories_body">Atur kategori transaksi, termasuk kategori buatan sendiri.</string>
+
+    <!-- Finance Mobile v0.3 Pengaturan → Bank (FR-85). -->
+    <string name="settings_section_bank">Bank</string>
+    <string name="settings_bank_title">Kelola bank</string>
+    <string name="settings_bank_sub">Tambah, ubah nama, atau arsipkan bank.</string>
+    <string name="bank_settings_title">Kelola bank</string>
+    <string name="bank_settings_body">Kelola bank yang dipakai untuk mencatat transaksi. Mengarsipkan bank tidak menghapus riwayatnya.</string>
+    <string name="bank_settings_active_section">Bank aktif</string>
+    <string name="bank_settings_archived_section">Bank diarsipkan</string>
+    <string name="bank_settings_archived_badge">Diarsipkan</string>
+    <string name="bank_settings_active">Bank aktif</string>
+    <string name="bank_settings_archived">Diarsipkan</string>
+    <string name="bank_settings_empty_active">Belum ada bank aktif. Tambahkan bank agar Beranda bisa menampilkan ringkasan.</string>
+    <string name="bank_settings_archive">Arsipkan</string>
+    <string name="bank_settings_rename_save">Simpan</string>
+    <string name="bank_settings_catalog_search">Cari bank di katalog</string>
+    <string name="bank_settings_add">Tambah bank</string>
+    <string name="bank_settings_empty">Belum ada bank aktif. Tambahkan satu bank untuk mulai mencatat.</string>
+    <string name="bank_settings_rename">Ubah nama</string>
+    <string name="bank_settings_rename_title">Ubah nama bank</string>
+    <string name="bank_settings_archive_title">Arsipkan %1$s?</string>
+    <string name="bank_settings_archive_body">Bank ini tidak lagi tampil di Beranda dan Transaksi. Transaksi lama tetap tersimpan dan bank bisa dipulihkan dari daftar arsip.</string>
+    <string name="bank_settings_archive_confirm">Arsipkan</string>
+    <string name="bank_settings_restore">Pulihkan</string>
+    <string name="bank_settings_search_placeholder">Cari bank atau alias</string>
+    <string name="bank_settings_catalog_empty">Tidak ada bank yang cocok atau semua sudah ditambahkan. Gunakan Bank Lain.</string>
+    <string name="bank_settings_custom_label">Nama bank lain</string>
+    <string name="bank_settings_custom_hint">Contoh: Bank Daerah</string>
+    <string name="bank_settings_custom_error">Nama bank harus 1–80 karakter.</string>
+    <string name="bank_settings_custom_badge">Bank Lain</string>
+    <string name="bank_settings_add_custom">Tambah sebagai Bank Lain</string>
+    <string name="bank_settings_offline">Pengaturan bank memerlukan koneksi ke backend.</string>
+    <string name="bank_settings_save">Simpan</string>
 
 
     <!-- Gmail OAuth link (contract 0037-Backend-Financial §1–§4). No token/password is asked here. -->

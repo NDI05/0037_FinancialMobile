@@ -106,6 +106,7 @@ object AppErrorRules {
     const val ANALYSIS_NOT_ELIGIBLE = "analysis_not_eligible"
     const val ANALYSIS_REJECTED = "analysis_rejected"
     const val DELETION_IN_PROGRESS = "deletion_in_progress"
+    const val LAST_ACTIVE_BANK = "last_active_bank"
     const val REAUTH_REQUIRED = "reauth_required"
     const val DESCRIPTION_REQUIRED = "description_required"
     const val REFUND_MUST_BE_CREDIT = "refund_must_be_credit"

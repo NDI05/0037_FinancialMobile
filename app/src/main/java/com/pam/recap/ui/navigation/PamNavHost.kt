@@ -47,6 +47,7 @@ import com.pam.recap.ui.feature.onboarding.OnboardingScreen
 import com.pam.recap.ui.feature.overview.OverviewScreen
 import com.pam.recap.ui.feature.settings.ConsentHistoryScreen
 import com.pam.recap.ui.feature.settings.DataDeletionScreen
+import com.pam.recap.ui.feature.settings.BankSettingsScreen
 import com.pam.recap.ui.feature.settings.SettingsScreen
 import com.pam.recap.ui.feature.transactions.TransactionDetailScreen
 import com.pam.recap.ui.feature.transactions.TransactionsScreen
@@ -227,6 +228,7 @@ fun PamNavHost(
                         onOpenTransaction = { id ->
                             navController.navigate(PamDestination.TransactionDetail(id))
                         },
+                        onOpenBankSettings = { navController.navigate(PamDestination.BankSettings) },
                     )
                 }
 
@@ -278,11 +280,16 @@ fun PamNavHost(
                 composable<PamDestination.Settings> {
                     SettingsScreen(
                         onOpenConsentHistory = { navController.navigate(PamDestination.ConsentHistory) },
+                        onOpenBanks = { navController.navigate(PamDestination.BankSettings) },
                         onOpenCategories = { navController.navigate(PamDestination.CategoryManagement) },
                         onOpenDeletion = { navController.navigate(PamDestination.DataDeletion) },
                         onOpenAccount = { navController.navigate(PamDestination.AccountSettings) },
                         onSignedOut = { navController.replaceWith(PamDestination.Welcome) },
                     )
+                }
+
+                composable<PamDestination.BankSettings> {
+                    BankSettingsScreen(onBack = { navController.popBackStack() })
                 }
 
                 composable<PamDestination.CategoryManagement> {

@@ -23,6 +23,7 @@ fun appErrorRes(error: AppError): Int = when (error) {
         com.pam.recap.core.result.AppErrorRules.ANALYSIS_NOT_ELIGIBLE -> R.string.error_analysis_not_eligible
         com.pam.recap.core.result.AppErrorRules.REAUTH_REQUIRED -> R.string.error_reauth_required
         com.pam.recap.core.result.AppErrorRules.DELETION_IN_PROGRESS -> R.string.error_deletion_in_progress
+        com.pam.recap.core.result.AppErrorRules.LAST_ACTIVE_BANK -> R.string.error_last_active_bank
         com.pam.recap.core.result.AppErrorRules.DESCRIPTION_REQUIRED -> R.string.error_description_required
         // NFR-15: manual dates outside the rolling window have their own next-step explanation.
         com.pam.recap.core.result.AppErrorRules.INVALID_DATE -> R.string.manual_date_out_of_window

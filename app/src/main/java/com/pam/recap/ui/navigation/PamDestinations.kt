@@ -71,6 +71,10 @@ sealed interface PamDestination {
     @Serializable
     data object CategoryManagement : PamDestination
 
+    /** FR-85: Pengaturan → Bank, active/archived owner banks plus catalog add. */
+    @Serializable
+    data object BankSettings : PamDestination
+
     @Serializable
     data object Settings : PamDestination
 

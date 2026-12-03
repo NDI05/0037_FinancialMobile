@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Label
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Shield
@@ -100,6 +101,8 @@ fun SettingsScreen(
     onOpenCategories: () -> Unit,
     onOpenDeletion: () -> Unit,
     onSignedOut: () -> Unit,
+    /** Opens Pengaturan → Bank (add/rename/archive, FR-85). */
+    onOpenBanks: () -> Unit = {},
     /** Opens the signed-in "Akun" editor (Google link state + Gmail shortcut). */
     onOpenAccount: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -288,6 +291,18 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_consent_history),
                         body = stringResource(R.string.settings_access_history_body),
                         onClick = onOpenConsentHistory,
+                    )
+                }
+            }
+
+            // Bank ------------------------------------------------------------------------
+            SettingsSection(title = stringResource(R.string.settings_section_bank)) {
+                SettingsCard {
+                    LinkRow(
+                        icon = Icons.Rounded.AccountBalance,
+                        title = stringResource(R.string.settings_bank_title),
+                        body = stringResource(R.string.settings_bank_sub),
+                        onClick = onOpenBanks,
                     )
                 }
             }

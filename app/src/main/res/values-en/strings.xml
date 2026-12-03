@@ -4,7 +4,7 @@
     `values/` is the shipped language; keep this file in sync key-for-key with it.
 -->
 <resources>
-    <string name="app_name">PAM</string>
+    <string name="app_name">Finance Mobile</string>
 
     <string name="stage_a_ready">Data foundation ready</string>
 
@@ -112,6 +112,7 @@
     <string name="error_analysis_not_eligible">There is not enough data to analyse.</string>
     <string name="error_reauth_required">Re-verification is required before deleting.</string>
     <string name="error_deletion_in_progress">Deletion is already in progress.</string>
+    <string name="error_last_active_bank">The last active bank cannot be archived. Add another bank first.</string>
     <string name="error_description_required">A description is required.</string>
     <string name="error_refund_must_be_credit">A refund must be an incoming amount.</string>
     <string name="error_refund_target_must_be_expense">Choose an expense as the refund target.</string>
@@ -597,6 +598,39 @@
     <string name="dynamic_fields_invalid">Check the extra fields again.</string>
     <string name="action_remove">Remove</string>
     <string name="settings_categories_body">Manage transaction categories, including your own.</string>
+
+    <!-- Finance Mobile v0.3 Settings → Bank (FR-85). -->
+    <string name="settings_section_bank">Bank</string>
+    <string name="settings_bank_title">Manage banks</string>
+    <string name="settings_bank_sub">Add, rename, or archive a bank.</string>
+    <string name="bank_settings_title">Manage banks</string>
+    <string name="bank_settings_body">Manage the banks used to record transactions. Archiving a bank never deletes its history.</string>
+    <string name="bank_settings_active_section">Active banks</string>
+    <string name="bank_settings_archived_section">Archived banks</string>
+    <string name="bank_settings_archived_badge">Archived</string>
+    <string name="bank_settings_active">Active banks</string>
+    <string name="bank_settings_archived">Archived</string>
+    <string name="bank_settings_empty_active">No active bank yet. Add one so Home can show a summary.</string>
+    <string name="bank_settings_archive">Archive</string>
+    <string name="bank_settings_rename_save">Save</string>
+    <string name="bank_settings_catalog_search">Search the bank catalog</string>
+    <string name="bank_settings_add">Add bank</string>
+    <string name="bank_settings_empty">No active bank yet. Add one to start recording.</string>
+    <string name="bank_settings_rename">Rename</string>
+    <string name="bank_settings_rename_title">Rename bank</string>
+    <string name="bank_settings_archive_title">Archive %1$s?</string>
+    <string name="bank_settings_archive_body">This bank disappears from Home and Transactions. Existing transactions stay and the bank can be restored from the archive list.</string>
+    <string name="bank_settings_archive_confirm">Archive</string>
+    <string name="bank_settings_restore">Restore</string>
+    <string name="bank_settings_search_placeholder">Search bank or alias</string>
+    <string name="bank_settings_catalog_empty">No matching bank, or all are already added. Use Other bank.</string>
+    <string name="bank_settings_custom_label">Other bank name</string>
+    <string name="bank_settings_custom_hint">For example: Bank Daerah</string>
+    <string name="bank_settings_custom_error">Bank name must be 1–80 characters.</string>
+    <string name="bank_settings_custom_badge">Other bank</string>
+    <string name="bank_settings_add_custom">Add as Other bank</string>
+    <string name="bank_settings_offline">Bank settings need a backend connection.</string>
+    <string name="bank_settings_save">Save</string>
 
     <string name="category_more_hint">Showing %1$d of %2$d scanned categories; narrow the search to see the rest.</string>
 

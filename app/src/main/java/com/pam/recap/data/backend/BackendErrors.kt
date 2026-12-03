@@ -17,6 +17,7 @@ internal data class BackendErrorBody(
 internal object BackendErrorCodes {
     const val CONSENT_REQUIRED = "consent_required"
     const val DELETION_IN_PROGRESS = "deletion_in_progress"
+    const val LAST_ACTIVE_BANK = "last_active_bank"
     const val INVALID_ANALYSIS_OUTPUT = "invalid_analysis_output"
     const val RATE_LIMITED = "rate_limited"
     const val DAILY_CEILING_REACHED = "daily_ceiling_reached"
@@ -40,6 +41,9 @@ internal fun backendError(status: Int, code: String?): AppError = when {
     status == 404 -> AppError.NotFound("backend_404")
     status == 409 && code == BackendErrorCodes.DELETION_IN_PROGRESS ->
         AppError.Validation(AppErrorRules.DELETION_IN_PROGRESS)
+    // Archiving the only active bank is a user-correctable state, not a generic corruption.
+    status == 409 && code == BackendErrorCodes.LAST_ACTIVE_BANK ->
+        AppError.Validation(AppErrorRules.LAST_ACTIVE_BANK)
     status == 409 -> AppError.Conflict("backend_409")
     status == 422 -> AppError.Validation(AppErrorRules.ANALYSIS_REJECTED)
     status == 429 -> AppError.RateLimited(
