@@ -547,6 +547,11 @@ class FakeSessionRepository(initial: Session? = null) : SessionRepository {
             ?: flow.value
     }
 
+    override suspend fun setNeedsOnboarding(ownerId: String, needed: Boolean) {
+        flow.value = flow.value?.takeIf { it.ownerId == ownerId }
+            ?.copy(needsOnboarding = needed) ?: flow.value
+    }
+
     override suspend fun isGmailOnboardingSkipped(ownerId: String): Boolean =
         ownerId in skippedGmailOwners
 

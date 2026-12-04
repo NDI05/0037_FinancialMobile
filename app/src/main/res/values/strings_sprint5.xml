@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sprint 5 Package A copy: splash, Google entry, and the two-step Daftar flow. -->
+<resources>
+    <string name="splash_tagline">Catatan kas per bank</string>
+    <string name="splash_version">v0.3</string>
+
+    <string name="auth_tagline">Catatan kas per bank.</string>
+    <string name="auth_tablist_desc">Pilih mode akun</string>
+    <string name="auth_tab_daftar">Daftar</string>
+    <string name="auth_tab_masuk">Masuk</string>
+    <string name="auth_continue_google">Lanjutkan dengan Google</string>
+    <string name="auth_google_unavailable">Masuk dengan Google belum dikonfigurasi di build ini. Pasang build dengan konfigurasi Google SSO untuk melanjutkan.</string>
+
+    <string name="onboarding_step_one">Langkah 1 dari 2</string>
+    <string name="onboarding_step_two">Langkah 2 dari 2</string>
+    <string name="onboarding_banks_title">Pilih bank aktif</string>
+    <string name="onboarding_banks_subtitle">Simpan minimal satu bank.</string>
+    <string name="onboarding_banks_cta">Simpan &amp; Lanjutkan</string>
+    <string name="onboarding_bank_mode_email_manual">Email &amp; manual</string>
+    <string name="onboarding_bank_mode_manual">Manual</string>
+    <string name="onboarding_custom_name_counter">%1$d/80</string>
+
+    <string name="onboarding_gmail_title">Hubungkan Gmail</string>
+    <string name="onboarding_gmail_subtitle">Opsional untuk impor transaksi otomatis.</string>
+    <string name="onboarding_gmail_bullet_qris">QRIS &amp; transfer keluar otomatis</string>
+    <string name="onboarding_gmail_bullet_income">Pemasukan dicatat manual</string>
+    <string name="onboarding_gmail_connect">Hubungkan Gmail</string>
+    <string name="onboarding_gmail_skip">Lewati</string>
+</resources>

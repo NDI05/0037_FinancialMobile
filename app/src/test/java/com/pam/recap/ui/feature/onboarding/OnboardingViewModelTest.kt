@@ -94,20 +94,54 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun `submit sends catalog and trimmed custom selections together`() = runTest(dispatcher) {
+    fun `continue keeps the selection and opens the gmail step`() = runTest(dispatcher) {
+        val onboarding = FakeOnboarding(catalog)
+        val vm = OnboardingViewModel(sessions, onboarding)
+
+        vm.toggle("cat_bri")
+        vm.continueToGmail()
+
+        assertEquals(OnboardingStep.GMAIL, vm.state.value.step)
+        assertEquals(null, onboarding.lastSelections)
+        assertFalse(vm.state.value.completed)
+
+        vm.backToBanks()
+        assertEquals(OnboardingStep.BANKS, vm.state.value.step)
+        assertEquals(setOf("cat_bri"), vm.state.value.selected)
+    }
+
+    @Test
+    fun `choosing skip sends catalog and trimmed custom selections together`() = runTest(dispatcher) {
         val onboarding = FakeOnboarding(catalog)
         val vm = OnboardingViewModel(sessions, onboarding)
 
         vm.toggle("cat_bri")
         vm.showCustomName()
         vm.setCustomName("  Bank Daerah  ")
-        vm.submit()
+        vm.continueToGmail()
+        vm.chooseGmail(connect = false)
 
         assertEquals(
             listOf(BankSelection.Catalog("cat_bri"), BankSelection.Custom("Bank Daerah")),
             onboarding.lastSelections,
         )
+        assertEquals("SKIP", onboarding.lastGmailChoice)
         assertTrue(vm.state.value.completed)
+        assertFalse(vm.state.value.completedWithConnect)
+    }
+
+    @Test
+    fun `choosing connect records the connect hint`() = runTest(dispatcher) {
+        val onboarding = FakeOnboarding(catalog)
+        val vm = OnboardingViewModel(sessions, onboarding)
+
+        vm.toggle("cat_mandiri")
+        vm.continueToGmail()
+        vm.chooseGmail(connect = true)
+
+        assertEquals("CONNECT", onboarding.lastGmailChoice)
+        assertTrue(vm.state.value.completed)
+        assertTrue(vm.state.value.completedWithConnect)
     }
 
     @Test
@@ -119,7 +153,8 @@ class OnboardingViewModelTest {
         val vm = OnboardingViewModel(sessions, onboarding)
 
         vm.toggle("cat_mandiri")
-        vm.submit()
+        vm.continueToGmail()
+        vm.chooseGmail(connect = false)
 
         assertFalse(vm.state.value.completed)
         assertFalse(vm.state.value.submitting)
@@ -133,9 +168,11 @@ class OnboardingViewModelTest {
         val onboarding = FakeOnboarding(catalog)
         val vm = OnboardingViewModel(sessions, onboarding)
 
-        vm.submit()
+        vm.continueToGmail()
+        vm.chooseGmail(connect = false)
 
         assertFalse(vm.state.value.canSubmit)
+        assertEquals(OnboardingStep.BANKS, vm.state.value.step)
         assertEquals(null, onboarding.lastSelections)
     }
 
@@ -149,6 +186,7 @@ private class FakeOnboarding(
 ) : OnboardingRepository {
 
     var lastSelections: List<BankSelection>? = null
+    var lastGmailChoice: String? = null
 
     override suspend fun catalog(ownerId: String): Outcome<List<BankOption>> =
         Outcome.Success(catalog)
@@ -156,8 +194,10 @@ private class FakeOnboarding(
     override suspend fun complete(
         ownerId: String,
         selections: List<BankSelection>,
+        gmailChoice: String?,
     ): Outcome<Unit> {
         lastSelections = selections
+        lastGmailChoice = gmailChoice
         return completeResult
     }
 }

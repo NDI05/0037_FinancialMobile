@@ -78,9 +78,9 @@ fun MonthSelector(
         Row(
             modifier = Modifier
                 .widthIn(min = 249.dp)
-                .height(58.dp)
+                .height(48.dp)
                 .clip(RoundedCornerShape(PamRadius.pill))
-                .background(com.pam.recap.ui.theme.SurfaceLow)
+                .background(com.pam.recap.ui.theme.Surface)
                 .border(1.dp, com.pam.recap.ui.theme.OutlineVariant, RoundedCornerShape(PamRadius.pill))
                 .padding(horizontal = PamSpacing.xxs),
             verticalAlignment = Alignment.CenterVertically,
@@ -107,7 +107,7 @@ fun MonthSelector(
                 if (partial) {
                     Text(
                         text = stringResource(R.string.month_selector_partial),
-                        style = com.pam.recap.ui.theme.BodyS,
+                        style = com.pam.recap.ui.theme.LabelEyebrow,
                         color = OnInkMuted,
                         maxLines = 1,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,

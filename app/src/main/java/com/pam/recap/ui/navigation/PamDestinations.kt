@@ -11,6 +11,10 @@ import kotlinx.serialization.Serializable
  */
 sealed interface PamDestination {
 
+    /** FR-01: branded session check before any protected surface. */
+    @Serializable
+    data object Splash : PamDestination
+
     @Serializable
     data object Welcome : PamDestination
 
@@ -38,6 +42,8 @@ sealed interface PamDestination {
     data class GmailLink(
         val status: String? = null,
         val reason: String? = null,
+        /** True when the user already chose Hubungkan Gmail on the onboarding step. */
+        val autoStart: Boolean = false,
     ) : PamDestination
 
     @Serializable

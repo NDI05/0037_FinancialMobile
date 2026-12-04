@@ -103,8 +103,16 @@ fun PillButton(
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector? = null,
     size: androidx.compose.ui.unit.Dp = PamSize.minTouch,
-    shape: Shape = RoundedCornerShape(PamRadius.sm),
+    shape: Shape? = null,
 ) {
+    // Stitch v0.3: Primary/Accent actions are full pills; Secondary and quiet styles stay at 12 dp.
+    val resolvedShape = shape ?: RoundedCornerShape(
+        if (style == PillButtonStyle.Primary || style == PillButtonStyle.Accent) {
+            PamRadius.pill
+        } else {
+            PamRadius.sm
+        },
+    )
     val container: Brush = when (style) {
         PillButtonStyle.Primary -> SolidColor(Primary)
         PillButtonStyle.Accent -> SolidColor(Accent)
@@ -130,9 +138,9 @@ fun PillButton(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .heightIn(min = size)
-            .clip(shape)
+            .clip(resolvedShape)
             .background(container)
-            .then(if (border != null) Modifier.border(border, shape) else Modifier)
+            .then(if (border != null) Modifier.border(border, resolvedShape) else Modifier)
             .then(
                 if (enabled && !loading) {
                     Modifier.clickable(

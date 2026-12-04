@@ -8,8 +8,12 @@ import com.pam.recap.core.result.AppErrorRules
 import com.pam.recap.core.result.Outcome
 import com.pam.recap.domain.model.GmailLinkResult
 import com.pam.recap.domain.model.GmailLinkStatus
+import com.pam.recap.domain.model.ConsentDecision
+import com.pam.recap.domain.model.ConsentPurpose
+import com.pam.recap.domain.model.NoticeVersion
 import com.pam.recap.domain.repository.GmailLinkRepository
 import com.pam.recap.domain.repository.SessionRepository
+import com.pam.recap.domain.usecase.RecordConsentUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -53,6 +57,7 @@ class GmailLinkViewModel @Inject constructor(
     private val sessions: SessionRepository,
     private val gmail: GmailLinkRepository,
     private val savedState: SavedStateHandle,
+    private val recordConsent: RecordConsentUseCase? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(GmailLinkUiState(enabled = gmail.isEnabled))
@@ -94,6 +99,25 @@ class GmailLinkViewModel @Inject constructor(
                 return@launch
             }
             val reconnect = current.status?.connected == true
+            // FR-03/FR-74: the explicit "Hubungkan Gmail" tap is the consent decision. Record it
+            // before starting OAuth so a local-only grant is never mistaken for a server-confirmed
+            // one; a failed acknowledgement keeps the screen on the button with the real error.
+            if (recordConsent != null) {
+                when (
+                    val consent = recordConsent(
+                        ownerId = ownerId,
+                        purpose = ConsentPurpose.GMAIL_READ,
+                        noticeVersion = NoticeVersion.CURRENT,
+                        decision = ConsentDecision.GRANTED,
+                    )
+                ) {
+                    is Outcome.Failure -> {
+                        _state.update { it.copy(busy = false, error = consent.error) }
+                        return@launch
+                    }
+                    is Outcome.Success -> Unit
+                }
+            }
             when (val result = gmail.startConnect(ownerId, reconnect = reconnect)) {
                 is Outcome.Success -> _state.update {
                     it.copy(busy = false, authorizationUrl = result.value.authorizationUrl)

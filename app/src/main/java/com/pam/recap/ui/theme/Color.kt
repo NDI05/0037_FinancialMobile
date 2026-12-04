@@ -67,3 +67,16 @@ val GlassBorderStrong = Color(0xFFD3D4CC)
 val GlassFill = Surface
 val GlassFillStrong = SurfaceLow
 val TrackInset = Color(0x14171915)
+
+// Stitch v0.3 bank card + semantic surfaces. Aliases only; old names stay for un-migrated screens.
+val BankCard = Color(0xFF202419)
+val OnBankCard = Color(0xFFFFFFFF)
+val BankCardMuted = Color(0xFFD5D8CE)
+val BankCardIncome = Color(0xFFC4DCBF)
+val BankCardPositive = Color(0xFFA6EFA9)
+val BankCardNegative = Color(0xFFFFACAA)
+val BankCardControl = Color(0xFF32372A)
+val AiChip = Color(0xFFFCEAE4)
+val OnAiChip = Color(0xFF5C2B20)
+val WarningSurface = Color(0xFFF7E8D8)
+val OnWarningSurface = Color(0xFF8A4B14)

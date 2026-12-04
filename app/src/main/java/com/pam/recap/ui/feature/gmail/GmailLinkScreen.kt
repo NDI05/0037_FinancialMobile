@@ -31,6 +31,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -92,6 +95,8 @@ fun GmailLinkScreen(
     onBack: () -> Unit,
     statusArg: String? = null,
     reasonArg: String? = null,
+    /** The onboarding step already collected the Hubungkan Gmail tap; start OAuth once. */
+    autoStart: Boolean = false,
     modifier: Modifier = Modifier,
     viewModel: GmailLinkViewModel = hiltViewModel(),
     /** Overridable in tests; production opens the URL in the browser/Custom Tab. */
@@ -99,10 +104,20 @@ fun GmailLinkScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var autoStarted by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(statusArg, reasonArg) {
         if (statusArg != null) {
             viewModel.onDeepLink(GmailLinkResult.fromWire(statusArg, reasonArg))
+        }
+    }
+
+    // FR-74: choosing Hubungkan Gmail on the Daftar step is the intent; do not ask twice.
+    LaunchedEffect(autoStart, state.loading, state.status, state.error, state.busy) {
+        if (!autoStart || autoStarted || state.loading || state.busy) return@LaunchedEffect
+        if (state.status?.connected == false && state.error == null) {
+            autoStarted = true
+            viewModel.connect()
         }
     }
 

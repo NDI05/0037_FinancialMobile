@@ -50,7 +50,6 @@ import com.pam.recap.domain.model.Transaction
 import com.pam.recap.domain.model.TransactionSource
 import com.pam.recap.ui.components.CategoryGlyph
 import com.pam.recap.ui.components.GlassCard
-import com.pam.recap.ui.components.GlassTopBar
 import com.pam.recap.ui.components.GroupedListCard
 import com.pam.recap.ui.components.LoadingShimmer
 import com.pam.recap.ui.components.MoneyText
@@ -119,10 +118,7 @@ fun OverviewScreen(
         modifier = modifier,
         showAurora = false,
         topBar = {
-            GlassTopBar(
-                title = stringResource(R.string.overview_title),
-                status = { UpdateStatusTopBarAction() },
-            )
+            OverviewTopBar(title = stringResource(R.string.overview_title))
         },
     ) { padding ->
         if (month == null || (state.isLoading && summary == null)) {
@@ -162,7 +158,7 @@ fun OverviewScreen(
 
                 if (state.cards.isNotEmpty()) {
                     item {
-                        Spacer(modifier = Modifier.height(38.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
                         val selectedIndex = state.cards
                             .indexOfFirst { it.bankId == state.selectedBankId }
                             .coerceAtLeast(0)
@@ -183,7 +179,7 @@ fun OverviewScreen(
                     if (summary != null) {
                         if (summary.hasData) {
                             item {
-                                Spacer(modifier = Modifier.height(2.dp))
+                                Spacer(modifier = Modifier.height(16.dp))
                                 CategoryBreakdown(
                                     summary = summary,
                                     onOpenCategory = { code ->
@@ -203,7 +199,7 @@ fun OverviewScreen(
                     }
                 } else if (!state.isLoading && state.needsBankSetup) {
                     item {
-                        Spacer(modifier = Modifier.height(38.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
                         NoBankCard(onOpenBankSettings = onOpenBankSettings)
                     }
                 }
@@ -272,6 +268,32 @@ fun OverviewScreen(
     }
 }
 
+/** Centred 20/26 title with the sync/update control on the trailing edge (Stitch Ringkasan). */
+@Composable
+private fun OverviewTopBar(title: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .padding(horizontal = PamSpacing.md),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = title,
+            style = HeadlineM,
+            color = OnInk,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 56.dp),
+        )
+        Box(modifier = Modifier.align(Alignment.CenterEnd)) {
+            UpdateStatusTopBarAction()
+        }
+    }
+}
+
 /** Failure notice with the same treatment as Transaksi, shown above the bank carousel. */
 @Composable
 private fun OverviewErrorCard(error: com.pam.recap.core.result.AppError, onRetry: () -> Unit) {
@@ -328,8 +350,8 @@ private fun NoBankCard(onOpenBankSettings: () -> Unit) {
 }
 
 /**
- * Stitch category chart: six 32 dp columns, each a percentage label, a 96 dp pill track filled from
- * the bottom, and a category glyph. The strongest category is repeated as the legend row.
+ * Stitch category chart: three 56 dp columns, each a percentage label, a 112 dp pill track filled
+ * from the bottom, and a category glyph. The strongest category is repeated as the legend row.
  */
 @Composable
 private fun CategoryBreakdown(
@@ -347,7 +369,7 @@ private fun CategoryBreakdown(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 274.dp)
+            .heightIn(min = 292.dp)
             .clip(shape)
             .background(Surface)
             .border(1.dp, OutlineVariant, shape)
@@ -374,7 +396,7 @@ private fun CategoryBreakdown(
         Spacer(modifier = Modifier.height(4.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.Top,
         ) {
             expenseTotals.forEachIndexed { index, total ->
@@ -388,10 +410,6 @@ private fun CategoryBreakdown(
                     highlighted = index == 0,
                     onClick = { onOpenCategory(total.category.code) },
                 )
-            }
-            // Keep six slots so the chart never stretches to two wide columns on sparse months.
-            repeat((MAX_CATEGORIES - expenseTotals.size).coerceAtLeast(0)) {
-                Spacer(modifier = Modifier.width(COLUMN_WIDTH))
             }
         }
         if (expenseTotals.isNotEmpty()) {
@@ -541,7 +559,7 @@ private fun EmptyMonthCard(coverage: CoverageStatus) {
     }
 }
 
-private val COLUMN_WIDTH = 32.dp
-private val BAR_HEIGHT = 88.dp
-private const val MAX_CATEGORIES = 6
+private val COLUMN_WIDTH = 56.dp
+private val BAR_HEIGHT = 112.dp
+private const val MAX_CATEGORIES = 3
 private const val RECENT_ROWS = 3

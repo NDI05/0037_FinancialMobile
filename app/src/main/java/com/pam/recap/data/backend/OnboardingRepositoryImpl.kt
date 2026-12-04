@@ -2,6 +2,7 @@ package com.pam.recap.data.backend
 
 import com.pam.recap.core.result.AppError
 import com.pam.recap.core.result.Outcome
+import com.pam.recap.domain.model.OnboardingStatus
 import com.pam.recap.domain.repository.BackendSessionRepository
 import com.pam.recap.domain.repository.BankImportSupport
 import com.pam.recap.domain.repository.BankOption
@@ -49,9 +50,21 @@ class OnboardingRepositoryImpl @Inject constructor(
             is Outcome.Failure -> result
         }
 
+    override suspend fun status(ownerId: String): Outcome<OnboardingStatus> =
+        when (val result = backendSessions.me(ownerId)) {
+            is Outcome.Success -> Outcome.Success(
+                OnboardingStatus(
+                    registrationRequired = result.value.registrationRequired,
+                    bankCount = result.value.bankCount,
+                ),
+            )
+            is Outcome.Failure -> result
+        }
+
     override suspend fun complete(
         ownerId: String,
         selections: List<BankSelection>,
+        gmailChoice: String?,
     ): Outcome<Unit> {
         // The contract permits exactly one of catalogId/customName per entry and a 1–80 character
         // custom name. Trim before sending; reject an invalid selection instead of silently
@@ -76,7 +89,7 @@ class OnboardingRepositoryImpl @Inject constructor(
         if (distinct.isEmpty()) {
             return Outcome.Failure(AppError.Validation("onboarding_bank_required"))
         }
-        return when (val result = backendSessions.completeOnboarding(ownerId, distinct)) {
+        return when (val result = backendSessions.completeOnboarding(ownerId, distinct, gmailChoice)) {
             is Outcome.Success -> {
                 sessions.setNeedsOnboarding(ownerId, false)
                 Outcome.Success(Unit)

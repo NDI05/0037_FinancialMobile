@@ -14,6 +14,7 @@ import com.pam.recap.core.security.WrappedSecretStore
 import com.pam.recap.core.time.ClockProvider
 import com.pam.recap.domain.model.GoogleNonce
 import com.pam.recap.domain.model.GoogleSignInSession
+import com.pam.recap.domain.model.SessionProfile
 import com.pam.recap.domain.repository.BackendSessionRepository
 import com.pam.recap.domain.repository.BankSelection
 import com.pam.recap.domain.repository.SessionRepository
@@ -408,6 +409,7 @@ class BackendSessionRepositoryImpl @Inject constructor(
     override suspend fun completeOnboarding(
         ownerId: String,
         selections: List<BankSelection>,
+        gmailChoice: String?,
     ): Outcome<Unit> {
         if (selections.isEmpty()) {
             return Outcome.Failure(AppError.Validation("onboarding_bank_required"))
@@ -427,6 +429,7 @@ class BackendSessionRepositoryImpl @Inject constructor(
                         is BankSelection.Custom -> OnboardingBankBody(customName = selection.customName)
                     }
                 },
+                gmailChoice = gmailChoice,
             ),
         )
         val attemptGeneration = generation.get()
@@ -534,6 +537,46 @@ class BackendSessionRepositoryImpl @Inject constructor(
                 Outcome.Failure(AppError.Network("backend_invalid_response"))
             } else {
                 Outcome.Success(body.googleLinked ?: false)
+            }
+        }
+    }
+
+    /**
+     * `GET /v1/me`: the splash gate's authority on scope and Daftar state (FR-01/FR-81/FR-82).
+     * A 401/403/404 is a dead session and is surfaced as `Unauthorized` so the gate can sign out;
+     * transport failures stay `Network` and must keep the cached session usable offline.
+     */
+    override suspend fun me(ownerId: String): Outcome<SessionProfile> {
+        val endpoint = config.endpoint("/v1/me")
+            ?: return Outcome.Failure(AppError.Configuration(BACKEND_NOT_CONFIGURED))
+        val bearer = when (val tokenResult = token(ownerId)) {
+            is Outcome.Failure -> return tokenResult
+            is Outcome.Success -> tokenResult.value
+        }
+        return withContext(ioDispatcher) {
+            val call = call("GET", endpoint, null, bearer)
+                ?: return@withContext Outcome.Failure(AppError.Network("backend_unreachable"))
+            when (call.code) {
+                200 -> {
+                    val body = runCatching {
+                        json.decodeFromString(MeResponse.serializer(), call.payload)
+                    }.getOrNull()
+                    if (body == null) {
+                        Outcome.Failure(AppError.Network("backend_invalid_response"))
+                    } else {
+                        Outcome.Success(
+                            SessionProfile(
+                                sessionScope = body.sessionScope,
+                                registrationRequired = body.registrationRequired ?: false,
+                                googleLinked = body.googleLinked ?: false,
+                                bankCount = body.bankCount ?: 0,
+                                deletionInProgress = body.deletionInProgress ?: false,
+                            ),
+                        )
+                    }
+                }
+                401, 403, 404 -> Outcome.Failure(AppError.Unauthorized("backend_${call.code}"))
+                else -> Outcome.Failure(AppError.Network("backend_${call.code}"))
             }
         }
     }
@@ -689,7 +732,10 @@ class BackendSessionRepositoryImpl @Inject constructor(
     )
 
     @Serializable
-    private data class OnboardingCompleteBody(val banks: List<OnboardingBankBody>)
+    private data class OnboardingCompleteBody(
+        val banks: List<OnboardingBankBody>,
+        val gmailChoice: String? = null,
+    )
 
     @Serializable
     private data class OnboardingCompleteResponse(
@@ -710,6 +756,15 @@ class BackendSessionRepositoryImpl @Inject constructor(
     @Serializable
     private data class MeGoogleFlag(
         @SerialName("googleLinked") val googleLinked: Boolean? = null,
+    )
+
+    @Serializable
+    private data class MeResponse(
+        val sessionScope: String? = null,
+        val registrationRequired: Boolean? = null,
+        val googleLinked: Boolean? = null,
+        val bankCount: Int? = null,
+        val deletionInProgress: Boolean? = null,
     )
 
     @Serializable

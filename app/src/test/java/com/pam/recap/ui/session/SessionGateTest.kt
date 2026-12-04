@@ -1,11 +1,10 @@
 package com.pam.recap.ui.session
 
-import com.pam.recap.core.time.ClockProvider
-import com.pam.recap.domain.model.Consent
-import com.pam.recap.domain.model.ConsentDecision
-import com.pam.recap.domain.model.ConsentPurpose
+import com.pam.recap.core.result.AppError
+import com.pam.recap.core.result.Outcome
 import com.pam.recap.domain.model.Session
-import com.pam.recap.testing.FakeConsentRepository
+import com.pam.recap.domain.model.SessionProfile
+import com.pam.recap.domain.repository.BackendSessionRepository
 import com.pam.recap.testing.FakeSessionRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,23 +21,19 @@ import org.junit.Test
 import kotlin.time.Instant
 
 /**
- * FR-01/FR-03 gate: no profile → Welcome; a profile without a recorded Gmail decision → Consent;
- * otherwise the recap. The account screen is reachable in the first state because that is where a
- * profile is created.
+ * FR-01/FR-81/FR-82 gate: no session → Daftar/Masuk; an incomplete Google identity → bank
+ * onboarding; a full session → Ringkasan. Gmail is optional and never blocks the gate.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionGateTest {
 
     private val now = Instant.parse("2026-03-01T02:00:00Z")
-    private val clock = object : ClockProvider {
-        override fun now(): Instant = now
-    }
     private val session = Session(
         ownerId = "u_owner",
         displayName = "Andhika",
         mailboxLabel = "andhika@example.test",
         signedInAt = now,
-        isDemo = true,
+        isDemo = false,
     )
 
     @Before
@@ -52,46 +47,118 @@ class SessionGateTest {
     }
 
     @Test
-    fun `no profile lands on welcome`() = runTest {
-        val viewModel = SessionGateViewModel(FakeSessionRepository(null), FakeConsentRepository())
+    fun `no session lands on sign in`() = runTest {
+        val viewModel = SessionGateViewModel(FakeSessionRepository(null), offlineBackend())
         assertEquals(GateState.NeedsSignIn, viewModel.state.first { it != GateState.Loading })
     }
 
     @Test
-    fun `a profile without a gmail decision lands on consent`() = runTest {
-        val viewModel = SessionGateViewModel(FakeSessionRepository(session), FakeConsentRepository())
-        val state = viewModel.state.first { it != GateState.Loading }
-        assertTrue(state is GateState.NeedsConsent)
+    fun `a full session opens the recap without a gmail decision`() = runTest {
+        val viewModel = SessionGateViewModel(FakeSessionRepository(session), offlineBackend())
+        assertTrue(viewModel.state.first { it != GateState.Loading } is GateState.Ready)
     }
 
     @Test
-    fun `a recorded gmail decision opens the recap`() = runTest {
-        val consents = FakeConsentRepository(
-            listOf(
-                Consent(
-                    id = "c1",
-                    ownerId = session.ownerId,
-                    purpose = ConsentPurpose.GMAIL_READ,
-                    noticeVersion = "v1",
-                    decision = ConsentDecision.GRANTED,
-                    decidedAt = now,
+    fun `an onboarding session lands on daftar`() = runTest {
+        val onboarding = session.copy(needsOnboarding = true)
+        val viewModel = SessionGateViewModel(FakeSessionRepository(onboarding), offlineBackend())
+        assertTrue(viewModel.state.first { it != GateState.Loading } is GateState.NeedsOnboarding)
+    }
+
+    @Test
+    fun `the server can complete a stale onboarding flag`() = runTest {
+        val sessions = FakeSessionRepository(session.copy(needsOnboarding = true))
+        val backend = onlineBackend(
+            me = Outcome.Success(
+                SessionProfile(
+                    sessionScope = "full",
+                    registrationRequired = false,
+                    googleLinked = true,
+                    bankCount = 2,
+                    deletionInProgress = false,
                 ),
             ),
         )
-        val viewModel = SessionGateViewModel(FakeSessionRepository(session), consents)
-        val state = viewModel.state.first { it != GateState.Loading }
-        assertTrue(state is GateState.Ready)
+        val viewModel = SessionGateViewModel(sessions, backend)
+        assertTrue(viewModel.state.first { it != GateState.Loading } is GateState.Ready)
+        assertEquals(false, sessions.current()?.needsOnboarding)
     }
 
     @Test
-    fun `signing in moves the gate from needs-sign-in to consent`() = runTest {
+    fun `the server can require onboarding even when the cache says full`() = runTest {
+        val backend = onlineBackend(
+            me = Outcome.Success(
+                SessionProfile(
+                    sessionScope = "onboarding",
+                    registrationRequired = true,
+                    googleLinked = true,
+                    bankCount = 0,
+                    deletionInProgress = false,
+                ),
+            ),
+        )
+        val viewModel = SessionGateViewModel(FakeSessionRepository(session), backend)
+        assertTrue(viewModel.state.first { it != GateState.Loading } is GateState.NeedsOnboarding)
+    }
+
+    @Test
+    fun `a rejected session ends the local shell`() = runTest {
+        val sessions = FakeSessionRepository(session)
+        val backend = onlineBackend(me = Outcome.Failure(AppError.Unauthorized("backend_401")))
+        val viewModel = SessionGateViewModel(sessions, backend)
+        assertEquals(GateState.NeedsSignIn, viewModel.state.first { it != GateState.Loading })
+        assertTrue(backend.expired)
+    }
+
+    @Test
+    fun `a transport failure keeps the cached session usable`() = runTest {
+        val backend = onlineBackend(me = Outcome.Failure(AppError.Network("backend_unreachable")))
+        val viewModel = SessionGateViewModel(FakeSessionRepository(session), backend)
+        assertTrue(viewModel.state.first { it != GateState.Loading } is GateState.Ready)
+    }
+
+    @Test
+    fun `signing in moves the gate from sign in to ready`() = runTest {
         val sessions = FakeSessionRepository(null)
-        val viewModel = SessionGateViewModel(sessions, FakeConsentRepository())
+        val viewModel = SessionGateViewModel(sessions, offlineBackend())
         assertEquals(GateState.NeedsSignIn, viewModel.state.first { it != GateState.Loading })
 
         sessions.signIn(session)
 
-        val next = viewModel.state.first { it is GateState.NeedsConsent }
-        assertTrue(next is GateState.NeedsConsent)
+        assertTrue(viewModel.state.first { it is GateState.Ready } is GateState.Ready)
+    }
+
+    private fun offlineBackend(): BackendSessionRepository = FakeBackendSessions(isEnabled = false)
+
+    private fun onlineBackend(me: Outcome<SessionProfile>): FakeBackendSessions =
+        FakeBackendSessions(isEnabled = true, meResult = me)
+
+    private class FakeBackendSessions(
+        override val isEnabled: Boolean,
+        private val meResult: Outcome<SessionProfile> = Outcome.Failure(AppError.Network("unset")),
+    ) : BackendSessionRepository {
+        var expired = false
+
+        override suspend fun register(
+            email: String,
+            password: String,
+            displayName: String?,
+        ): Outcome<Unit> = Outcome.Failure(AppError.Configuration("unused"))
+
+        override suspend fun login(email: String, password: String): Outcome<Unit> =
+            Outcome.Failure(AppError.Configuration("unused"))
+
+        override suspend fun token(ownerId: String): Outcome<String> =
+            Outcome.Failure(AppError.Configuration("unused"))
+
+        override suspend fun revoke() = Unit
+
+        override fun clear() = Unit
+
+        override fun expire() {
+            expired = true
+        }
+
+        override suspend fun me(ownerId: String): Outcome<SessionProfile> = meResult
     }
 }

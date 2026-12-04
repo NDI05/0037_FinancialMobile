@@ -37,6 +37,7 @@ import com.pam.recap.data.notification.PamPendingTarget
 import com.pam.recap.ui.components.BottomNavBar
 import com.pam.recap.ui.components.BottomNavItem
 import com.pam.recap.ui.feature.analysis.AnalysisScreen
+import com.pam.recap.ui.feature.auth.AuthScreen
 import com.pam.recap.ui.feature.category.CategoryManagementScreen
 import com.pam.recap.ui.feature.consent.ConsentScreen
 import com.pam.recap.ui.feature.entry.ManualEntryScreen
@@ -49,22 +50,21 @@ import com.pam.recap.ui.feature.settings.ConsentHistoryScreen
 import com.pam.recap.ui.feature.settings.DataDeletionScreen
 import com.pam.recap.ui.feature.settings.BankSettingsScreen
 import com.pam.recap.ui.feature.settings.SettingsScreen
+import com.pam.recap.ui.feature.splash.SplashScreen
 import com.pam.recap.ui.feature.transactions.TransactionDetailScreen
 import com.pam.recap.ui.feature.transactions.TransactionsScreen
-import com.pam.recap.ui.feature.account.AccountMode
 import com.pam.recap.ui.feature.account.AccountScreen
-import com.pam.recap.ui.feature.welcome.WelcomeScreen
-import com.pam.recap.ui.feature.welcome.WelcomeViewModel
 import com.pam.recap.ui.push.PushRegistrationViewModel
 import com.pam.recap.ui.session.GateState
 import com.pam.recap.ui.session.SessionGateViewModel
 
 /**
- * The whole graph (13 destinations) plus the auth gate and the floating bottom bar.
+ * The whole graph plus the auth gate and the floating bottom bar.
  *
- * Gate rule (FR-01/FR-03): no session → welcome; a session without a recorded Gmail decision →
- * consent; otherwise the recap. The bar only appears on the four top-level tabs, never on detail or
- * flow screens, and the raised action always opens the import job.
+ * Gate rule (FR-01/FR-81/FR-82): splash checks the session; no session → Daftar/Masuk; an
+ * incomplete Google identity → bank onboarding; a full session → Ringkasan. Gmail is optional and
+ * is the second Daftar step, never a blocking gate. The bar only appears on the four top-level
+ * tabs, never on detail or flow screens.
  */
 @Composable
 fun PamNavHost(
@@ -144,7 +144,12 @@ fun PamNavHost(
         navController.navigate(
             PamDestination.GmailLink(status = if (result.success) "success" else "error",
                 reason = result.reason),
-        )
+        ) {
+            // The callback replaces the screen that opened the browser, so Back returns to the
+            // screen before it instead of showing a stale "Hubungkan Gmail" card.
+            popUpTo<PamDestination.GmailLink> { inclusive = true }
+            launchSingleTop = true
+        }
         onGmailLinkHandled()
     }
 
@@ -155,7 +160,7 @@ fun PamNavHost(
         Column(modifier = Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
-                startDestination = PamDestination.Welcome,
+                startDestination = PamDestination.Splash,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
@@ -170,14 +175,12 @@ fun PamNavHost(
                 },
                 popExitTransition = { fadeOut(tween(durationMillis = 160)) },
             ) {
+                composable<PamDestination.Splash> {
+                    SplashScreen()
+                }
+
                 composable<PamDestination.Welcome> {
-                    val welcome: WelcomeViewModel = hiltViewModel()
-                    WelcomeScreen(
-                        onSignIn = { navController.navigate(PamDestination.Account(AccountMode.SIGN_IN)) },
-                        onCreateAccount = { navController.navigate(PamDestination.Account(AccountMode.REGISTER)) },
-                        onOpenPrivacy = { navController.navigate(PamDestination.Consent) },
-                        showDemoNotice = welcome.showDemoNotice,
-                    )
+                    AuthScreen()
                 }
 
                 composable<PamDestination.Account> {
@@ -197,7 +200,17 @@ fun PamNavHost(
                 }
 
                 composable<PamDestination.Onboarding> {
-                    OnboardingScreen()
+                    OnboardingScreen(
+                        onCompleted = { connect ->
+                            if (connect) {
+                                navController.navigate(PamDestination.GmailLink(autoStart = true)) {
+                                    popUpTo(PamDestination.Onboarding) { inclusive = true }
+                                }
+                            } else {
+                                navController.replaceWith(PamDestination.Overview())
+                            }
+                        },
+                    )
                 }
 
                 composable<PamDestination.Consent> {
@@ -213,9 +226,14 @@ fun PamNavHost(
                 composable<PamDestination.GmailLink> { entry ->
                     val args = entry.toRoute<PamDestination.GmailLink>()
                     GmailLinkScreen(
-                        onBack = { navController.popBackStack() },
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.replaceWith(PamDestination.Overview())
+                            }
+                        },
                         statusArg = args.status,
                         reasonArg = args.reason,
+                        autoStart = args.autoStart,
                     )
                 }
 
@@ -331,17 +349,6 @@ fun PamNavHost(
                 )
             }
         }
-
-        // One-time Gmail offer: only once a session is Ready, and never on top of the Gmail flow
-        // itself. Dismissal is handled by the sheet's own ViewModel.
-        if (gate is GateState.Ready && !destination.isGmailLink()) {
-            com.pam.recap.ui.feature.onboarding.GmailOnboardingSheet(
-                onLinkGmail = { navController.navigate(PamDestination.GmailLink()) },
-                onSkip = {},
-                onDismiss = {},
-            )
-        }
-
     }
 }
 
@@ -375,25 +382,20 @@ private fun bottomItems(destination: NavDestination?): List<BottomNavItem> = lis
 
 /**
  * The single gate decision: given the resolved gate and the destination currently on top, where
- * (if anywhere) the graph must move. Keeping it pure makes the "new profile stuck on Account" bug
- * testable without a Hilt graph (D.3).
+ * (if anywhere) the graph must move. Keeping it pure makes the splash/auth/onboarding routing
+ * testable without a Hilt graph.
  *
- * The rules are a closed set, not a list of exceptions per screen: a session without a recorded
- * Gmail decision may only be on Consent, and no session may only be on Welcome or Account. That is
- * why a screen added later is gated automatically instead of leaking through.
+ * The rules are a closed set: while loading only Splash is allowed; without a session only the
+ * auth screen; with an onboarding session only Daftar; with a full session the entry screens are
+ * replaced by Ringkasan. A screen added later is gated automatically instead of leaking through.
  */
 internal fun gateRedirect(gate: GateState, destination: NavDestination?): PamDestination? = when (gate) {
-    GateState.Loading -> null
+    GateState.Loading ->
+        if (destination != null && !destination.isSplash()) PamDestination.Splash else null
 
-    GateState.NeedsSignIn -> when {
-        destination == null -> PamDestination.Welcome
-        // The account screen is reachable before a profile exists: that is its purpose.
-        destination.isAccount() -> null
-        destination.isWelcome() -> null
-        // Any other page is protected. This also covers a sign-out or session expiry that happens
-        // while a protected screen is on top, so Back can never restore it.
-        else -> PamDestination.Welcome
-    }
+    GateState.NeedsSignIn ->
+        // Any protected page is replaced so Back can never restore a signed-out shell.
+        if (destination == null || !destination.isWelcome()) PamDestination.Welcome else null
 
     is GateState.NeedsOnboarding ->
         // The Google identity exists but no bank is saved yet. Daftar is the only allowed page:
@@ -404,20 +406,12 @@ internal fun gateRedirect(gate: GateState, destination: NavDestination?): PamDes
             null
         }
 
-    is GateState.NeedsConsent ->
-        // A session exists but the Gmail decision does not: Consent is the only allowed page, so a
-        // profile created on Account moves immediately instead of waiting for a Back press.
-        if (destination == null || !destination.isConsent()) {
-            PamDestination.Consent
-        } else {
-            null
-        }
-
     is GateState.Ready ->
         // Sign-in/registration is done: leave the entry screens. Consent is deliberately NOT
-        // included — with a saved decision it is still a reachable editor (grant/withdraw Gmail),
-        // and bouncing it to Overview would make "change it later in Settings" impossible.
-        if (destination == null || destination.isWelcome() || destination.isAccount()) {
+        // included — it is a reachable editor (grant/withdraw Gmail) from Settings and Analysis.
+        if (destination == null || destination.isSplash() || destination.isWelcome() ||
+            destination.isAccount()
+        ) {
             PamDestination.Overview()
         } else {
             null
@@ -430,12 +424,12 @@ private fun NavDestination?.isTopLevel(): Boolean =
 
 private fun NavDestination?.isAccount(): Boolean = this?.hasRoute<PamDestination.Account>() == true
 
-private fun NavDestination?.isConsent(): Boolean = this?.hasRoute<PamDestination.Consent>() == true
-
 private fun NavDestination?.isOnboarding(): Boolean =
     this?.hasRoute<PamDestination.Onboarding>() == true
 
 private fun NavDestination?.isWelcome(): Boolean = this?.hasRoute<PamDestination.Welcome>() == true
+
+private fun NavDestination?.isSplash(): Boolean = this?.hasRoute<PamDestination.Splash>() == true
 
 
 private fun NavDestination?.isOverview(): Boolean = this?.hasRoute<PamDestination.Overview>() == true
@@ -445,9 +439,6 @@ private fun NavDestination?.isTransactions(): Boolean = this?.hasRoute<PamDestin
 private fun NavDestination?.isAnalysis(): Boolean = this?.hasRoute<PamDestination.Analysis>() == true
 
 private fun NavDestination?.isSettings(): Boolean = this?.hasRoute<PamDestination.Settings>() == true
-
-private fun NavDestination?.isGmailLink(): Boolean =
-    this?.hasRoute<PamDestination.GmailLink>() == true || this?.hasRoute<PamDestination.GmailConnect>() == true
 
 internal fun NavHostController.replaceWith(destination: PamDestination) {
     navigate(destination) {

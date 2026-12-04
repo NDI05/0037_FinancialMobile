@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="overview_expense_gross">Gross spending</string>
-    <string name="overview_income_gross">Gross incoming</string>
+    <string name="overview_expense_gross">Money out</string>
+    <string name="overview_income_gross">Money in</string>
     <string name="overview_net_signed">Net cash flow</string>
     <plurals name="overview_recorded_count">
         <item quantity="one">%1$d transaction</item>
@@ -13,7 +13,7 @@
     <string name="bank_card_empty">No transactions for this bank this month</string>
     <string name="bank_card_empty_hint">Import Gmail or add a manual entry to fill this card.</string>
     <string name="bank_card_comparison_unavailable">Previous-month comparison unavailable</string>
-    <string name="bank_card_comparison_expense">Spending %1$s vs last month</string>
+    <string name="bank_card_comparison_expense">Money out %1$s vs last month</string>
     <string name="bank_card_previous">Previous bank card</string>
     <string name="bank_card_next">Next bank card</string>
     <string name="bank_card_select">Select %1$s card</string>

@@ -2,8 +2,8 @@
 <!-- Stitch overview + bank-card copy. Kept in a separate file so the redesign can merge without
      renumbering the shared strings.xml. -->
 <resources>
-    <string name="overview_expense_gross">Pengeluaran bruto</string>
-    <string name="overview_income_gross">Pemasukan bruto</string>
+    <string name="overview_expense_gross">Uang keluar</string>
+    <string name="overview_income_gross">Uang masuk</string>
     <string name="overview_net_signed">Arus kas bersih</string>
     <plurals name="overview_recorded_count">
         <item quantity="one">%1$d transaksi</item>
@@ -16,7 +16,7 @@
     <string name="bank_card_empty">Belum ada transaksi bank ini bulan ini</string>
     <string name="bank_card_empty_hint">Impor Gmail atau catat manual untuk mengisi kartu.</string>
     <string name="bank_card_comparison_unavailable">Pembanding bulan lalu tidak tersedia</string>
-    <string name="bank_card_comparison_expense">Pengeluaran %1$s vs bulan lalu</string>
+    <string name="bank_card_comparison_expense">Uang keluar %1$s vs bulan lalu</string>
     <string name="bank_card_previous">Kartu bank sebelumnya</string>
     <string name="bank_card_next">Kartu bank berikutnya</string>
     <string name="bank_card_select">Pilih kartu %1$s</string>
