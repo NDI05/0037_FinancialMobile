@@ -81,6 +81,7 @@ import com.pam.recap.ui.components.StatusChipKind
 import com.pam.recap.ui.theme.Accent
 import com.pam.recap.ui.theme.BodyM
 import com.pam.recap.ui.theme.BodyS
+import com.pam.recap.ui.theme.DisplayL
 import com.pam.recap.ui.theme.LabelEyebrow
 import com.pam.recap.ui.theme.LabelM
 import com.pam.recap.ui.theme.OnAccent
@@ -400,10 +401,8 @@ private fun MonthPill(label: String, partial: Boolean) {
 private fun InsightCard(summary: MonthlySummary?, analysis: Analysis) {
     val top = summary?.topExpenseTotals(limit = 1)?.firstOrNull()
     val observationText = analysis.observations.firstOrNull()?.text
-    if (top == null && observationText == null) return
-
-    val expenseTotal = summary?.classifiedExpense
-    val percent = top?.sharePercent(expenseTotal)
+    val expenseTotal = summary?.classifiedExpense?.takeIf { it.minor > 0L }
+    if (expenseTotal == null && observationText == null) return
 
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
@@ -425,31 +424,39 @@ private fun InsightCard(summary: MonthlySummary?, analysis: Analysis) {
             )
         }
         Spacer(modifier = Modifier.height(PamSpacing.xs))
-        if (top != null) {
+        if (expenseTotal != null) {
             Text(
-                text = "${expenseLabel(top)} ($percent%)",
-                style = TitleL,
+                text = IdrFormatter.format(expenseTotal),
+                style = DisplayL,
                 color = OnInk,
-                maxLines = 2,
+                maxLines = 1,
+            )
+            Spacer(modifier = Modifier.height(PamSpacing.xxs))
+            Text(
+                text = stringResource(R.string.analysis_primary_expense_label),
+                style = BodyM,
+                color = OnInkMuted,
+            )
+            Spacer(modifier = Modifier.height(PamSpacing.sm))
+        }
+        // Stitch keeps the card to one number and one sentence. The stored observation is the
+        // sentence; without one, the top-category arithmetic still explains the number above.
+        val body = observationText ?: top?.let {
+            stringResource(
+                R.string.analysis_primary_body,
+                IdrFormatter.format(it.amount),
+                it.transactionCount,
+            )
+        }
+        if (body != null) {
+            Text(
+                text = body,
+                style = BodyM,
+                color = OnInkMuted,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(PamSpacing.xs))
         }
-        Text(
-            // The prototype sentence is the month's own arithmetic: amount + transaction count.
-            // Only when no classified expense exists does the live observation become the body.
-            text = top?.let {
-                stringResource(
-                    R.string.analysis_primary_body,
-                    IdrFormatter.format(it.amount),
-                    it.transactionCount,
-                )
-            } ?: observationText.orEmpty(),
-            style = BodyM,
-            color = OnInkMuted,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
@@ -818,11 +825,6 @@ private fun barFill(index: Int): Color = when (index) {
 /** Fraction of the month's classified expense this row represents, clamped to a 0..1 bar. */
 private fun CategoryTotal.shareOf(expenseTotal: Money): Float =
     (amount.minor.toFloat() / expenseTotal.minor.toFloat()).coerceIn(0f, 1f)
-
-private fun CategoryTotal.sharePercent(expenseTotal: Money?): Int {
-    if (expenseTotal == null || expenseTotal.minor <= 0L) return 0
-    return ((amount.minor * 100L) / expenseTotal.minor).toInt().coerceIn(0, 100)
-}
 
 @Composable
 private fun expenseLabel(total: CategoryTotal): String =
