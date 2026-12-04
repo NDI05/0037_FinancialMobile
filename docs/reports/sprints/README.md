@@ -1,6 +1,6 @@
 # Indeks sprint dan revisi
 
-Status ini merangkum catatan PAM per 30 November 2026 WIB. Baseline requirement adalah SRS v0.7
+Status ini merangkum catatan PAM per 5 Desember 2026 WIB. Baseline requirement adalah SRS v0.7
 yang sudah dikumpulkan. Kandidat SRS v0.8 sudah diserahkan untuk review; implementasi dan acceptance produk untuk
 kandidat tersebut masih pending. Tabel ini mengarahkan tindak lanjut, bukan bukti pengujian baru.
 
@@ -11,6 +11,7 @@ kandidat tersebut masih pending. Tabel ini mengarahkan tindak lanjut, bukan bukt
 | S3 — CRUD transaksi/kategori dan dynamic fields | Belum lulus gate menurut ringkasan terakhir; sebagian backend tersedia. | Cocokkan cakupan aktual dengan kontrak v0.7 dan matriks acceptance; catat gap Android/UI. | [Matriks C01–C25](../delivery/ACCEPTANCE_C01_C25.md) · [Checkpoint](DELIVERY_S2_S4_CHECKPOINT.md) |
 | S4 — visual dan cutover varian penilaian | Belum lulus gate menurut ringkasan terakhir. | Tinjau hanya acceptance yang masih ada di baseline dan scope resmi; pertahankan status fitur yang dipensiunkan. | [Gate delivery](../delivery/FINAL_GATES_SRS_V07_2026-11-24.md) · [Evidence](../evidence/) |
 | S5 — operasional, benchmark, perangkat, owner UAT | Gate akhir masih terbuka. | Selesaikan gate pemilik yang tersisa dan lampirkan bukti aktual; merge/deploy tetap mengikuti otorisasi terpisah. | [Checklist owner](../delivery/OWNER_ACTION_CHECKLIST_2026-11-24.md) · [Evidence](../evidence/) |
+| Sprint 5 Android — Paket A–C | **IMPLEMENTED; gate perangkat terbuka.** `feat/sprint-5-android` `181cf07`: splash + Google-only + onboarding bank/Gmail, Detail R-06, Analisis, R-08 hapus + status publik, Pengaturan R-05, widget R-07. | Jalankan UAT Xiaomi `21061119AG`, FCM dengan `PAM_FIREBASE_*` privat, dan integrasi API UAT; jawab keputusan pemilik yang tersisa. | [Status paket A–C](../evidence/SPRINT5_ANDROID_2026-12-05.md) |
 | Kandidat SRS/project v0.8 | **Diserahkan untuk review. Implementasi/acceptance produk: PENDING.** | Tinjau kandidat dan catat keputusan reviewer; implementasi serta gate produk menunggu review/otorisasi. | [Kandidat v0.8](../../specifications/README.md) · [Register revisi](../../product/SRS_PROJECT_REVISION_REGISTER.md) |
 
 Untuk detail harian, lihat [log progres](../progress/PROGRESS_DAILY.md). Status lama dalam checkpoint dan

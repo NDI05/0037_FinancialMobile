@@ -14,13 +14,13 @@ lingkungan yang disebut.
 | A | `c4bf6f9` | Splash dan pemeriksaan `/v1/me`, Daftar/Masuk satu tombol Google, onboarding bank wajib + Gmail opsional, Ringkasan Stitch. |
 | B tahap 1 | `1a3effa` | Detail Transaksi R-06 dan hero “Insight utama” Analisis. |
 | C tahap 1 | `ba78686` | R-08: konfirmasi HAPUS, reauth Google, kuitansi privat, Status Penghapusan publik. |
-| C tahap 2 | `SETELAH_PUSH` | Pengaturan tanpa Riwayat Persetujuan, widget 2×2/4×2 R-07, pembersihan kode pensiun. |
+| C tahap 2 | `181cf07` | Pengaturan tanpa Riwayat Persetujuan, widget 2×2/4×2 R-07, pembersihan kode pensiun. |
 
 ## Matriks gate
 
 | Gate | Status | Bukti / catatan |
 |---|---|---|
-| `:app:assembleDebug` | **PASS** | Varian `debug`, JDK Android Studio (Java 21), commit `SETELAH_PUSH`. |
+| `:app:assembleDebug` | **PASS** | Varian `debug`, JDK Android Studio (Java 21), commit `181cf07`. |
 | `:app:testDebugUnitTest` | **PASS** | `714` tes, 0 gagal, 0 error. |
 | `:app:lintDebug` | **PASS** | `0 errors, 304 warnings, 1 hint`. Dua error baru yang sempat muncul (`MissingPermission` pada `postPushDelta`, 22 `MissingTranslation` untuk `strings_sprint5.xml`) sudah diperbaiki dengan `@SuppressLint` beralasan dan `values-en/strings_sprint5.xml`. |
 | APK debug | **PASS** | `app-debug.apk` 51.481.390 B, SHA-256 `3f6ed83ab8a024288ef91810f0746a4b0c04556ac745fdb576f73e5309a31be4`. |

@@ -1,7 +1,7 @@
 # Progres harian PAM
 
-Pembaruan dokumentasi: **30 November 2026** · Zona waktu: **Asia/Jakarta (WIB)**.
-Branch aktif: `main` · lihat [indeks sprint](../sprints/README.md) untuk status dan langkah aktif.
+Pembaruan dokumentasi: **5 Desember 2026** · Zona waktu: **Asia/Jakarta (WIB)**.
+Branch aktif: `feat/sprint-5-android` · lihat [indeks sprint](../sprints/README.md) untuk status dan langkah aktif.
 Snapshot historis 27 November yang menjadi konteks entri lama: `feat/c2-android` pada `3b8a038`; [review PM ce56d9c](../reviews/PM_REVIEW_CE56D9C_SYNC_RECOVERY.md) menjadi dasar perbaikan P1 yang kemudian digabung (`f640f2e`, `329552b`) dan diuji ulang.
 
 [README utama](../../../README.md) · [Checkpoint detail](../sprints/DELIVERY_S2_S4_CHECKPOINT.md) ·
@@ -834,3 +834,20 @@ branch fitur dihapus dari lokal dan `origin`. Gate tree yang di-merge: **646 tes
 dibuka dan scrim terukur 30% `(178,178,178)`, tanpa crash. Deploy Play Store **NOT RUN**: repo
 tidak punya signing release/Play Console/Firebase/CI distribusi. Backend tidak berubah dan tidak
 di-deploy ulang. Rincian: [MERGE_MAIN_CATEGORY_MODAL_2026-11-27](../delivery/MERGE_MAIN_CATEGORY_MODAL_2026-11-27.md).
+
+**Sprint 5 Android — Paket A–C (5 Desember 2026 WIB).** Branch `feat/sprint-5-android`
+(basis `4d7b4f2`) dikerjakan di worktree terpisah agar 97 file dokumen WIP di checkout utama
+tidak tersentuh. Empat commit: `c4bf6f9` Paket A (splash memvalidasi `GET /v1/me`, Daftar/Masuk
+satu tombol Google, onboarding bank wajib lalu Gmail opsional), `1a3effa` Paket B tahap 1 (Detail
+R-06 tanpa kartu Asal data/Jejak Audit/kolom Tambahan/banner Mode server/sakelar transfer, hero
+Analisis), `ba78686` Paket C tahap 1 (R-08: konfirmasi literal `HAPUS`, reauth Google nonce + ID
+token, kuitansi Keystore, Status Penghapusan publik yang tetap terbaca setelah sesi dicabut), dan
+`181cf07` Paket C tahap 2 (R-05 mencabut Riwayat Persetujuan dari Pengaturan/rute/navigasi, widget
+2×2/4×2 R-07 dengan agregat IDR bulanan + perbandingan bulan sebelumnya). Gate per commit:
+`assembleDebug` PASS; `testDebugUnitTest` 706 → 707 → 709 → **714 tes/0 gagal**; `lintDebug`
+**0 error/304 warning/1 hint**; APK debug 51.481.390 B sha256 `3f6ed83a…31be4`. UAT UI Xiaomi
+`21061119AG` **NOT RUN** (`adb devices` hanya `emulator-5554`, `adb mdns services` kosong), FCM
+**NOT RUN** (worktree tanpa `PAM_FIREBASE_*`), integrasi API UAT **NOT RUN** (tanpa host/profile).
+Keputusan pemilik yang masih terbuka: masa simpan cadangan, rute kata sandi legacy di
+OpenAPI/klien, filter tanggal FR-27, provider widget 4×2 terpisah, dan arah akun Google baru yang
+memilih tab Masuk. Rincian: [SPRINT5_ANDROID_2026-12-05](../evidence/SPRINT5_ANDROID_2026-12-05.md).
