@@ -177,7 +177,24 @@ class ServerFinanceRepositoryImplTest {
     }
 
     @Test
-    fun `a non-string transaction attribute is a protocol failure, not a silent drop`() = runTest {
+    fun `numeric Gmail audit attributes are preserved as text`() = runTest {
+        server.enqueue(
+            json(
+                withAttributes(
+                    TRANSACTION,
+                    """{"amountBasis":"TOTAL","principalMinor":17500000,"feeMinor":2500,"totalMinor":17502500}""",
+                ),
+            ),
+        )
+        val transaction = (repo.get("u_1", "tx_1") as Outcome.Success).value
+        assertEquals("TOTAL", transaction.attributes["amountBasis"])
+        assertEquals("17500000", transaction.attributes["principalMinor"])
+        assertEquals("2500", transaction.attributes["feeMinor"])
+        assertEquals("17502500", transaction.attributes["totalMinor"])
+    }
+
+    @Test
+    fun `a nested transaction attribute is a protocol failure, not a silent drop`() = runTest {
         server.enqueue(json(withAttributes(TRANSACTION, """{"tags":["makan"]}""")))
         val result = repo.get("u_1", "tx_1")
         assertTrue(result is Outcome.Failure)
