@@ -845,9 +845,20 @@ token, kuitansi Keystore, Status Penghapusan publik yang tetap terbaca setelah s
 `181cf07` Paket C tahap 2 (R-05 mencabut Riwayat Persetujuan dari Pengaturan/rute/navigasi, widget
 2×2/4×2 R-07 dengan agregat IDR bulanan + perbandingan bulan sebelumnya). Gate per commit:
 `assembleDebug` PASS; `testDebugUnitTest` 706 → 707 → 709 → **714 tes/0 gagal**; `lintDebug`
-**0 error/304 warning/1 hint**; APK debug 51.481.390 B sha256 `3f6ed83a…31be4`. UAT UI Xiaomi
-`21061119AG` **NOT RUN** (`adb devices` hanya `emulator-5554`, `adb mdns services` kosong), FCM
-**NOT RUN** (worktree tanpa `PAM_FIREBASE_*`), integrasi API UAT **NOT RUN** (tanpa host/profile).
-Keputusan pemilik yang masih terbuka: masa simpan cadangan, rute kata sandi legacy di
-OpenAPI/klien, filter tanggal FR-27, provider widget 4×2 terpisah, dan arah akun Google baru yang
-memilih tab Masuk. Rincian: [SPRINT5_ANDROID_2026-12-05](../evidence/SPRINT5_ANDROID_2026-12-05.md).
+**0 error/304 warning/1 hint**; APK debug 51.481.390 B sha256 `3f6ed83a…31be4`. UAT Xiaomi
+`21061119AG` (Android 13/API 33, wireless) kemudian dijalankan dan menemukan dua cacat data:
+atribut audit Gmail numerik menggagalkan seluruh `/v1/transactions`, dan widget R-07 berlabel
+Mandiri memakai agregat semua bank. Fix `586f87f` (atribut primitif) dan `ff95c70` (snapshot widget
+per bank + resolusi `bankId`, status reauth Gmail, copy akun Google-only) membawa gate ke
+**717 tes/0**, lint **0 error/305 warning/1 hint**, APK 51.482.318 B sha256 `d27631d5…0651`.
+UAT perangkat **PASS sebagian**: splash penuh, Daftar/Masuk satu tombol Google, Keluar → Google →
+Ringkasan, Ringkasan tiga transaksi terbaru, Transaksi dan Detail R-06, Pengaturan tanpa Riwayat
+Persetujuan, Gmail, Kelola bank, kategori CRUD, notifikasi, Hapus data sampai konfirmasi, dan tiga
+widget 2×2 menampilkan `Mandiri` `−Rp1.772.002` yang cocok dengan Ringkasan. FCM **NOT RUN**
+(worktree tanpa `PAM_FIREBASE_*`), onboarding akun Google baru **NOT RUN**, widget 4×2 **PARTIAL**
+(MIUI tidak menyediakan handle resize), integrasi API UAT **PARTIAL** (transaksi/ringkasan/bank/
+kategori terbaca; drain kategori server gagal dan sinkron Gmail sempat melaporkan akses dicabut
+sebelum pulih). Keputusan pemilik yang masih terbuka: masa simpan cadangan, rute kata sandi legacy
+di OpenAPI/klien, filter tanggal FR-27, provider widget 4×2 terpisah, arah akun Google baru yang
+memilih tab Masuk, serta copy hero Analisis saat cakupan kategori belum penuh. Rincian:
+[SPRINT5_ANDROID_2026-12-05](../evidence/SPRINT5_ANDROID_2026-12-05.md).
