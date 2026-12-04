@@ -63,6 +63,7 @@ import com.pam.recap.ui.components.StatusChip
 import com.pam.recap.ui.components.StatusChipKind
 import com.pam.recap.ui.theme.Accent
 import com.pam.recap.ui.theme.BodyM
+import com.pam.recap.ui.theme.DangerRed
 import com.pam.recap.ui.theme.LabelM
 import com.pam.recap.ui.theme.OnAccent
 import com.pam.recap.ui.theme.OnInk
@@ -302,7 +303,11 @@ fun GmailLinkContent(
                 PillButton(
                     text = stringResource(
                         if (state.status?.connected == true) {
-                            R.string.gmail_link_reconnect
+                            if (state.status?.needsReauth == true) {
+                                R.string.gmail_link_reauth
+                            } else {
+                                R.string.gmail_link_reconnect
+                            }
                         } else {
                             R.string.gmail_link_connect
                         },
@@ -388,6 +393,7 @@ private fun GmailFeatureRow(
 @Composable
 private fun GmailStatusBody(status: GmailLinkStatus?) {
     val connected = status?.connected == true
+    val needsReauth = connected && status?.needsReauth == true
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = if (connected) {
@@ -400,26 +406,42 @@ private fun GmailStatusBody(status: GmailLinkStatus?) {
             color = OnInk,
             modifier = Modifier
                 .weight(1f)
-                .semantics { contentDescription = if (connected) "Gmail tertaut" else "Gmail belum tertaut" },
+                .semantics {
+                    contentDescription = when {
+                        needsReauth -> "Gmail perlu ditautkan ulang"
+                        connected -> "Gmail tertaut"
+                        else -> "Gmail belum tertaut"
+                    }
+                },
         )
-        StatusChip(kind = if (connected) StatusChipKind.Connected else StatusChipKind.Empty)
+        StatusChip(
+            kind = when {
+                needsReauth -> StatusChipKind.Failed
+                connected -> StatusChipKind.Connected
+                else -> StatusChipKind.Empty
+            },
+        )
     }
 
     if (!connected) return
 
     Spacer(modifier = Modifier.height(PamSpacing.xs))
     Text(
-        text = stringResource(
-            when (status?.syncState) {
-                GmailSyncState.IDLE -> R.string.gmail_link_sync_idle
-                GmailSyncState.BACKFILL -> R.string.gmail_link_sync_backfill
-                GmailSyncState.DELTA -> R.string.gmail_link_sync_delta
-                GmailSyncState.ERROR -> R.string.gmail_link_sync_error
-                GmailSyncState.UNKNOWN, null -> R.string.gmail_link_sync_unknown
-            },
-        ),
+        text = if (needsReauth) {
+            stringResource(R.string.gmail_link_reauth_needed)
+        } else {
+            stringResource(
+                when (status?.syncState) {
+                    GmailSyncState.IDLE -> R.string.gmail_link_sync_idle
+                    GmailSyncState.BACKFILL -> R.string.gmail_link_sync_backfill
+                    GmailSyncState.DELTA -> R.string.gmail_link_sync_delta
+                    GmailSyncState.ERROR -> R.string.gmail_link_sync_error
+                    GmailSyncState.UNKNOWN, null -> R.string.gmail_link_sync_unknown
+                },
+            )
+        },
         style = BodyM,
-        color = OnInkMuted,
+        color = if (needsReauth) DangerRed else OnInkMuted,
     )
     Spacer(modifier = Modifier.height(PamSpacing.xs))
     KeyValueRow(

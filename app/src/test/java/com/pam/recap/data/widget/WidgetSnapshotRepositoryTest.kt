@@ -6,9 +6,12 @@ import com.pam.recap.core.money.Money
 import com.pam.recap.core.result.AppError
 import com.pam.recap.core.result.Outcome
 import com.pam.recap.core.time.ClockProvider
+import com.pam.recap.core.time.JakartaMonth
 import com.pam.recap.domain.model.Category
 import com.pam.recap.domain.model.CategoryOrigin
+import com.pam.recap.domain.model.CoverageStatus
 import com.pam.recap.domain.model.Direction
+import com.pam.recap.domain.model.MonthlySummary
 import com.pam.recap.domain.model.ParseStatus
 import com.pam.recap.domain.model.Transaction
 import com.pam.recap.domain.model.TransactionSource
@@ -65,7 +68,7 @@ class WidgetSnapshotRepositoryTest {
 
         repository.refreshNow(owner)
 
-        val snapshot = requireNotNull(store.read())
+        val snapshot = requireNotNull(store.read(WidgetBank.MANDIRI))
         assertEquals(owner, snapshot.ownerId)
         assertEquals("2026-11", snapshot.monthId)
         assertEquals(WidgetSnapshotStatus.AVAILABLE, snapshot.status)
@@ -110,7 +113,7 @@ class WidgetSnapshotRepositoryTest {
 
         repository.refreshNow(owner)
 
-        val snapshot = requireNotNull(store.read())
+        val snapshot = requireNotNull(store.read(WidgetBank.MANDIRI))
         assertEquals(WidgetSnapshotStatus.OFFLINE, snapshot.status)
         assertEquals(150_000L, snapshot.netCashFlowMinor)
         assertEquals(100_000L, snapshot.grossOutflowMinor)
@@ -142,7 +145,7 @@ class WidgetSnapshotRepositoryTest {
             store = store,
         ).invalidateForSession("u_other")
 
-        assertNull(store.read())
+        assertNull(store.read(WidgetBank.MANDIRI))
     }
 
     @Test
@@ -162,7 +165,7 @@ class WidgetSnapshotRepositoryTest {
 
         repository.refreshNow(owner)
 
-        val snapshot = requireNotNull(store.read())
+        val snapshot = requireNotNull(store.read(WidgetBank.MANDIRI))
         assertEquals(WidgetSnapshotStatus.AVAILABLE, snapshot.status)
         assertEquals(0L, snapshot.netCashFlowMinor)
     }
@@ -181,7 +184,90 @@ class WidgetSnapshotRepositoryTest {
 
         repository.refreshNow(owner)
 
-        assertEquals(-50_000L, requireNotNull(store.read()).netCashFlowMinor)
+        assertEquals(-50_000L, requireNotNull(store.read(WidgetBank.MANDIRI)).netCashFlowMinor)
+    }
+
+    @Test
+    fun `each widget bank keeps its own Ringkasan totals`() = runTest {
+        store.saveWidgetBank(11, WidgetBank.MANDIRI)
+        store.saveWidgetBank(12, WidgetBank.JAGO)
+        val server = object : RecordingServerFinanceRepository() {
+            override val isEnabled = true
+            override suspend fun banks(
+                ownerId: String,
+            ): Outcome<List<com.pam.recap.domain.repository.BankOption>> = Outcome.Success(
+                listOf(
+                    com.pam.recap.domain.repository.BankOption(
+                        id = "ub_mandiri",
+                        displayName = "Mandiri",
+                        stableCode = "mandiri",
+                    ),
+                    com.pam.recap.domain.repository.BankOption(
+                        id = "ub_jago",
+                        displayName = "Jago",
+                        stableCode = "jago",
+                    ),
+                ),
+            )
+            override suspend fun summary(
+                ownerId: String,
+                month: com.pam.recap.core.time.JakartaMonth,
+                bankId: String?,
+            ): Outcome<com.pam.recap.domain.model.MonthlySummary> = Outcome.Success(
+                when (bankId) {
+                    "ub_jago" -> summaryFor(month, outflow = 1_310_500L, count = 9)
+                    else -> summaryFor(month, outflow = 1_772_002L, count = 11)
+                },
+            )
+        }
+        val repository = WidgetSnapshotRepository(
+            sessions = FakeSessionRepository(),
+            transactions = FakeTransactionRepository(),
+            server = server,
+            clock = clock,
+            store = store,
+        )
+
+        repository.refreshNow(owner)
+
+        val mandiri = requireNotNull(store.read(WidgetBank.MANDIRI))
+        val jago = requireNotNull(store.read(WidgetBank.JAGO))
+        assertEquals(11, mandiri.transactionCount)
+        assertEquals(-1_772_002L, mandiri.netCashFlowMinor)
+        assertEquals(9, jago.transactionCount)
+        assertEquals(-1_310_500L, jago.netCashFlowMinor)
+        assertEquals(WidgetBank.MANDIRI, mandiri.bank)
+        assertEquals(WidgetBank.JAGO, jago.bank)
+    }
+
+    @Test
+    fun `bank choices survive the logout clear`() {
+        store.saveWidgetBank(7, WidgetBank.JAGO)
+        store.save(
+            WidgetSnapshot(
+                ownerId = owner,
+                bank = WidgetBank.JAGO,
+                monthId = "2026-11",
+                transactionCount = 1,
+                status = WidgetSnapshotStatus.AVAILABLE,
+                updatedAtEpochMs = now.toEpochMilliseconds(),
+                confirmed = true,
+                grossInflowMinor = 0L,
+                grossOutflowMinor = 10_000L,
+                netCashFlowMinor = -10_000L,
+            ),
+        )
+
+        WidgetSnapshotRepository(
+            sessions = FakeSessionRepository(),
+            transactions = FakeTransactionRepository(),
+            server = localServer(),
+            clock = clock,
+            store = store,
+        ).invalidateForSession(null)
+
+        assertNull(store.read(WidgetBank.JAGO))
+        assertEquals(WidgetBank.JAGO, store.widgetBank(7))
     }
 
     @Test
@@ -196,6 +282,31 @@ class WidgetSnapshotRepositoryTest {
         object : RecordingServerFinanceRepository() {
             override val isEnabled = false
         }
+
+    private fun summaryFor(
+        month: JakartaMonth,
+        outflow: Long,
+        count: Int,
+    ): MonthlySummary = MonthlySummary(
+        id = "sum_${month.id()}",
+        ownerId = owner,
+        month = month,
+        mailboxLabel = null,
+        grossInflow = Money(0),
+        grossOutflow = Money(outflow),
+        netCashFlow = Money(-outflow),
+        classifiedIncome = Money(0),
+        classifiedExpense = Money(outflow),
+        categoryTotals = emptyList(),
+        uncategorizedCount = 0,
+        manualEntryCount = 0,
+        nonIdrExcludedCount = 0,
+        transactionCount = count,
+        coverage = CoverageStatus.COMPLETE,
+        inputRevision = 1,
+        summaryVersion = "test",
+        generatedAt = now,
+    )
 
     private fun row(
         id: String,

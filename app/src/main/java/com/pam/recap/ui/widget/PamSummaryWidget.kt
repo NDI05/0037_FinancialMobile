@@ -70,8 +70,8 @@ import kotlinx.datetime.toLocalDateTime
  *
  * 2x2 shows the bank name and the signed net cash flow only. 4x2 adds the WIB month, gross outflow,
  * gross inflow and the previous-month comparison when that month is comparable. One bank per
- * widget; the snapshot itself is owner/month scoped, so a different bank/period or a signed-out
- * account is shown as loading rather than as stale data.
+ * widget; each snapshot is owner/bank/month scoped, so a different bank or period, or a signed-out
+ * account, is shown as loading rather than as stale data.
  */
 @SuppressLint("RestrictedApi")
 class PamSummaryWidget : GlanceAppWidget() {
@@ -94,7 +94,7 @@ class PamSummaryWidget : GlanceAppWidget() {
         val appWidgetId = (id as? AppWidgetId)?.appWidgetId
             ?: AppWidgetManager.INVALID_APPWIDGET_ID
         val bank = entryPoint.store().widgetBank(appWidgetId)
-        val snapshot = entryPoint.store().read()
+        val snapshot = entryPoint.store().read(bank)
         val state = resolve(session?.ownerId, bank, currentMonth.id(), snapshot)
         val strings = WidgetStrings(
             bank = bank.displayName,
@@ -131,8 +131,8 @@ class PamSummaryWidget : GlanceAppWidget() {
         snapshot: WidgetSnapshot?,
     ): SummaryState {
         if (ownerId == null) return SummaryState.LoggedOut
-        if (!bank.isAvailable) return SummaryState.Loading
         if (snapshot == null || snapshot.ownerId != ownerId) return SummaryState.Loading
+        if (snapshot.bank != bank) return SummaryState.Loading
         if (snapshot.monthId != currentMonthId) return SummaryState.Loading
         return when (snapshot.status) {
             WidgetSnapshotStatus.LOADING -> SummaryState.Loading

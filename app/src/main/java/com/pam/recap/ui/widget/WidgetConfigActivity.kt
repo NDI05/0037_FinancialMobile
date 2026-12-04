@@ -51,9 +51,9 @@ import com.pam.recap.ui.theme.Surface as PamSurface
 import kotlinx.coroutines.launch
 
 /**
- * CR-010 W-01: one bank per widget. Mandiri is selectable; Jago/BRI remain visible but disabled
- * because the backend has no bank dimension yet. Selecting a bank only stores the instance choice;
- * the aggregate itself remains shared per account/month.
+ * CR-010 W-01: one bank per widget. All reviewed banks are selectable because the backend now
+ * exposes a bank dimension; selecting a bank stores the instance choice and the refresh fetches
+ * that bank's own Ringkasan totals.
  */
 class WidgetConfigActivity : ComponentActivity() {
 

@@ -3,9 +3,9 @@ package com.pam.recap.data.widget
 /**
  * CR-010 / W-01..W-03: the minimal aggregate a home-screen widget may render.
  *
- * One bank per widget. Mandiri is the only bank with real data today; Jago/BRI stay preview-only
- * until the backend exposes a bank dimension. No amount, merchant, account number or email is
- * stored here.
+ * One bank per widget (FR-100). All three reviewed banks have a server-side bank dimension, so the
+ * config screen can link a widget to any of them; the snapshot is keyed by bank id. No amount,
+ * merchant, account number or email is stored here.
  */
 enum class WidgetBank(val id: String, val displayName: String) {
     MANDIRI("mandiri", "Mandiri"),
@@ -13,8 +13,8 @@ enum class WidgetBank(val id: String, val displayName: String) {
     BRI("bri", "BRI"),
     ;
 
-    /** Only Mandiri has a confirmed data source in this release (CR-010 W-01). */
-    val isAvailable: Boolean get() = this == MANDIRI
+    /** Kept for the config UI; every reviewed bank now has a confirmed per-bank summary. */
+    val isAvailable: Boolean get() = true
 
     companion object {
         val available: List<WidgetBank> get() = entries.filter { it.isAvailable }
