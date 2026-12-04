@@ -36,6 +36,11 @@ class DeletionReceiptStoreTest {
         assertEquals("receipt-canary-123", restarted.read("u_1"))
         restarted.clear("u_1")
         assertNull(restarted.read("u_1"))
+        // R-08: the last receipt survives owner-scoped cleanup so the public status screen can be
+        // reopened after the session is revoked; only clearLast() removes it.
+        assertEquals("receipt-canary-123", restarted.readLast())
+        restarted.clearLast()
+        assertNull(restarted.readLast())
         assertTrue(prefs.all.isEmpty())
     }
 

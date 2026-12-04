@@ -513,6 +513,8 @@ class ScreenScreenshotsTest {
                 appPasswordVault = noopVault,
             ),
             withdrawAiConsent = WithdrawAiConsentUseCase(recordConsent),
+            accounts = FakeAccountRepository(isBackendEnabled = true),
+            googleSignIn = FakeGoogleSignInGateway(),
         )
 
         shot("08-data-deletion") {

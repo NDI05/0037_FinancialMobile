@@ -11,6 +11,7 @@ import com.pam.recap.domain.model.ConsentPurpose
 import com.pam.recap.domain.repository.AnalysisRequest
 import com.pam.recap.domain.repository.BackendConsentSync
 import com.pam.recap.domain.repository.BackendDeletionAck
+import com.pam.recap.domain.repository.BackendDeletionStatus
 import com.pam.recap.domain.repository.BackendDeletionSync
 import com.pam.recap.domain.repository.BackendSessionRepository
 import com.pam.recap.domain.repository.BackendSummarySync
@@ -125,6 +126,8 @@ class BackendSyncClient @Inject constructor(
         ownerId: String,
         password: String,
         confirmation: String,
+        googleIdToken: String?,
+        googleNonce: String?,
     ): Outcome<BackendDeletionAck> {
         if (!config.isEnabled) return Outcome.Failure(AppError.Configuration("backend_not_configured"))
         val endpoint = config.endpoint("/v1/deletion-requests")
@@ -132,7 +135,12 @@ class BackendSyncClient @Inject constructor(
         val token = tokenFor(ownerId) ?: return Outcome.Failure(AppError.Unauthorized("backend_no_session"))
         val body = json.encodeToString(
             DeletionCreate.serializer(),
-            DeletionCreate(password = password, confirmation = confirmation),
+            DeletionCreate(
+                password = password,
+                confirmation = confirmation,
+                googleIdToken = googleIdToken,
+                googleNonce = googleNonce,
+            ),
         )
         return withContext(ioDispatcher) {
             try {
@@ -162,6 +170,50 @@ class BackendSyncClient @Inject constructor(
                 Outcome.Failure(AppError.Network("backend_unreachable"))
             } catch (error: Exception) {
                 SafeLogger.failure(TAG, "deletion_push_invalid")
+                Outcome.Failure(AppError.Network("backend_invalid_response"))
+            }
+        }
+    }
+
+    /**
+     * R-08: reads the public receipt. No bearer token is attached because the deletion request
+     * revoked the session; the 256-bit receipt is the capability.
+     */
+    override suspend fun status(receipt: String): Outcome<BackendDeletionStatus> {
+        if (!config.isEnabled) return Outcome.Failure(AppError.Configuration("backend_not_configured"))
+        val endpoint = config.endpoint("/v1/deletion-receipts/$receipt")
+            ?: return Outcome.Failure(AppError.Configuration("backend_not_configured"))
+        return withContext(ioDispatcher) {
+            try {
+                client.newCall(
+                    Request.Builder()
+                        .url(endpoint)
+                        .get()
+                        .header("accept", JSON_MEDIA_TYPE.toString())
+                        .build(),
+                ).execute().use { response ->
+                    val payload = response.body?.string().orEmpty()
+                    when (response.code) {
+                        200 -> {
+                            val decoded = json.decodeFromString(DeletionResponse.serializer(), payload)
+                            Outcome.Success(
+                                BackendDeletionStatus(
+                                    state = decoded.state,
+                                    requestedAt = decoded.requestedAt,
+                                    completedAt = decoded.completedAt,
+                                    slaDays = decoded.slaDays,
+                                ),
+                            )
+                        }
+                        404 -> Outcome.Failure(AppError.NotFound("deletion_receipt"))
+                        else -> Outcome.Failure(AppError.Network("backend_${response.code}"))
+                    }
+                }
+            } catch (error: IOException) {
+                SafeLogger.failure(TAG, "deletion_status_unreachable")
+                Outcome.Failure(AppError.Network("backend_unreachable"))
+            } catch (error: Exception) {
+                SafeLogger.failure(TAG, "deletion_status_invalid")
                 Outcome.Failure(AppError.Network("backend_invalid_response"))
             }
         }
@@ -250,7 +302,12 @@ class BackendSyncClient @Inject constructor(
     )
 
     @Serializable
-    private data class DeletionCreate(val password: String, val confirmation: String)
+    private data class DeletionCreate(
+        val password: String,
+        val confirmation: String,
+        val googleIdToken: String? = null,
+        val googleNonce: String? = null,
+    )
 
     @Serializable
     private data class DeletionResponse(
@@ -258,6 +315,8 @@ class BackendSyncClient @Inject constructor(
         val state: String,
         val slaDays: Int,
         val receiptToken: String? = null,
+        val requestedAt: String? = null,
+        val completedAt: String? = null,
     )
 
     private companion object {

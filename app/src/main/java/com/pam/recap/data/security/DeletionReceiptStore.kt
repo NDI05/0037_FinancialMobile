@@ -22,7 +22,12 @@ class DeletionReceiptStore @Inject constructor(
     fun save(ownerId: String, receipt: String) {
         val wrapped = runCatching {
             wrappedSecrets.wrap(receipt.encodeToByteArray()).also {
-                prefs.edit(commit = true) { putString(key(ownerId), it) }
+                prefs.edit(commit = true) {
+                    putString(key(ownerId), it)
+                    // R-08: the session is revoked when the request is accepted, so the status
+                    // screen must still find the receipt after sign-out.
+                    putString(LAST_KEY, it)
+                }
             }
         }.isSuccess
         if (!wrapped) clear(ownerId)
@@ -33,13 +38,24 @@ class DeletionReceiptStore @Inject constructor(
         return runCatching { wrappedSecrets.unwrap(wrapped).decodeToString() }.getOrNull()
     }
 
+    /** Receipt of the most recent deletion, readable after the owner's session is gone. */
+    fun readLast(): String? {
+        val wrapped = prefs.getString(LAST_KEY, null) ?: return null
+        return runCatching { wrappedSecrets.unwrap(wrapped).decodeToString() }.getOrNull()
+    }
+
     fun clear(ownerId: String) {
         prefs.edit(commit = true) { remove(key(ownerId)) }
+    }
+
+    fun clearLast() {
+        prefs.edit(commit = true) { remove(LAST_KEY) }
     }
 
     private fun key(ownerId: String) = "deletion_receipt_$ownerId"
 
     private companion object {
         const val PREFS_NAME = "pam_backend_session"
+        const val LAST_KEY = "deletion_receipt_last"
     }
 }

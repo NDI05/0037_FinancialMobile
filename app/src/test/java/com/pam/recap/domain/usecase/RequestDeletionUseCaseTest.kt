@@ -80,6 +80,42 @@ class RequestDeletionUseCaseTest {
         assertEquals(0, backend.calls)
     }
 
+    @Test
+    fun `Google proof authorizes deletion without a password and is forwarded`() = runTest {
+        val sessions = FakeSessionRepository(session)
+        val deletion = FakeDeletionRepository()
+        val backend = FakeBackend(isEnabled = true, result = Outcome.Success(
+            BackendDeletionAck("del_server", "PENDING", 7, "receipt-secret"),
+        ))
+        val result = useCase(sessions, deletion, backend)(
+            ownerId = owner,
+            reauthenticatedAt = now,
+            serverPassword = null,
+            googleIdToken = "id-token",
+            googleNonce = "nonce-1",
+        ) as Outcome.Success
+
+        assertEquals("receipt-secret", result.value.serverReceipt)
+        assertEquals(1, backend.calls)
+        assertEquals("id-token", backend.lastGoogleIdToken)
+        assertEquals("nonce-1", backend.lastGoogleNonce)
+    }
+
+    @Test
+    fun `enabled backend without any reauthentication proof fails before calling it`() = runTest {
+        val sessions = FakeSessionRepository(session)
+        val deletion = FakeDeletionRepository()
+        val backend = FakeBackend(isEnabled = true, result = Outcome.Success(
+            BackendDeletionAck("del_server", "PENDING", 7, "receipt-secret"),
+        ))
+        val result = useCase(sessions, deletion, backend)(owner, now, null)
+
+        assertTrue(result is Outcome.Failure)
+        assertEquals(ErrorKind.VALIDATION, (result as Outcome.Failure).error.kind)
+        assertEquals(0, backend.calls)
+        assertTrue(sessions.current() != null)
+    }
+
     private fun useCase(
         sessions: FakeSessionRepository,
         deletion: FakeDeletionRepository,
@@ -104,14 +140,20 @@ class RequestDeletionUseCaseTest {
         private val result: Outcome<BackendDeletionAck>,
     ) : BackendDeletionSync {
         var calls = 0
+        var lastGoogleIdToken: String? = null
+        var lastGoogleNonce: String? = null
         override suspend fun request(ownerId: String): Outcome<Int> =
             Outcome.Failure(com.pam.recap.core.result.AppError.Configuration("unsupported"))
         override suspend fun request(
             ownerId: String,
             password: String,
             confirmation: String,
+            googleIdToken: String?,
+            googleNonce: String?,
         ): Outcome<BackendDeletionAck> {
             calls++
+            lastGoogleIdToken = googleIdToken
+            lastGoogleNonce = googleNonce
             return result
         }
     }

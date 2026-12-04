@@ -48,6 +48,7 @@ import com.pam.recap.ui.feature.onboarding.OnboardingScreen
 import com.pam.recap.ui.feature.overview.OverviewScreen
 import com.pam.recap.ui.feature.settings.ConsentHistoryScreen
 import com.pam.recap.ui.feature.settings.DataDeletionScreen
+import com.pam.recap.ui.feature.settings.DeletionStatusScreen
 import com.pam.recap.ui.feature.settings.BankSettingsScreen
 import com.pam.recap.ui.feature.settings.SettingsScreen
 import com.pam.recap.ui.feature.splash.SplashScreen
@@ -334,7 +335,19 @@ fun PamNavHost(
                 composable<PamDestination.DataDeletion> {
                     DataDeletionScreen(
                         onBack = { navController.popBackStack() },
-                        onDeleted = { navController.replaceWith(PamDestination.Welcome) },
+                        onDeleted = { receipt ->
+                            if (receipt != null) {
+                                navController.replaceWith(PamDestination.DeletionStatus(receipt))
+                            } else {
+                                navController.replaceWith(PamDestination.Welcome)
+                            }
+                        },
+                    )
+                }
+
+                composable<PamDestination.DeletionStatus> {
+                    DeletionStatusScreen(
+                        onBackToSignIn = { navController.replaceWith(PamDestination.Welcome) },
                     )
                 }
             }
@@ -394,8 +407,19 @@ internal fun gateRedirect(gate: GateState, destination: NavDestination?): PamDes
         if (destination != null && !destination.isSplash()) PamDestination.Splash else null
 
     GateState.NeedsSignIn ->
-        // Any protected page is replaced so Back can never restore a signed-out shell.
-        if (destination == null || !destination.isWelcome()) PamDestination.Welcome else null
+        // Any protected page is replaced so Back can never restore a signed-out shell. The
+        // deletion surfaces are the exception: a 202 revokes the session while their public
+        // receipt screen is the required next surface (R-08).
+        if (destination == null || !(
+                destination.isWelcome() ||
+                    destination.isDataDeletion() ||
+                    destination.isDeletionStatus()
+                )
+        ) {
+            PamDestination.Welcome
+        } else {
+            null
+        }
 
     is GateState.NeedsOnboarding ->
         // The Google identity exists but no bank is saved yet. Daftar is the only allowed page:
@@ -430,6 +454,12 @@ private fun NavDestination?.isOnboarding(): Boolean =
 private fun NavDestination?.isWelcome(): Boolean = this?.hasRoute<PamDestination.Welcome>() == true
 
 private fun NavDestination?.isSplash(): Boolean = this?.hasRoute<PamDestination.Splash>() == true
+
+private fun NavDestination?.isDataDeletion(): Boolean =
+    this?.hasRoute<PamDestination.DataDeletion>() == true
+
+private fun NavDestination?.isDeletionStatus(): Boolean =
+    this?.hasRoute<PamDestination.DeletionStatus>() == true
 
 
 private fun NavDestination?.isOverview(): Boolean = this?.hasRoute<PamDestination.Overview>() == true

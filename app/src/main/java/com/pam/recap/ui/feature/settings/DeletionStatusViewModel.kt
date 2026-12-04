@@ -1,0 +1,82 @@
+package com.pam.recap.ui.feature.settings
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.pam.recap.core.result.AppError
+import com.pam.recap.core.result.Outcome
+import com.pam.recap.data.security.DeletionReceiptStore
+import com.pam.recap.domain.repository.BackendDeletionSync
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** R-08 status screen: PENDING while active rows are being removed, COMPLETED when done. */
+data class DeletionStatusUiState(
+    val loading: Boolean = true,
+    val state: String? = null,
+    val slaDays: Int = 7,
+    val receipt: String = "",
+    val error: AppError? = null,
+) {
+    val isCompleted: Boolean get() = state == "COMPLETED"
+    val isPending: Boolean get() = state == "PENDING"
+}
+
+/**
+ * Reads `GET /v1/deletion-receipts/{token}` without a session: the receipt is the capability, so
+ * this screen still works after the deletion request revoked the access and refresh tokens (R-08).
+ * The receipt comes from the route when the 202 just happened, or from the Keystore-wrapped store
+ * when the app was restarted or the owner returned from the sign-in screen.
+ */
+@HiltViewModel
+class DeletionStatusViewModel @Inject constructor(
+    private val backendDeletion: BackendDeletionSync,
+    private val receipts: DeletionReceiptStore,
+    savedStateHandle: SavedStateHandle,
+) : ViewModel() {
+
+    private val routeReceipt: String? = savedStateHandle.get<String>("receipt")
+
+    private val _state = MutableStateFlow(DeletionStatusUiState())
+    val state: StateFlow<DeletionStatusUiState> = _state.asStateFlow()
+
+    init {
+        refresh()
+    }
+
+    fun refresh() {
+        val receipt = routeReceipt?.takeIf { it.isNotBlank() } ?: receipts.readLast()
+        if (receipt.isNullOrBlank()) {
+            _state.update {
+                it.copy(loading = false, error = AppError.NotFound("deletion_receipt"))
+            }
+            return
+        }
+        _state.update { it.copy(loading = true, receipt = receipt, error = null) }
+        viewModelScope.launch {
+            when (val result = backendDeletion.status(receipt)) {
+                is Outcome.Success -> _state.update {
+                    it.copy(
+                        loading = false,
+                        state = result.value.state,
+                        slaDays = result.value.slaDays,
+                        error = null,
+                    )
+                }
+                is Outcome.Failure -> _state.update {
+                    it.copy(loading = false, error = result.error)
+                }
+            }
+        }
+    }
+
+    /** Called only after the user has saved the receipt; the next deletion overwrites it anyway. */
+    fun forgetReceipt() {
+        receipts.clearLast()
+    }
+}

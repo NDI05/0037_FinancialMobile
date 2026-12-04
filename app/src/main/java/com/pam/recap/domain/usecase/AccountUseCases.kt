@@ -287,6 +287,8 @@ class RequestDeletionUseCase @Inject constructor(
         ownerId: String,
         reauthenticatedAt: Instant?,
         serverPassword: String? = null,
+        googleIdToken: String? = null,
+        googleNonce: String? = null,
     ): Outcome<DeletionResult> {
         val now = clock.now()
         if (reauthenticatedAt == null || now.toEpochMilliseconds() - reauthenticatedAt.toEpochMilliseconds() > REAUTH_WINDOW_MILLIS) {
@@ -294,11 +296,21 @@ class RequestDeletionUseCase @Inject constructor(
             return Outcome.Failure(AppError.Validation(AppErrorRules.REAUTH_REQUIRED))
         }
 
+        val googleProof = !googleIdToken.isNullOrBlank() && !googleNonce.isNullOrBlank()
         val serverAck: BackendDeletionAck? = if (backendDeletion.isEnabled) {
-            if (serverPassword.isNullOrBlank()) {
+            if (!googleProof && serverPassword.isNullOrBlank()) {
                 return Outcome.Failure(AppError.Validation(AppErrorRules.REAUTH_REQUIRED))
             }
-            when (val ack = runCatching { backendDeletion.request(ownerId, serverPassword) }.getOrNull()) {
+            when (
+                val ack = runCatching {
+                    backendDeletion.request(
+                        ownerId = ownerId,
+                        password = serverPassword.orEmpty(),
+                        googleIdToken = googleIdToken,
+                        googleNonce = googleNonce,
+                    )
+                }.getOrNull()
+            ) {
                 is Outcome.Success -> ack.value
                 is Outcome.Failure -> return Outcome.Failure(ack.error)
                 null -> return Outcome.Failure(AppError.Network("deletion_request_failed"))
