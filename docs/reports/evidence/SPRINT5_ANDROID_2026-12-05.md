@@ -124,6 +124,8 @@ screenshot dan rekaman layar disimpan privat di luar workspace karena memuat dat
 
 ## Batas
 
+- Gate build, tes, lint, dan APK diukur pada pohon kode `ff95c70`; commit sesudahnya hanya
+  menyentuh dokumen, jadi angka di atas tetap berlaku untuk HEAD `7f2d9a0`.
 - UAT perangkat mencakup layar utama, pengaturan, kategori, bank, Gmail, hapus data sampai
   konfirmasi, dan widget 2×2. FCM, onboarding akun baru, dan widget 4×2 belum dijalankan.
 - Emulator hanya dipakai untuk probe terisolasi bila ada; bukti acceptance berasal dari Xiaomi.
