@@ -854,7 +854,7 @@ per bank + resolusi `bankId`, status reauth Gmail, copy akun Google-only) membaw
 UAT perangkat **PASS sebagian**: splash penuh, Daftar/Masuk satu tombol Google, Keluar → Google →
 Ringkasan, Ringkasan tiga transaksi terbaru, Transaksi dan Detail R-06, Pengaturan tanpa Riwayat
 Persetujuan, Gmail, Kelola bank, kategori CRUD, notifikasi, Hapus data sampai konfirmasi, dan tiga
-widget 2×2 menampilkan `Mandiri` `−Rp1.772.002` yang cocok dengan Ringkasan. FCM **NOT RUN**
+widget 2×2 menampilkan `Mandiri` dengan net bertanda yang cocok dengan kartu Ringkasan. FCM **NOT RUN**
 (worktree tanpa `PAM_FIREBASE_*`), onboarding akun Google baru **NOT RUN**, widget 4×2 **PARTIAL**
 (MIUI tidak menyediakan handle resize), integrasi API UAT **PARTIAL** (transaksi/ringkasan/bank/
 kategori terbaca; drain kategori server gagal dan sinkron Gmail sempat melaporkan akses dicabut

@@ -50,9 +50,9 @@ screenshot dan rekaman layar disimpan privat di luar workspace karena memuat dat
 - **Detail R-06.** Tidak ada kartu Asal data, Jejak Audit, kolom Tambahan, banner Mode server, atau
   sakelar transfer; atribut tersimpan tetap dikirim ulang saat save.
 - **Analisis.** Hero “Insight utama”, pengeluaran per kategori, temuan ringkas, dan tombol analisis
-  ulang tampil. Hero memakai pengeluaran terkategori (Rp48.000) sementara badan temuan menyebut
-  gross outflow Rp1.772.002; selisih ini berasal dari 9 dari 11 transaksi yang belum terkategori
-  karena drain kategori server gagal, bukan dari perubahan kontrak.
+  ulang tampil. Hero memakai pengeluaran terkategori, sedangkan badan temuan menyebut gross outflow;
+  selisih ini berasal dari 9 dari 11 transaksi yang belum terkategori karena drain kategori server
+  gagal, bukan dari perubahan kontrak. Nominal tidak dicatat di dokumen publik.
 - **Pengaturan.** Akun, notifikasi + dua toggle AI, Kelola bank, Kategori, Widget, Hapus semua data,
   dan Keluar. Riwayat Persetujuan tidak ada di navigasi.
 - **Akun/Gmail.** Email server tampil, status Gmail “Terhubung” dengan email ter-mask, sinkron
@@ -68,7 +68,8 @@ screenshot dan rekaman layar disimpan privat di luar workspace karena memuat dat
   `Verifikasi & Hapus` tetap disabled sampai input benar. Penghapusan tidak dikonfirmasi karena
   data pemilik.
 - **Widget R-07 2×2.** Tiga instance terpasang lewat launcher MIUI. Setelah fix per bank, ketiganya
-  menampilkan `Mandiri` dan `−Rp1.772.002`, sama dengan kartu Ringkasan. Widget 4×2 belum dapat
+  menampilkan `Mandiri` dengan net bertanda yang sama persis dengan kartu Ringkasan Mandiri. Widget
+  4×2 belum dapat
   diubah ukurannya di MIUI 13 karena launcher tidak menyediakan handle resize; bukti 4×2 masih
   berasal dari kode dan tes.
 
@@ -77,8 +78,8 @@ screenshot dan rekaman layar disimpan privat di luar workspace karena memuat dat
 1. **Atribut Gmail numerik** — importer menulis angka pada `principalMinor`/`feeMinor`/`totalMinor`;
    mapper Android menolak non-string sehingga seluruh halaman gagal. Diperbaiki di `586f87f`,
    dengan tes baru untuk atribut numerik dan nested.
-2. **Cakupan widget** — widget berlabel Mandiri memakai agregat semua bank (20 transaksi,
-   net Rp3.082.502) sehingga tidak cocok dengan Ringkasan. Diperbaiki di `ff95c70`: snapshot per
+2. **Cakupan widget** — widget berlabel Mandiri memakai agregat semua bank (20 transaksi) sehingga
+   net-nya tidak cocok dengan kartu Ringkasan Mandiri (11 transaksi). Diperbaiki di `ff95c70`: snapshot per
    bank, resolusi ID bank pemilik, migrasi snapshot lama, dan konfigurasi tiga bank.
 3. **Copy akun** — “Kata sandi PAM tetap berlaku” bertentangan dengan akses Google-only. Dihapus.
 4. **Status reauth Gmail** — layar Gmail kini menampilkan chip gagal, pesan “Akses email dicabut”,
