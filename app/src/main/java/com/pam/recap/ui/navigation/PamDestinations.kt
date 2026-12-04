@@ -92,9 +92,6 @@ sealed interface PamDestination {
     @Serializable
     data object AccountSettings : PamDestination
 
-    @Serializable
-    data object ConsentHistory : PamDestination
-
     /** R-08: the public receipt screen survives the session revoked by a 202. */
     @Serializable
     data class DeletionStatus(val receipt: String? = null) : PamDestination

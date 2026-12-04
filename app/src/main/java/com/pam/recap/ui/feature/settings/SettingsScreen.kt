@@ -31,7 +31,6 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Label
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -91,13 +90,12 @@ import com.pam.recap.ui.util.appErrorRes
 
 /**
  * §8 Settings, Stitch "Pengaturan" layout: centered title, labelled sections in flat white cards.
- * Every control keeps its real behaviour — Gmail disconnect/link, AI consent visibility (decisions
- * are recorded on the consent surface, reachable from here), notification permission handling,
- * category navigation, widget pinning, privacy actions and sign out. No toggle is decorative.
+ * Every control keeps its real behaviour — Gmail disconnect/link, AI consent switches (R-05 removed
+ * the separate consent-history route from navigation), notification permission handling, category
+ * navigation, widget pinning, privacy actions and sign out. No toggle is decorative.
  */
 @Composable
 fun SettingsScreen(
-    onOpenConsentHistory: () -> Unit,
     onOpenCategories: () -> Unit,
     onOpenDeletion: () -> Unit,
     onSignedOut: () -> Unit,
@@ -285,13 +283,6 @@ fun SettingsScreen(
                         onCheckedChange = {
                             viewModel.setConsent(ConsentPurpose.AI_PROCESSING, it)
                         },
-                    )
-                    SectionDivider()
-                    LinkRow(
-                        icon = Icons.Rounded.Shield,
-                        title = stringResource(R.string.settings_consent_history),
-                        body = stringResource(R.string.settings_access_history_body),
-                        onClick = onOpenConsentHistory,
                     )
                 }
             }

@@ -317,8 +317,6 @@
     <string name="settings_manage_mailbox">Manage mailbox</string>
     <string name="settings_consent_gmail">Read Livin email</string>
     <string name="settings_consent_ai">AI analysis</string>
-    <string name="settings_consent_history">Consent history</string>
-    <string name="settings_consent_history_body">See every decision with its notice version and timestamp.</string>
     <string name="settings_delete">Delete all data</string>
     <string name="settings_delete_body">Remove local data after re-verification.</string>
     <string name="settings_sign_out">Sign out</string>
@@ -703,7 +701,10 @@
     <string name="widget_empty">0 transactions recorded</string>
     <string name="widget_error">Summary is not available yet</string>
     <string name="widget_updated">Updated %1$s</string>
-    <string name="widget_transactions">transactions</string>
+    <string name="widget_net">Net cash flow</string>
+    <string name="widget_inflow">Money in</string>
+    <string name="widget_outflow">Money out</string>
+    <string name="widget_comparison">Money out %1$s vs last month</string>
     <string name="widget_config_eyebrow">PAM Summary</string>
     <string name="widget_config_title">Choose a bank for the widget</string>
     <string name="widget_config_body">One widget shows one bank. Mandiri is available at this stage.</string>
@@ -713,8 +714,8 @@
     <string name="widget_config_confirm">Add widget</string>
     <string name="widget_config_cancel">Cancel</string>
     <string name="widget_preview_month">November 2026</string>
-    <string name="widget_preview_count">42 transactions</string>
-    <string name="widget_preview_subtitle">This month\'s summary</string>
+    <string name="widget_preview_count">+Rp1,250,000</string>
+    <string name="widget_preview_subtitle">Net cash flow this month</string>
     <string name="update_status_last_success_short">Last: %1$s</string>
 
     <string name="transactions_classify_preparing">Preparing transactions…</string>
@@ -729,7 +730,6 @@
     <string name="transactions_classify_review_only">%1$d transactions need a manual category because AI could not decide. Nothing was sent again.</string>
     <string name="settings_section_access">App access</string>
     <string name="settings_access_notifications_body">Allow local notifications for new transactions.</string>
-    <string name="settings_access_history_body">See the Gmail, analysis, and categorization consent ledger.</string>
     <string name="analysis_no_data">Analysis needs transactions in this month. Sync Gmail or add a transaction first, then reopen Analysis.</string>
     <string name="transactions_classify_none">No transactions are eligible for AI categorization.</string>
     <string name="transactions_classify_manual">Manual transactions left as "Uncategorized" are not sent to AI. Pick a category from the transaction detail.</string>

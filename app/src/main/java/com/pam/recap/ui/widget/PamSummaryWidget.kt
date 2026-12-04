@@ -38,6 +38,9 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.pam.recap.R
+import com.pam.recap.core.money.IdrFormatter
+import com.pam.recap.core.money.Money
+import com.pam.recap.core.money.PercentChange
 import com.pam.recap.core.time.JakartaMonth
 import com.pam.recap.core.time.SystemClockProvider
 import com.pam.recap.data.widget.WidgetBank
@@ -56,14 +59,19 @@ import dagger.hilt.components.SingletonComponent
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.time.Instant
 import kotlinx.datetime.toLocalDateTime
 
 /**
- * CR-010 W-01..W-03: Glance summary widget, responsive between the launcher's 2x2 and 4x2 cells.
+ * CR-010 W-01..W-03 + R-07: Glance summary widget, responsive between the launcher's 2x2 and 4x2
+ * cells.
  *
- * One bank per widget. The snapshot itself is owner/month scoped and contains counts only, so a
- * different bank/period or a signed-out account is shown as loading rather than as stale data.
+ * 2x2 shows the bank name and the signed net cash flow only. 4x2 adds the WIB month, gross outflow,
+ * gross inflow and the previous-month comparison when that month is comparable. One bank per
+ * widget; the snapshot itself is owner/month scoped, so a different bank/period or a signed-out
+ * account is shown as loading rather than as stale data.
  */
 @SuppressLint("RestrictedApi")
 class PamSummaryWidget : GlanceAppWidget() {
@@ -95,7 +103,10 @@ class PamSummaryWidget : GlanceAppWidget() {
             loading = context.getString(R.string.widget_loading),
             empty = context.getString(R.string.widget_empty),
             error = context.getString(R.string.widget_error),
-            transactions = context.getString(R.string.widget_transactions),
+            net = context.getString(R.string.widget_net),
+            inflow = context.getString(R.string.widget_inflow),
+            outflow = context.getString(R.string.widget_outflow),
+            comparison = comparisonLabel(context, state),
             updated = { context.getString(R.string.widget_updated, it) },
         )
 
@@ -128,24 +139,19 @@ class PamSummaryWidget : GlanceAppWidget() {
             WidgetSnapshotStatus.ERROR -> SummaryState.Error
             WidgetSnapshotStatus.EMPTY -> SummaryState.Empty
             WidgetSnapshotStatus.OFFLINE -> {
-                val count = snapshot.transactionCount
-                if (count == null) {
-                    SummaryState.Error
-                } else {
-                    SummaryState.Offline(
-                        count = count,
-                        monthLabel = monthLabel(snapshot.monthId),
-                        updatedLabel = snapshot.updatedAtEpochMs?.let(::updatedAtLabel),
-                    )
-                }
+                val amounts = snapshot.amountsOrNull() ?: return SummaryState.Error
+                SummaryState.Offline(
+                    monthLabel = monthLabel(snapshot.monthId),
+                    updatedLabel = snapshot.updatedAtEpochMs?.let(::updatedAtLabel),
+                    amounts = amounts,
+                )
             }
             WidgetSnapshotStatus.AVAILABLE -> {
-                val count = snapshot.transactionCount
-                if (count == null) {
-                    SummaryState.Error
-                } else {
-                    SummaryState.Available(count = count, monthLabel = monthLabel(snapshot.monthId))
-                }
+                val amounts = snapshot.amountsOrNull() ?: return SummaryState.Loading
+                SummaryState.Available(
+                    monthLabel = monthLabel(snapshot.monthId),
+                    amounts = amounts,
+                )
             }
         }
     }
@@ -161,6 +167,24 @@ class PamSummaryWidget : GlanceAppWidget() {
         return "%02d.%02d".format(local.hour, local.minute)
     }
 
+    /** FR-100: only a comparable previous month yields a comparison line. */
+    private fun comparisonLabel(context: Context, state: SummaryState): String? {
+        val amounts = when (state) {
+            is SummaryState.Available -> state.amounts
+            is SummaryState.Offline -> state.amounts
+            else -> null
+        } ?: return null
+        val previous = amounts.previousOutflowMinor ?: return null
+        val change = PercentChange.of(Money(amounts.outflowMinor), Money(previous))
+        val value = change as? PercentChange.Value ?: return null
+        val points = abs(value.percent).roundToInt()
+        val percent = context.getString(
+            if (value.isDecrease) R.string.percent_decrease else R.string.percent_increase,
+            points,
+        )
+        return context.getString(R.string.widget_comparison, percent)
+    }
+
     private data class WidgetStrings(
         val bank: String,
         val month: String,
@@ -168,20 +192,37 @@ class PamSummaryWidget : GlanceAppWidget() {
         val loading: String,
         val empty: String,
         val error: String,
-        val transactions: String,
+        val net: String,
+        val inflow: String,
+        val outflow: String,
+        val comparison: String?,
         val updated: (String) -> String,
     )
+
+    private data class WidgetAmounts(
+        val inflowMinor: Long,
+        val outflowMinor: Long,
+        val netMinor: Long,
+        val previousOutflowMinor: Long?,
+    )
+
+    private fun WidgetSnapshot.amountsOrNull(): WidgetAmounts? {
+        val inflow = grossInflowMinor ?: return null
+        val outflow = grossOutflowMinor ?: return null
+        val net = netCashFlowMinor ?: return null
+        return WidgetAmounts(inflow, outflow, net, previousOutflowMinor)
+    }
 
     private sealed interface SummaryState {
         data object LoggedOut : SummaryState
         data object Loading : SummaryState
         data object Empty : SummaryState
         data object Error : SummaryState
-        data class Available(val count: Int, val monthLabel: String) : SummaryState
+        data class Available(val monthLabel: String, val amounts: WidgetAmounts) : SummaryState
         data class Offline(
-            val count: Int,
             val monthLabel: String,
             val updatedLabel: String?,
+            val amounts: WidgetAmounts,
         ) : SummaryState
     }
 
@@ -206,16 +247,28 @@ class PamSummaryWidget : GlanceAppWidget() {
             SummaryState.Loading -> strings.loading
             SummaryState.Empty -> "${strings.bank} · ${strings.month} · ${strings.empty}"
             SummaryState.Error -> strings.error
-            is SummaryState.Available ->
-                "${strings.bank} · ${state.monthLabel} · ${state.count} ${strings.transactions}"
-            is SummaryState.Offline ->
-                "${strings.bank} · ${state.monthLabel} · ${state.count} ${strings.transactions}"
+            is SummaryState.Available -> if (compact) {
+                "${strings.bank} · ${strings.net} ${signedWidgetAmount(state.amounts.netMinor)}"
+            } else {
+                "${strings.bank} · ${state.monthLabel} · " +
+                    "${strings.outflow} ${signedWidgetAmount(state.amounts.outflowMinor)} · " +
+                    "${strings.inflow} ${signedWidgetAmount(state.amounts.inflowMinor)} · " +
+                    "${strings.net} ${signedWidgetAmount(state.amounts.netMinor)}"
+            }
+            is SummaryState.Offline -> if (compact) {
+                "${strings.bank} · ${strings.net} ${signedWidgetAmount(state.amounts.netMinor)}"
+            } else {
+                "${strings.bank} · ${state.monthLabel} · " +
+                    "${strings.outflow} ${signedWidgetAmount(state.amounts.outflowMinor)} · " +
+                    "${strings.inflow} ${signedWidgetAmount(state.amounts.inflowMinor)} · " +
+                    "${strings.net} ${signedWidgetAmount(state.amounts.netMinor)}"
+            }
         }
         Box(
             modifier = GlanceModifier.fillMaxSize()
                 .background(ColorProvider(Canvas))
                 .cornerRadius(22.dp)
-                .padding(if (compact) 14.dp else 16.dp)
+                .padding(14.dp)
                 .semantics { contentDescription = description }
                 .clickable(actionStartActivity(openIntent)),
         ) {
@@ -256,48 +309,136 @@ class PamSummaryWidget : GlanceAppWidget() {
                         }
                     }
                 }
-                Spacer(modifier = GlanceModifier.height(6.dp))
-                if (compact && (state is SummaryState.Available || state is SummaryState.Offline)) {
-                    Text(
-                        text = (state as? SummaryState.Available)?.monthLabel
-                            ?: (state as? SummaryState.Offline)?.monthLabel.orEmpty(),
-                        style = TextStyle(color = ColorProvider(OnInkMuted), fontSize = 10.sp),
-                        maxLines = 1,
+                Spacer(modifier = GlanceModifier.height(if (compact) 8.dp else 5.dp))
+                when (state) {
+                    SummaryState.LoggedOut -> StateCopy(strings.loggedOut)
+                    SummaryState.Loading -> StateCopy(strings.loading)
+                    SummaryState.Empty -> StateCopy(strings.empty)
+                    SummaryState.Error -> StateCopy(strings.error, emphasis = true)
+                    is SummaryState.Available -> AmountsCopy(
+                        amounts = state.amounts,
+                        strings = strings,
+                        compact = compact,
+                        updatedLabel = null,
                     )
-                    Spacer(modifier = GlanceModifier.height(2.dp))
-                }
-                Box(modifier = GlanceModifier.fillMaxWidth().height(if (compact) 64.dp else 54.dp)) {
-                    Column(
-                        modifier = GlanceModifier.fillMaxSize(),
-                        verticalAlignment = Alignment.Vertical.CenterVertically,
-                    ) {
-                        when (state) {
-                            SummaryState.LoggedOut -> StateCopy(strings.loggedOut)
-                            SummaryState.Loading -> StateCopy(strings.loading)
-                            SummaryState.Empty -> StateCopy(strings.empty)
-                            SummaryState.Error -> StateCopy(strings.error, emphasis = true)
-                            is SummaryState.Available -> CountCopy(
-                                count = state.count,
-                                label = strings.transactions,
-                            )
-                            is SummaryState.Offline -> {
-                                CountCopy(count = state.count, label = strings.transactions)
-                                if (state.updatedLabel != null) {
-                                    Spacer(modifier = GlanceModifier.height(3.dp))
-                                    Text(
-                                        text = strings.updated(state.updatedLabel),
-                                        style = TextStyle(
-                                            color = ColorProvider(OnInkMuted),
-                                            fontSize = 10.sp,
-                                        ),
-                                        maxLines = 1,
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    is SummaryState.Offline -> AmountsCopy(
+                        amounts = state.amounts,
+                        strings = strings,
+                        compact = compact,
+                        updatedLabel = state.updatedLabel,
+                    )
                 }
             }
+        }
+    }
+
+    /**
+     * 2x2 renders only the bank header and the signed net (R-07). 4x2 adds gross out/in and the
+     * comparison; the offline timestamp stays a small caption so retained data is never mistaken
+     * for fresh data (FR-102).
+     */
+    @Composable
+    private fun AmountsCopy(
+        amounts: WidgetAmounts,
+        strings: WidgetStrings,
+        compact: Boolean,
+        updatedLabel: String?,
+    ) {
+        if (compact) {
+            val netText = signedWidgetAmount(amounts.netMinor)
+            Text(
+                text = netText,
+                style = TextStyle(
+                    color = ColorProvider(OnInk),
+                    // 2x2 is 144 dp wide; keep long monthly nets inside the card instead of
+                    // clipping the only figure R-07 requires there.
+                    fontSize = when {
+                        netText.length >= 15 -> 15.sp
+                        netText.length >= 12 -> 18.sp
+                        else -> 24.sp
+                    },
+                    fontWeight = FontWeight.Bold,
+                ),
+                maxLines = 1,
+            )
+            if (updatedLabel != null) {
+                Spacer(modifier = GlanceModifier.height(2.dp))
+                Text(
+                    text = strings.updated(updatedLabel),
+                    style = TextStyle(color = ColorProvider(OnInkMuted), fontSize = 10.sp),
+                    maxLines = 1,
+                )
+            }
+            return
+        }
+
+        Row(modifier = GlanceModifier.fillMaxWidth()) {
+            Column(modifier = GlanceModifier.defaultWeight()) {
+                Text(
+                    text = strings.outflow,
+                    style = TextStyle(color = ColorProvider(OnInkMuted), fontSize = 10.sp),
+                    maxLines = 1,
+                )
+                Text(
+                    text = signedWidgetAmount(amounts.outflowMinor),
+                    style = TextStyle(
+                        color = ColorProvider(OnInk),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                    ),
+                    maxLines = 1,
+                )
+            }
+            Column(modifier = GlanceModifier.defaultWeight()) {
+                Text(
+                    text = strings.inflow,
+                    style = TextStyle(color = ColorProvider(OnInkMuted), fontSize = 10.sp),
+                    maxLines = 1,
+                )
+                Text(
+                    text = signedWidgetAmount(amounts.inflowMinor),
+                    style = TextStyle(
+                        color = ColorProvider(OnInk),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                    ),
+                    maxLines = 1,
+                )
+            }
+        }
+        Spacer(modifier = GlanceModifier.height(4.dp))
+        Row(verticalAlignment = Alignment.Vertical.Bottom) {
+            Text(
+                text = strings.net,
+                style = TextStyle(color = ColorProvider(OnInkMuted), fontSize = 10.sp),
+                maxLines = 1,
+            )
+            Spacer(modifier = GlanceModifier.width(6.dp))
+            Text(
+                text = signedWidgetAmount(amounts.netMinor),
+                style = TextStyle(
+                    color = ColorProvider(OnInk),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+                maxLines = 1,
+            )
+        }
+        if (strings.comparison != null && updatedLabel == null) {
+            Spacer(modifier = GlanceModifier.height(2.dp))
+            Text(
+                text = strings.comparison,
+                style = TextStyle(color = ColorProvider(OnInkMuted), fontSize = 10.sp),
+                maxLines = 1,
+            )
+        }
+        if (updatedLabel != null) {
+            Spacer(modifier = GlanceModifier.height(2.dp))
+            Text(
+                text = strings.updated(updatedLabel),
+                style = TextStyle(color = ColorProvider(OnInkMuted), fontSize = 9.sp),
+                maxLines = 1,
+            )
         }
     }
 
@@ -312,27 +453,6 @@ class PamSummaryWidget : GlanceAppWidget() {
             ),
             maxLines = 2,
         )
-    }
-
-    @Composable
-    private fun CountCopy(count: Int, label: String) {
-        Row(verticalAlignment = Alignment.Vertical.Bottom) {
-            Text(
-                text = count.toString(),
-                style = TextStyle(
-                    color = ColorProvider(OnInk),
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-                maxLines = 1,
-            )
-            Spacer(modifier = GlanceModifier.width(6.dp))
-            Text(
-                text = label,
-                style = TextStyle(color = ColorProvider(OnInkMuted), fontSize = 12.sp),
-                maxLines = 1,
-            )
-        }
     }
 
     @EntryPoint
@@ -360,4 +480,14 @@ object WidgetIntents {
     const val ACTION_OPEN_OVERVIEW = "com.pam.recap.action.OPEN_WIDGET_OVERVIEW"
     const val EXTRA_BANK = "com.pam.recap.extra.WIDGET_BANK"
     const val EXTRA_MONTH = "com.pam.recap.extra.WIDGET_MONTH"
+}
+
+/** `+Rp…` / `−Rp…`; zero has no sign so "Rp0" never reads as a direction (R-07/AC10). */
+internal fun signedWidgetAmount(minor: Long): String {
+    val amount = IdrFormatter.format(Money(abs(minor)))
+    return when {
+        minor > 0L -> "+$amount"
+        minor < 0L -> "−$amount"
+        else -> amount
+    }
 }

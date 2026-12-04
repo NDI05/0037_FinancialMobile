@@ -338,8 +338,6 @@
     <string name="settings_manage_mailbox">Kelola kotak masuk</string>
     <string name="settings_consent_gmail">Baca email Livin</string>
     <string name="settings_consent_ai">Analisis AI</string>
-    <string name="settings_consent_history">Riwayat persetujuan</string>
-    <string name="settings_consent_history_body">Lihat setiap keputusan beserta versi pemberitahuan dan waktunya.</string>
     <string name="settings_delete">Hapus semua data</string>
     <string name="settings_delete_body">Hapus data lokal setelah verifikasi ulang.</string>
     <string name="settings_sign_out">Keluar</string>
@@ -726,7 +724,10 @@
     <string name="widget_empty">0 transaksi tercatat</string>
     <string name="widget_error">Ringkasan belum tersedia</string>
     <string name="widget_updated">Diperbarui %1$s</string>
-    <string name="widget_transactions">transaksi</string>
+    <string name="widget_net">Arus kas bersih</string>
+    <string name="widget_inflow">Masuk</string>
+    <string name="widget_outflow">Keluar</string>
+    <string name="widget_comparison">Pengeluaran %1$s vs bulan lalu</string>
     <string name="widget_config_eyebrow">PAM Ringkasan</string>
     <string name="widget_config_title">Pilih bank untuk widget</string>
     <string name="widget_config_body">Satu widget menampilkan satu bank. Mandiri tersedia pada tahap ini.</string>
@@ -736,8 +737,8 @@
     <string name="widget_config_confirm">Tambahkan widget</string>
     <string name="widget_config_cancel">Batal</string>
     <string name="widget_preview_month">November 2026</string>
-    <string name="widget_preview_count">42 transaksi</string>
-    <string name="widget_preview_subtitle">Ringkasan bulan ini</string>
+    <string name="widget_preview_count">+Rp1.250.000</string>
+    <string name="widget_preview_subtitle">Arus kas bersih bulan ini</string>
     <string name="update_status_last_success_short">Terakhir: %1$s</string>
 
     <string name="transactions_classify_preparing">Menyiapkan transaksi…</string>
@@ -752,7 +753,6 @@
     <string name="transactions_classify_review_only">%1$d transaksi perlu kategori manual karena AI belum bisa menentukannya. Tidak ada data yang dikirim ulang.</string>
     <string name="settings_section_access">Akses aplikasi</string>
     <string name="settings_access_notifications_body">Izinkan notifikasi lokal untuk transaksi baru.</string>
-    <string name="settings_access_history_body">Lihat catatan izin Gmail, analisis, dan kategorisasi.</string>
     <string name="analysis_no_data">Analisis butuh transaksi pada bulan ini. Sinkronkan Gmail atau tambahkan transaksi dulu, lalu buka Analisis lagi.</string>
     <string name="transactions_classify_none">Tidak ada transaksi yang memenuhi syarat kategorisasi AI.</string>
     <string name="transactions_classify_manual">Transaksi manual yang dibiarkan "Belum berkategori" tidak dikirim ke AI. Pilih kategori lewat detail transaksi.</string>

@@ -37,7 +37,9 @@ enum class WidgetSnapshotStatus {
  * Owner-scoped, month-scoped widget aggregate in private storage.
  *
  * [confirmed] is only true after the server (or the local database) actually answered; that is what
- * separates "0 transaksi tercatat" from "Ringkasan belum tersedia".
+ * separates "0 transaksi tercatat" from "Ringkasan belum tersedia". R-07 needs the signed net cash
+ * flow for 2×2 and the gross in/out plus comparison for 4×2, so the aggregate now keeps those IDR
+ * amounts — still only monthly totals, never a transaction row, merchant, account number or email.
  */
 data class WidgetSnapshot(
     val ownerId: String,
@@ -47,11 +49,21 @@ data class WidgetSnapshot(
     val status: WidgetSnapshotStatus,
     val updatedAtEpochMs: Long?,
     val confirmed: Boolean,
+    val grossInflowMinor: Long? = null,
+    val grossOutflowMinor: Long? = null,
+    val netCashFlowMinor: Long? = null,
+    /** Previous month's gross outflow, only when that month was comparable (had rows). */
+    val previousOutflowMinor: Long? = null,
 ) {
-    val hasCount: Boolean get() = transactionCount != null
+    /** R-07: a snapshot without amounts cannot render the 2×2 net figure. */
+    val hasAmounts: Boolean get() = netCashFlowMinor != null
 
     fun asLoading(): WidgetSnapshot = copy(
         transactionCount = null,
+        grossInflowMinor = null,
+        grossOutflowMinor = null,
+        netCashFlowMinor = null,
+        previousOutflowMinor = null,
         status = WidgetSnapshotStatus.LOADING,
         confirmed = false,
     )

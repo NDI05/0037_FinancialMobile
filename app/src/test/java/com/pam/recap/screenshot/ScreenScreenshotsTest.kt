@@ -90,8 +90,6 @@ import com.pam.recap.ui.feature.gmail.GmailConnectScreen
 import com.pam.recap.ui.feature.gmail.GmailConnectViewModel
 import com.pam.recap.ui.feature.overview.OverviewScreen
 import com.pam.recap.ui.feature.overview.OverviewViewModel
-import com.pam.recap.ui.feature.settings.ConsentHistoryScreen
-import com.pam.recap.ui.feature.settings.ConsentHistoryViewModel
 import com.pam.recap.ui.feature.settings.DataDeletionScreen
 import com.pam.recap.ui.feature.settings.DataDeletionViewModel
 import com.pam.recap.ui.feature.settings.SettingsScreen
@@ -436,7 +434,6 @@ class ScreenScreenshotsTest {
 
         shot("06b-settings-demo-purge") {
             SettingsScreen(
-                onOpenConsentHistory = {},
                 onOpenCategories = {},
                 onOpenDeletion = {},
                 onSignedOut = {},
@@ -469,24 +466,11 @@ class ScreenScreenshotsTest {
 
         shot("06-settings") {
             SettingsScreen(
-                onOpenConsentHistory = {},
                 onOpenCategories = {},
                 onOpenDeletion = {},
                 onSignedOut = {},
                 viewModel = viewModel,
             )
-        }
-    }
-
-    // ---------------------------------------------------------------------------------------
-    // 07 Consent history
-    // ---------------------------------------------------------------------------------------
-    @Test
-    fun consentHistory() {
-        val viewModel = ConsentHistoryViewModel(sessions = sessions, consents = consents)
-
-        shot("07-consent-history") {
-            ConsentHistoryScreen(onBack = {}, viewModel = viewModel)
         }
     }
 

@@ -46,7 +46,6 @@ import com.pam.recap.ui.feature.gmail.GmailConnectScreen
 import com.pam.recap.ui.feature.gmail.GmailLinkScreen
 import com.pam.recap.ui.feature.onboarding.OnboardingScreen
 import com.pam.recap.ui.feature.overview.OverviewScreen
-import com.pam.recap.ui.feature.settings.ConsentHistoryScreen
 import com.pam.recap.ui.feature.settings.DataDeletionScreen
 import com.pam.recap.ui.feature.settings.DeletionStatusScreen
 import com.pam.recap.ui.feature.settings.BankSettingsScreen
@@ -311,7 +310,6 @@ fun PamNavHost(
 
                 composable<PamDestination.Settings> {
                     SettingsScreen(
-                        onOpenConsentHistory = { navController.navigate(PamDestination.ConsentHistory) },
                         onOpenBanks = { navController.navigate(PamDestination.BankSettings) },
                         onOpenCategories = { navController.navigate(PamDestination.CategoryManagement) },
                         onOpenDeletion = { navController.navigate(PamDestination.DataDeletion) },
@@ -326,10 +324,6 @@ fun PamNavHost(
 
                 composable<PamDestination.CategoryManagement> {
                     CategoryManagementScreen(onBack = { navController.popBackStack() })
-                }
-
-                composable<PamDestination.ConsentHistory> {
-                    ConsentHistoryScreen(onBack = { navController.popBackStack() })
                 }
 
                 composable<PamDestination.DataDeletion> {

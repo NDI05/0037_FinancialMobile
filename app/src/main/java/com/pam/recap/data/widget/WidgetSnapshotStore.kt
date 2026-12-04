@@ -11,7 +11,8 @@ import javax.inject.Singleton
  *
  * SharedPreferences is intentionally used instead of Room/DataStore: the launcher asks for the
  * snapshot from a non-UI process path where a synchronous, tiny read is the cheapest correct
- * option, and the values are aggregates only — no transaction rows, amounts or identities.
+ * option. R-07 needs the monthly net and gross figures, so those aggregates are stored too — never
+ * transaction rows, merchants or identities.
  */
 @Singleton
 class WidgetSnapshotStore @Inject constructor(
@@ -39,6 +40,10 @@ class WidgetSnapshotStore @Inject constructor(
             status = status,
             updatedAtEpochMs = updatedAt,
             confirmed = prefs.getBoolean(KEY_CONFIRMED, false),
+            grossInflowMinor = readLong(KEY_INFLOW),
+            grossOutflowMinor = readLong(KEY_OUTFLOW),
+            netCashFlowMinor = readLong(KEY_NET),
+            previousOutflowMinor = readLong(KEY_PREV_OUTFLOW),
         )
     }
 
@@ -54,6 +59,10 @@ class WidgetSnapshotStore @Inject constructor(
                 if (count == null) remove(KEY_COUNT) else putInt(KEY_COUNT, count)
                 val updatedAt = snapshot.updatedAtEpochMs
                 if (updatedAt == null) remove(KEY_UPDATED_AT) else putLong(KEY_UPDATED_AT, updatedAt)
+                writeLong(KEY_INFLOW, snapshot.grossInflowMinor)
+                writeLong(KEY_OUTFLOW, snapshot.grossOutflowMinor)
+                writeLong(KEY_NET, snapshot.netCashFlowMinor)
+                writeLong(KEY_PREV_OUTFLOW, snapshot.previousOutflowMinor)
             }
             .apply()
     }
@@ -68,6 +77,10 @@ class WidgetSnapshotStore @Inject constructor(
             .remove(KEY_STATUS)
             .remove(KEY_CONFIRMED)
             .remove(KEY_UPDATED_AT)
+            .remove(KEY_INFLOW)
+            .remove(KEY_OUTFLOW)
+            .remove(KEY_NET)
+            .remove(KEY_PREV_OUTFLOW)
             .apply()
     }
 
@@ -89,6 +102,13 @@ class WidgetSnapshotStore @Inject constructor(
 
     private fun widgetBankKey(appWidgetId: Int): String = "widget_bank_$appWidgetId"
 
+    private fun readLong(key: String): Long? =
+        if (prefs.contains(key)) prefs.getLong(key, 0L) else null
+
+    private fun android.content.SharedPreferences.Editor.writeLong(key: String, value: Long?) {
+        if (value == null) remove(key) else putLong(key, value)
+    }
+
     private companion object {
         const val PREFS_NAME = "pam_widget_snapshot"
         const val KEY_OWNER = "owner_id"
@@ -98,5 +118,9 @@ class WidgetSnapshotStore @Inject constructor(
         const val KEY_STATUS = "status"
         const val KEY_CONFIRMED = "confirmed"
         const val KEY_UPDATED_AT = "updated_at"
+        const val KEY_INFLOW = "gross_inflow_minor"
+        const val KEY_OUTFLOW = "gross_outflow_minor"
+        const val KEY_NET = "net_cash_flow_minor"
+        const val KEY_PREV_OUTFLOW = "previous_outflow_minor"
     }
 }

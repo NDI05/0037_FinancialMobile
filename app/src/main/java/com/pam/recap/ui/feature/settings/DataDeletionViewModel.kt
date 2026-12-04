@@ -3,13 +3,9 @@ package com.pam.recap.ui.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pam.recap.core.result.Outcome
-import com.pam.recap.domain.model.Consent
-import com.pam.recap.domain.model.ConsentPurpose
 import com.pam.recap.domain.model.DeletionRequest
-import com.pam.recap.domain.model.DeletionResult
 import com.pam.recap.domain.model.GoogleSignInResult
 import com.pam.recap.domain.repository.AccountRepository
-import com.pam.recap.domain.repository.ConsentRepository
 import com.pam.recap.domain.repository.DeletionRepository
 import com.pam.recap.domain.repository.GoogleSignInGateway
 import com.pam.recap.domain.repository.SessionRepository
@@ -17,45 +13,12 @@ import com.pam.recap.domain.usecase.RequestDeletionUseCase
 import com.pam.recap.domain.usecase.WithdrawAiConsentUseCase
 import com.pam.recap.domain.model.NoticeVersion
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.time.Instant
-
-/** FR-03/FR-49 consent ledger history. */
-data class ConsentHistoryUiState(
-    val isLoading: Boolean = true,
-    val entries: List<Consent> = emptyList(),
-)
-
-/** FR-49: the append-only ledger, newest first, with purpose, notice version and decision. */
-@OptIn(ExperimentalCoroutinesApi::class)
-@HiltViewModel
-class ConsentHistoryViewModel @Inject constructor(
-    sessions: SessionRepository,
-    consents: ConsentRepository,
-) : ViewModel() {
-
-    val state: StateFlow<ConsentHistoryUiState> = sessions.observe()
-        .filterNotNull()
-        .flatMapLatest { session ->
-            consents.observeLedger(session.ownerId).let { ledger ->
-                combine(ledger, flowOf(Unit)) { entries, _ ->
-                    ConsentHistoryUiState(isLoading = false, entries = entries)
-                }
-            }
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ConsentHistoryUiState())
-}
 
 /** R-08 deletion flow: explain → type HAPUS + re-authenticate → accepted → receipt status. */
 data class DataDeletionUiState(
