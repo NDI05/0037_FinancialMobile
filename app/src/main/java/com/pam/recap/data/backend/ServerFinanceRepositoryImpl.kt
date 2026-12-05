@@ -182,9 +182,10 @@ class ServerFinanceRepositoryImpl @Inject constructor(
         limit: Int,
         cursor: String?,
         bankId: String?,
+        source: String?,
     ): Outcome<ServerTransactionPage> = when (
         val result = api.searchTransactions(
-            ownerId, month.id(), query, categoryId, direction, limit, cursor, bankId,
+            ownerId, month.id(), query, categoryId, direction, limit, cursor, bankId, source,
         )
     ) {
         is Outcome.Success -> wireMap {

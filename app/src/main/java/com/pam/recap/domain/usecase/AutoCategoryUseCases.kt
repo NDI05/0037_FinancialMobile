@@ -301,10 +301,17 @@ class AutoCategoryUseCase @Inject constructor(
     }
 
     private fun fail(error: AppError): CategoryQueueSnapshot {
+        // Preserve the domain rule for a validation failure: `category_unavailable` tells the owner
+        // the classifier is switched off, while the bare kind ("validation") only produced the
+        // generic "Pembaruan terakhir gagal" line with no next step.
+        val code = when (error) {
+            is AppError.Validation -> error.rule
+            else -> error.kind.name.lowercase()
+        }
         val snapshot = status.snapshot.value.copy(
             phase = CategoryQueuePhase.NEEDS_ATTENTION,
             lastCheckedAt = clock.now(),
-            errorCode = error.kind.name.lowercase(),
+            errorCode = code,
         )
         status.update { snapshot }
         return snapshot

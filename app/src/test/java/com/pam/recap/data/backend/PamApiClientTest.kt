@@ -131,6 +131,36 @@ class PamApiClientTest {
     }
 
     @Test
+    fun `transaction search forwards every contract predicate including source`() = runTest {
+        server.enqueue(
+            json(
+                200,
+                """{"items":[],"nextCursor":null,"search":{"scanned":0,"truncated":false}}""",
+            ),
+        )
+
+        val result = client.searchTransactions(
+            ownerId = "u_1",
+            monthId = "2026-11",
+            query = "kopi",
+            categoryId = "cat_food",
+            direction = "DEBIT",
+            limit = 50,
+            cursor = null,
+            bankId = "b_mandiri",
+            source = "EMAIL",
+        ) as Outcome.Success
+
+        val request = server.takeRequest()
+        assertEquals(
+            "/v1/transactions?month=2026-11&limit=50&q=kopi&categoryId=cat_food&direction=DEBIT" +
+                "&bankId=b_mandiri&source=EMAIL",
+            request.path,
+        )
+        assertEquals(0, result.value.search?.scanned)
+    }
+
+    @Test
     fun `gmail status maps a runtime disabled backend to its own rule`() = runTest {
         server.enqueue(
             json(503, """{"code":"gmail_disabled","message":"Gmail integration is not enabled"}"""),

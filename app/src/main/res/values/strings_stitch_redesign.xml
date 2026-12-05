@@ -58,6 +58,7 @@
 
     <string name="analysis_primary_insight">Insight utama</string>
     <string name="analysis_primary_expense_label">Pengeluaran bulan ini</string>
+    <string name="analysis_coverage_unclassified">%1$d dari %2$d transaksi belum terkategori</string>
     <string name="analysis_primary_body">%1$s dari %2$d transaksi pada bulan ini.</string>
     <string name="analysis_spending_by_category">Pengeluaran per kategori</string>
     <string name="analysis_concise_findings">Temuan ringkas</string>

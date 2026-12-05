@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import com.pam.recap.R
@@ -16,6 +17,7 @@ import com.pam.recap.core.time.RetentionWindow
 import com.pam.recap.ui.components.UpdateStatusPill
 import com.pam.recap.ui.theme.PamTheme
 import kotlin.time.Instant
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -122,6 +124,69 @@ class UpdateStatusLabelsTest {
 
         compose.onNodeWithText(context.getString(R.string.update_status_sync_retry))
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun `a failed category drain shows category copy and a dedicated retry, not a gmail failure`() {
+        var retries = 0
+        compose.setContent {
+            PamTheme {
+                UpdateStatusSheet(
+                    status = UpdateStatusUi(
+                        headline = UpdateHeadline.NEEDS_ATTENTION,
+                        categoryPhase = com.pam.recap.domain.model.CategoryQueuePhase.NEEDS_ATTENTION,
+                        attention = listOf(
+                            AttentionItem("permission_required", AttentionItem.Scope.CATEGORIES),
+                        ),
+                    ),
+                    now = Instant.parse("2026-11-24T06:26:59Z"),
+                    onDismiss = {},
+                    onRetryCategories = { retries++ },
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+
+        val categoryLine = context.getString(
+            R.string.update_status_attention_categories,
+            context.getString(R.string.update_status_reason_category_permission),
+        )
+        compose.onNodeWithText(categoryLine).assertIsDisplayed()
+        compose.onNodeWithText(
+            context.getString(
+                R.string.update_status_attention_categories,
+                context.getString(R.string.update_status_reason_permission),
+            ),
+        ).assertDoesNotExist()
+
+        compose.onNodeWithText(context.getString(R.string.update_status_category_retry))
+            .assertIsDisplayed()
+            .performClick()
+        assertEquals(1, retries)
+    }
+
+    @Test
+    fun `a transaction failure does not offer the category retry`() {
+        compose.setContent {
+            PamTheme {
+                UpdateStatusSheet(
+                    status = UpdateStatusUi(
+                        headline = UpdateHeadline.NEEDS_ATTENTION,
+                        attention = listOf(
+                            AttentionItem("permission_required", AttentionItem.Scope.TRANSACTIONS),
+                        ),
+                    ),
+                    now = Instant.parse("2026-11-24T06:26:59Z"),
+                    onDismiss = {},
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+
+        compose.onNodeWithText(context.getString(R.string.update_status_category_retry))
+            .assertDoesNotExist()
     }
 
     @Test

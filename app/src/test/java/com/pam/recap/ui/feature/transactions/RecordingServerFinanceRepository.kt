@@ -35,6 +35,7 @@ internal data class SearchCall(
     val categoryId: String?,
     val direction: String?,
     val bankId: String? = null,
+    val source: String? = null,
 )
 
 /**
@@ -93,8 +94,9 @@ internal open class RecordingServerFinanceRepository : ServerFinanceRepository {
         limit: Int,
         cursor: String?,
         bankId: String?,
+        source: String?,
     ): Outcome<ServerTransactionPage> {
-        val call = SearchCall(ownerId, query, month, cursor, limit, categoryId, direction, bankId)
+        val call = SearchCall(ownerId, query, month, cursor, limit, categoryId, direction, bankId, source)
         searchCalls += call
         suspendBeforeSearch?.invoke(call)
         return pageProvider(call)
