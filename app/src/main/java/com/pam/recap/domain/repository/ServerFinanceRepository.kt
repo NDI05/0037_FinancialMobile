@@ -233,7 +233,9 @@ interface ServerFinanceRepository {
     /**
      * One server-side page of a filtered search. The cursor belongs to the exact query/month: the
      * caller must drop it whenever any filter changes. A non-null [bankId] narrows the rows to one
-     * owner bank; the server rejects a bank that does not belong to this owner.
+     * owner bank; the server rejects a bank that does not belong to this owner. [source] is the
+     * contract's MANUAL/EMAIL predicate, so a source chip narrows the query instead of only the
+     * already-loaded page.
      */
     suspend fun searchMonth(
         ownerId: String,
@@ -244,6 +246,7 @@ interface ServerFinanceRepository {
         limit: Int = 50,
         cursor: String? = null,
         bankId: String? = null,
+        source: String? = null,
     ): Outcome<ServerTransactionPage> = listMonth(ownerId, month, limit, cursor)
 
     suspend fun updateTransaction(

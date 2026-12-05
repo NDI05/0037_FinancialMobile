@@ -62,9 +62,8 @@ data class TransactionsUiState(
     /** The selected owner bank; null is the explicit "Semua bank" filter. */
     val bankId: String? = null,
     /**
-     * Manual vs Livin mail. Kept client-side because the paged search contract has no source
-     * predicate; the chip therefore narrows the rows already loaded and the paging footer stays the
-     * honest way to look for more (documented gap, see STITCH_IMPLEMENTATION_MAP).
+     * Manual vs Livin mail. In server mode this is the contract's `source` predicate, so paging
+     * continues inside the filtered set; the legacy/Room path still narrows the loaded rows.
      */
     val source: TransactionSource? = null,
     val query: String = "",
@@ -195,6 +194,7 @@ class TransactionsViewModel @Inject constructor(
         val categoryId: String?,
         val direction: String?,
         val bankId: String?,
+        val source: String?,
     )
 
     private data class ScreenFilters(
@@ -204,6 +204,7 @@ class TransactionsViewModel @Inject constructor(
         val direction: Direction?,
         val query: String,
         val bankId: String?,
+        val source: TransactionSource?,
     )
 
     private data class QueryInput(
@@ -214,6 +215,7 @@ class TransactionsViewModel @Inject constructor(
         val direction: Direction?,
         val query: String,
         val bankId: String?,
+        val source: TransactionSource?,
     )
 
     init {
@@ -242,8 +244,8 @@ class TransactionsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            // The source chip does not change the query (the contract has no source predicate), so
-            // it is published straight into the state and re-derived from the loaded rows.
+            // The chip is published immediately for feedback; in server mode the filter combine
+            // below also restarts the page so the predicate is applied by the server.
             source.collect { value -> _state.update { it.copy(source = value) } }
         }
         viewModelScope.launch {
@@ -292,10 +294,12 @@ class TransactionsViewModel @Inject constructor(
                     direction,
                     query,
                 ) { selectedMonth, day, cat, dir, text ->
-                    ScreenFilters(selectedMonth, day, cat, dir, text, bankId = null)
+                    ScreenFilters(selectedMonth, day, cat, dir, text, bankId = null, source = null)
                 },
-                bank,
-            ) { screen, bankId -> screen.copy(bankId = bankId) }
+                combine(bank, source) { bankId, selectedSource -> bankId to selectedSource },
+            ) { screen, (bankId, selectedSource) ->
+                screen.copy(bankId = bankId, source = selectedSource)
+            }
             combine(sessions.observe().filterNotNull(), filters, refreshTick) { session, screen, _ ->
                 QueryInput(
                     ownerId = session.ownerId,
@@ -305,6 +309,7 @@ class TransactionsViewModel @Inject constructor(
                     direction = screen.direction,
                     query = screen.query,
                     bankId = screen.bankId,
+                    source = screen.source,
                 )
             }.collect { input -> requestLoad(input) }
         }
@@ -498,6 +503,7 @@ class TransactionsViewModel @Inject constructor(
             limit = TRANSACTIONS_PAGE_SIZE,
             cursor = null,
             bankId = input.bankId,
+            source = input.source?.name,
         )
         if (requestGeneration != generation.get()) return
 
@@ -522,6 +528,7 @@ class TransactionsViewModel @Inject constructor(
                     categoryId = categoryId,
                     direction = input.direction?.name,
                     bankId = input.bankId,
+                    source = input.source?.name,
                 )
                 serverPageKey = key
                 serverCursor = page.value.nextCursor
@@ -563,6 +570,7 @@ class TransactionsViewModel @Inject constructor(
                 limit = TRANSACTIONS_PAGE_SIZE,
                 cursor = cursor,
                 bankId = key.bankId,
+                source = key.source,
             )
             if (requestGeneration != generation.get()) return@launch
             when (page) {
@@ -583,6 +591,7 @@ class TransactionsViewModel @Inject constructor(
                             direction = current.direction,
                             query = current.query,
                             bankId = key.bankId,
+                            source = current.source,
                         ),
                         allItems = merged,
                         hasMore = page.value.nextCursor != null,

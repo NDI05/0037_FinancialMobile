@@ -239,6 +239,8 @@ class PamApiClient @Inject constructor(
         limit: Int,
         cursor: String?,
         bankId: String? = null,
+        /** MANUAL/EMAIL; the contract has carried this predicate since slice 1. */
+        source: String? = null,
     ): Outcome<RemoteTransactionPage> {
         val base = config.endpoint("/v1/transactions")
             ?: return Outcome.Failure(AppError.Configuration("backend_not_configured"))
@@ -250,6 +252,7 @@ class PamApiClient @Inject constructor(
                 categoryId?.takeIf { it.isNotBlank() }?.let { addQueryParameter("categoryId", it) }
                 direction?.takeIf { it.isNotBlank() }?.let { addQueryParameter("direction", it) }
                 bankId?.takeIf { it.isNotBlank() }?.let { addQueryParameter("bankId", it) }
+                source?.takeIf { it.isNotBlank() }?.let { addQueryParameter("source", it) }
                 cursor?.takeIf { it.isNotBlank() }?.let { addQueryParameter("cursor", it) }
             }
             .build()
