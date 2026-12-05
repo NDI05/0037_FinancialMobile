@@ -181,27 +181,43 @@ class OverviewViewModel @Inject constructor(
      * Applies the bank and month captured by a widget tap (FR-101). The month is clamped to the
      * retention window; a bank that is no longer active is ignored, so the screen keeps the
      * owner's valid scope instead of showing an empty card.
+     *
+     * Returns false while the overview is still on its loading shell. The caller must retry after
+     * cards/banks arrive: consuming the widget scope against an empty card list used to fall back
+     * to the first bank (Mandiri) and then mark the scope as applied forever. Returning true means
+     * the scope was applied, or that the requested bank/month is definitively unusable.
      */
-    fun applyInitialScope(monthId: String?, bankId: String?) {
-        viewModelScope.launch {
-            val ownerId = sessions.current()?.ownerId
-            // The bank must be committed before the month change starts its reload. The reload
-            // reads `activeBank.current()` to choose a card, so selecting the bank afterwards races
-            // and can leave the widget's Jago tap showing Mandiri (observed on Xiaomi, 5 Dec 2026).
-            bankId?.takeIf { it.isNotBlank() }?.let { requested ->
-                val resolved = resolveWidgetBankId(requested, state.value.banks) ?: return@let
-                val card = state.value.cards.firstOrNull { it.bankId == resolved } ?: return@let
-                selectedBankId.value = card.bankId
-                if (ownerId != null) activeBank.select(ownerId, card.bankId, card.bankName)
-            }
-            monthId?.takeIf { it.isNotBlank() }?.let { raw ->
-                JakartaMonth.parse(raw)?.let { requested ->
-                    val clamped = window().clamp(requested)
-                    month.value = clamped
-                    if (ownerId != null) activeMonth.select(ownerId, clamped)
+    suspend fun applyInitialScope(monthId: String?, bankId: String?): Boolean {
+        val snapshot = state.value
+        if (snapshot.isLoading) return false
+        val ownerId = sessions.current()?.ownerId
+        var bankReady = true
+        // The bank must be committed before the month change starts its reload. The reload reads
+        // `activeBank.current()` to choose a card, so selecting the bank afterwards races and can
+        // leave the widget's Jago tap showing Mandiri (observed on Xiaomi, 5 Dec 2026).
+        bankId?.takeIf { it.isNotBlank() }?.let { requested ->
+            val resolved = resolveWidgetBankId(requested, snapshot.banks)
+            val card = resolved?.let { id -> snapshot.cards.firstOrNull { it.bankId == id } }
+            when {
+                // No active bank carries this key (archived/unknown): keep the owner's bank.
+                resolved == null -> Unit
+                // The bank exists but its card is not in this emission yet. Report not-ready so the
+                // caller retries after the cards arrive instead of marking the scope as applied.
+                card == null -> bankReady = false
+                else -> {
+                    selectedBankId.value = card.bankId
+                    if (ownerId != null) activeBank.select(ownerId, card.bankId, card.bankName)
                 }
             }
         }
+        monthId?.takeIf { it.isNotBlank() }?.let { raw ->
+            JakartaMonth.parse(raw)?.let { requested ->
+                val clamped = window().clamp(requested)
+                month.value = clamped
+                if (ownerId != null) activeMonth.select(ownerId, clamped)
+            }
+        }
+        return bankReady
     }
 
     /** Re-emits the month so a failed summary request can be retried without leaving the tab. */

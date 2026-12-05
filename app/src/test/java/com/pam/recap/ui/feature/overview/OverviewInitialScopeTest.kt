@@ -30,6 +30,9 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import kotlin.time.Instant
@@ -60,7 +63,7 @@ class OverviewInitialScopeTest {
 
         val widgetMonth = testMonth.previous()
         // The widget stores the reviewed stable key, not the owner bank id.
-        vm.applyInitialScope(monthId = widgetMonth.id(), bankId = "jago")
+        assertTrue(vm.applyInitialScope(monthId = widgetMonth.id(), bankId = "jago"))
 
         val state = withTimeout(5_000) {
             vm.state.first { it.selectedBankId == jago.id && it.month == widgetMonth }
@@ -72,13 +75,52 @@ class OverviewInitialScopeTest {
     }
 
     @Test
+    fun `a widget scope seen before the cards waits instead of falling back`() = runTest {
+        val bankStore = ActiveBankStore()
+        val monthStore = ActiveMonthStore()
+        val vm = viewModel(bankStore, monthStore)
+        val widgetMonth = testMonth.previous()
+
+        // The first state is the loading shell with no cards yet. Consuming the widget scope here
+        // is the second half of the cold-tap bug: Jago is silently dropped and the first card
+        // (Mandiri) wins. The view model must report "not applied" and let the screen retry.
+        assertFalse(vm.applyInitialScope(monthId = widgetMonth.id(), bankId = "jago"))
+        assertEquals(null, vm.state.value.selectedBankId)
+
+        withTimeout(5_000) { vm.state.first { it.cards.size == 2 && it.summary != null } }
+
+        assertTrue(vm.applyInitialScope(monthId = widgetMonth.id(), bankId = "jago"))
+        val state = withTimeout(5_000) {
+            vm.state.first { it.selectedBankId == jago.id && it.month == widgetMonth }
+        }
+        assertEquals(jago.id, state.selectedBankId)
+        assertEquals(jago.id, bankStore.current("u_owner")?.bankId)
+    }
+
+    @Test
+    fun `an out of window month is clamped and the bank still applies`() = runTest {
+        val bankStore = ActiveBankStore()
+        val vm = viewModel(bankStore, ActiveMonthStore())
+        withTimeout(5_000) { vm.state.first { it.cards.size == 2 && it.summary != null } }
+
+        val tooOld = generateSequence(testMonth) { it.previous() }.drop(24).first()
+        val expected = vm.window().clamp(tooOld)
+        assertNotEquals(tooOld, expected)
+
+        assertTrue(vm.applyInitialScope(monthId = tooOld.id(), bankId = "jago"))
+
+        assertEquals(jago.id, vm.state.value.selectedBankId)
+        assertEquals(expected, vm.state.value.month)
+    }
+
+    @Test
     fun `an archived bank id keeps the resolved bank`() = runTest {
         val vm = viewModel(ActiveBankStore(), ActiveMonthStore())
         val initial = withTimeout(5_000) {
             vm.state.first { it.cards.size == 2 && it.summary != null }
         }
 
-        vm.applyInitialScope(monthId = testMonth.id(), bankId = "b_archived")
+        assertTrue(vm.applyInitialScope(monthId = testMonth.id(), bankId = "b_archived"))
 
         assertEquals(initial.selectedBankId, vm.state.value.selectedBankId)
     }
