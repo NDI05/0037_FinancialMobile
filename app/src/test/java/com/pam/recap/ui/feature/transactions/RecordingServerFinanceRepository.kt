@@ -65,6 +65,7 @@ internal open class RecordingServerFinanceRepository : ServerFinanceRepository {
     var deleteOutcome: Outcome<Unit>? = null
 
     var summaryOutcome: Outcome<MonthlySummary>? = null
+    var categoriesOutcome: Outcome<List<ServerCategory>>? = null
 
     private val writeSignals = CompletableDeferred<Unit>()
 
@@ -77,7 +78,7 @@ internal open class RecordingServerFinanceRepository : ServerFinanceRepository {
     )
 
     override suspend fun categories(ownerId: String): Outcome<List<ServerCategory>> =
-        Outcome.Success(serverCategories)
+        categoriesOutcome ?: Outcome.Success(serverCategories)
 
     override suspend fun get(ownerId: String, transactionId: String): Outcome<Transaction> {
         getCalls += 1
