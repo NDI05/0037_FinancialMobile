@@ -882,7 +882,7 @@ daftar kategori tidak lagi disamakan dengan filter tidak ditemukan (`96d9174`), 
 tampil saat baris lama dipertahankan (`f33a6f1`), dan judul English tidak lagi menyebut email
 (`88b26ee`). Remote code tip `88b26ee` pada `origin/work/sprint5-feature` (basis
 `feat/sprint-5-android` `5d2b5ee`). Gate: **801 tes/0 gagal/0 error/0 skipped**, `assembleDebug`
-PASS, APK debug 50.065.455 B sha256 `97d846a3c332…`. UAT Xiaomi **NOT RUN** pada tugas ini;
+PASS, lint **0 error/307 warning/1 hint**, APK debug 50.065.455 B sha256 `97d846a3c332…`. UAT Xiaomi **NOT RUN** pada tugas ini;
 checklist langkah dan keputusan produk terbuka (filter hari FR-27, label retry kategori, rute kata
 sandi, retensi cadangan, hero Analisis, Gmail hosted belum tertaut) ada di
 [SPRINT5_DEFECT_FIXES_2026-12-05](../evidence/SPRINT5_DEFECT_FIXES_2026-12-05.md).

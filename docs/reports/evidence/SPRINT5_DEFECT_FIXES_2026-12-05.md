@@ -30,6 +30,7 @@ ditambahkan setelah commit kode tersebut.
 |---|---|---|
 | `:app:testDebugUnitTest` penuh | **PASS — 801 tes, 0 gagal, 0 error, 0 skipped** | 791 tes baseline + 10 tes baru |
 | `:app:assembleDebug` | **PASS** | APK debug 50.065.455 B, sha256 `97d846a3c332…` |
+| `:app:lintDebug` | **PASS — 0 error, 307 warning, 1 hint** | Baseline 308 warning; tidak ada error baru |
 | UAT Xiaomi | **NOT RUN** | Tugas ini tidak memakai perangkat; checklist di bawah untuk QA |
 | Backend | Tidak diubah | Hanya dibaca untuk verifikasi kontrak |
 
