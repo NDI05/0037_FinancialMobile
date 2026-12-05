@@ -688,6 +688,8 @@
     <string name="notification_group_title">%1$d new transactions recorded</string>
     <string name="notification_group_body">Open Finance Mobile to see the transactions</string>
     <string name="widget_description">This month\'s Mandiri transaction summary.</string>
+    <string name="widget_4x2_label">Summary 4x2</string>
+    <string name="widget_4x2_description">One bank at a glance: WIB month, outflow, inflow, and net cash flow.</string>
     <string name="widget_preview_description">PAM summary widget preview</string>
     <string name="widget_logged_out">Sign in to see your summary</string>
     <string name="widget_loading">Loading summary…</string>
@@ -701,7 +703,7 @@
     <string name="widget_config_eyebrow">PAM Summary</string>
     <string name="widget_config_title">Choose a bank for the widget</string>
     <string name="widget_config_body">One widget shows one bank. Pick the bank you want to display.</string>
-    <string name="widget_config_preview">Jago and BRI are available as design previews only.</string>
+    <string name="widget_config_preview">This bank choice applies only to the widget being added.</string>
     <string name="widget_config_available">Available</string>
     <string name="widget_config_unavailable">Preview — not available yet</string>
     <string name="widget_config_confirm">Add widget</string>

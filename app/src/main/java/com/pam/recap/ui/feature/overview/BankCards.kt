@@ -168,7 +168,10 @@ fun BankCards(
         if (pagerState.currentPage != target) pagerState.animateScrollToPage(target)
     }
     LaunchedEffect(pagerState, cards) {
-        snapshotFlow { pagerState.currentPage }.collect { page ->
+        // Publish only the settled page. Collecting `currentPage` also fires for intermediate pages
+        // during a programmatic scroll, which writes the old bank back and leaves the carousel
+        // stuck between two cards (seen after a widget tap opened Jago).
+        snapshotFlow { pagerState.settledPage }.collect { page ->
             cards.getOrNull(page)?.let(onSelectBank)
         }
     }

@@ -711,6 +711,8 @@
     <string name="notification_group_title">%1$d transaksi baru tercatat</string>
     <string name="notification_group_body">Buka Finance Mobile untuk melihat transaksi</string>
     <string name="widget_description">Ringkasan transaksi Mandiri bulan ini.</string>
+    <string name="widget_4x2_label">Ringkasan 4x2</string>
+    <string name="widget_4x2_description">Ringkasan satu bank: bulan WIB, keluar, masuk, dan arus kas bersih.</string>
     <string name="widget_preview_description">Pratinjau widget PAM Ringkasan</string>
     <string name="widget_logged_out">Masuk untuk melihat ringkasan</string>
     <string name="widget_loading">Memuat ringkasan…</string>
@@ -724,7 +726,7 @@
     <string name="widget_config_eyebrow">PAM Ringkasan</string>
     <string name="widget_config_title">Pilih bank untuk widget</string>
     <string name="widget_config_body">Satu widget menampilkan satu bank. Pilih bank yang ingin ditampilkan.</string>
-    <string name="widget_config_preview">Jago dan BRI baru tersedia sebagai pratinjau desain.</string>
+    <string name="widget_config_preview">Pilihan bank ini hanya berlaku untuk widget yang sedang dipasang.</string>
     <string name="widget_config_available">Tersedia</string>
     <string name="widget_config_unavailable">Pratinjau — belum tersedia</string>
     <string name="widget_config_confirm">Tambahkan widget</string>
