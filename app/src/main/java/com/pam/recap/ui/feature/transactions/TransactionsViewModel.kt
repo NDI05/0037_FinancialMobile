@@ -477,21 +477,39 @@ class TransactionsViewModel @Inject constructor(
         val categoryId = if (input.category == null) {
             null
         } else {
-            val resolved = resolveCategoryId(repo, input.ownerId, input.category)
-            if (requestGeneration != generation.get()) return
-            if (resolved == null) {
-                _state.update {
-                    it.copy(
-                        isLoading = false,
-                        isRefreshing = false,
-                        error = AppError.NotFound("server_category_filter_unavailable"),
-                        items = if (keepPrevious) it.items else emptyList(),
-                        hasMore = false,
-                    )
+            when (val resolved = resolveCategoryId(repo, input.ownerId, input.category)) {
+                is CategoryResolution.Failed -> {
+                    if (requestGeneration != generation.get()) return
+                    // A category list that could not be read is a connection problem, not a
+                    // missing filter: keep the provider's error so the retry copy stays honest.
+                    _state.update {
+                        it.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            error = resolved.error,
+                            items = if (keepPrevious) it.items else emptyList(),
+                            hasMore = false,
+                        )
+                    }
+                    return
                 }
-                return
+                is CategoryResolution.Ready -> {
+                    if (requestGeneration != generation.get()) return
+                    if (resolved.id == null) {
+                        _state.update {
+                            it.copy(
+                                isLoading = false,
+                                isRefreshing = false,
+                                error = AppError.NotFound("server_category_filter_unavailable"),
+                                items = if (keepPrevious) it.items else emptyList(),
+                                hasMore = false,
+                            )
+                        }
+                        return
+                    }
+                    resolved.id
+                }
             }
-            resolved
         }
 
         val page = repo.searchMonth(
@@ -680,21 +698,29 @@ class TransactionsViewModel @Inject constructor(
         )
     }
 
+    /** A failed category read and a code missing from a successful read are different outcomes. */
+    private sealed interface CategoryResolution {
+        data class Ready(val id: String?) : CategoryResolution
+        data class Failed(val error: AppError) : CategoryResolution
+    }
+
     private suspend fun resolveCategoryId(
         repo: ServerFinanceRepository,
         ownerId: String,
         category: Category,
-    ): String? {
+    ): CategoryResolution {
         val cached = categoryIdsByCode
-        if (cached != null && categoryIdsOwner == ownerId) return cached[category.code]
+        if (cached != null && categoryIdsOwner == ownerId) {
+            return CategoryResolution.Ready(cached[category.code])
+        }
         val categories = when (val result = repo.categories(ownerId)) {
             is Outcome.Success -> result.value
-            is Outcome.Failure -> return null
+            is Outcome.Failure -> return CategoryResolution.Failed(result.error)
         }
         val map = categories.associate { it.code to it.id }
         categoryIdsByCode = map
         categoryIdsOwner = ownerId
-        return map[category.code]
+        return CategoryResolution.Ready(map[category.code])
     }
 
     /** Requests Azure for at most five visible, eligible uncategorized rows. */

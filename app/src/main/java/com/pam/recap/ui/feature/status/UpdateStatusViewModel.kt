@@ -76,12 +76,23 @@ class UpdateStatusViewModel @Inject constructor(
     private var pollJob: Job? = null
     private var refreshing = false
 
+    /**
+     * True when the backend owns Gmail (contract §9). The legacy device pipeline is cancelled in
+     * that mode, so its persisted cursor errors are historical and must not drive the top-bar pill.
+     */
+    val hostedGmail: Boolean get() = gmail.isEnabled
+
     init {
         viewModelScope.launch {
+            var firstSession = true
+            var previousOwner: String? = null
             sessions.observe()
                 .map { it?.ownerId }
                 .distinctUntilChanged()
                 .collect { ownerId ->
+                    val ownerChanged = !firstSession && ownerId != previousOwner
+                    firstSession = false
+                    previousOwner = ownerId
                     month.value = if (ownerId == null) null else {
                         // Never offer a period outside the rolling year the server serves; a stale
                         // local month would only come back as `outside_retention`.
@@ -89,6 +100,15 @@ class UpdateStatusViewModel @Inject constructor(
                             runCatching { resolveInitialMonth(ownerId) }
                                 .getOrElse { clock.currentMonth() },
                         )
+                    }
+                    // The shell outlives the login screen: a session restored (or replaced) after
+                    // mount must load the server projection instead of leaving the legacy view.
+                    if (ownerChanged) {
+                        if (ownerId == null) {
+                            _serverSync.value = GmailServerSyncUi.Hidden
+                        } else {
+                            refreshServerSync()
+                        }
                     }
                 }
         }

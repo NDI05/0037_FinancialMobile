@@ -11,6 +11,7 @@ import com.pam.recap.domain.model.SyncSnapshot
 import com.pam.recap.domain.usecase.SyncSessionState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration.Companion.days
@@ -231,5 +232,54 @@ class UpdateStatusMapperTest {
 
         assertEquals(9, ui.lastJob?.matchedCount)
         assertFalse(ui.syncBusy)
+    }
+
+    @Test
+    fun `a hosted gmail build drops the legacy transaction failure and rebuilds the headline`() {
+        val ui = map(
+            sync = SyncSnapshot(
+                phase = SyncPhase.SUCCEEDED,
+                lastSuccessAt = success,
+                lastErrorCode = "watermark_unavailable",
+            ),
+            session = SyncSessionState(error = AppError.Network("io")),
+        )
+        assertEquals(UpdateHeadline.NEEDS_ATTENTION, ui.headline)
+
+        val projected = ui.forHostedGmail(hosted = true)
+
+        assertTrue(projected.attention.isEmpty())
+        assertNull(projected.syncError)
+        assertEquals(UpdateHeadline.SUCCEEDED, projected.headline)
+    }
+
+    @Test
+    fun `a hosted gmail build keeps the real category failure`() {
+        val ui = map(
+            sync = SyncSnapshot(
+                phase = SyncPhase.SUCCEEDED,
+                lastSuccessAt = success,
+                lastErrorCode = "watermark_unavailable",
+            ),
+            category = CategoryQueueSnapshot(
+                phase = CategoryQueuePhase.NEEDS_ATTENTION,
+                errorCode = "category_unavailable",
+            ),
+        )
+
+        val projected = ui.forHostedGmail(hosted = true)
+
+        assertEquals(
+            listOf(AttentionItem("category_unavailable", AttentionItem.Scope.CATEGORIES)),
+            projected.attention,
+        )
+        assertEquals(UpdateHeadline.NEEDS_ATTENTION, projected.headline)
+    }
+
+    @Test
+    fun `a local build keeps the legacy transaction failure for the pill`() {
+        val ui = map(sync = SyncSnapshot(lastErrorCode = "watermark_unavailable"))
+
+        assertEquals(ui, ui.forHostedGmail(hosted = false))
     }
 }
