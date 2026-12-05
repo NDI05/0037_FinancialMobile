@@ -880,7 +880,7 @@ terbukti dari kode dan kontrak diperbaiki dengan regression test: pill status me
 hosted Gmail (`bbe8fe9`), proyeksi server dimuat saat sesi baru tersedia (`126c6a5`), kegagalan
 daftar kategori tidak lagi disamakan dengan filter tidak ditemukan (`96d9174`), bar refresh
 tampil saat baris lama dipertahankan (`f33a6f1`), dan judul English tidak lagi menyebut email
-(`88b26ee`). Remote tip `88b26ee` pada `origin/work/sprint5-feature` (basis
+(`88b26ee`). Remote code tip `88b26ee` pada `origin/work/sprint5-feature` (basis
 `feat/sprint-5-android` `5d2b5ee`). Gate: **801 tes/0 gagal/0 error/0 skipped**, `assembleDebug`
 PASS, APK debug 50.065.455 B sha256 `97d846a3c332…`. UAT Xiaomi **NOT RUN** pada tugas ini;
 checklist langkah dan keputusan produk terbuka (filter hari FR-27, label retry kategori, rute kata

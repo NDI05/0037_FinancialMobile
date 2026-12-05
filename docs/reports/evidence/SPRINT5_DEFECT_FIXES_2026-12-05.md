@@ -21,7 +21,8 @@ Lima defect diperbaiki pada branch kerja, masing-masing dengan regression test:
 | Transaksi | `isRefreshing` menyimpan baris lama saat filter berubah tetapi tidak pernah dirender, sehingga daftar lama tampak seperti hasil filter baru | Bar tipis `transactions_refreshing` tampil sampai halaman baru tiba; baris lama tetap terlihat | `f33a6f1` |
 | i18n | Judul English “No matching email found” pada daftar transaksi | Menjadi “No matching transactions” dengan tes resource English | `88b26ee` |
 
-Remote tip terverifikasi: `88b26ee` pada `origin/work/sprint5-feature`.
+Remote code tip terverifikasi: `88b26ee` pada `origin/work/sprint5-feature`; dokumen ini
+ditambahkan setelah commit kode tersebut.
 
 ## Gate pengujian
 
