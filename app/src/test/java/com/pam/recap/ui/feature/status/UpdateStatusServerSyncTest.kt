@@ -127,6 +127,21 @@ class UpdateStatusServerSyncTest {
     }
 
     @Test
+    fun `a session restored after mount loads the server projection without opening the sheet`() =
+        runTest(dispatcher) {
+            sessions = FakeSessionRepository(null)
+            val vm = newViewModel()
+            assertFalse(vm.serverSync.value.available)
+            assertEquals(0, gmail.statusCalls)
+
+            sessions.signIn(owner)
+            runCurrent()
+
+            assertEquals(1, gmail.statusCalls)
+            assertTrue(vm.serverSync.value.available)
+        }
+
+    @Test
     fun `not linked keeps the legacy device-sync sheet`() = sheetTest { vm ->
         gmail.statusResult = Outcome.Success(GmailLinkStatus.NotConnected)
 
