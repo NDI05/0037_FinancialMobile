@@ -143,20 +143,28 @@ fun UpdateStatusSheet(
                 }
             }
 
+            // Hosted Gmail builds cancel the legacy device pipeline; its persisted cursor error is
+            // historical, not a live fact. Only the category queue is still client-driven there.
+            val attention = if (serverSync.available) {
+                status.attention.filter { it.scope == AttentionItem.Scope.CATEGORIES }
+            } else {
+                status.attention
+            }
+            val legacySyncError = if (serverSync.available) null else status.syncError
             StatusSection(title = stringResource(R.string.update_status_section_attention)) {
                 if (!status.online) {
                     BodyLine(stringResource(R.string.update_status_offline_body))
                 }
-                if (status.attention.isEmpty() && status.syncError == null) {
+                if (attention.isEmpty() && legacySyncError == null) {
                     BodyLine(stringResource(R.string.update_status_no_attention))
                 } else {
-                    status.attention.forEach { item ->
+                    attention.forEach { item ->
                         AttentionLine(item)
                     }
                 }
                 // A failed category window is retried on its own: "Sinkronkan sekarang" only asks
                 // the server for email, so reusing it would leave the backlog untouched.
-                if (status.attention.any { it.scope == AttentionItem.Scope.CATEGORIES }) {
+                if (attention.any { it.scope == AttentionItem.Scope.CATEGORIES }) {
                     val running = status.categoryPhase == CategoryQueuePhase.RUNNING
                     PillButton(
                         text = stringResource(R.string.update_status_category_retry),
