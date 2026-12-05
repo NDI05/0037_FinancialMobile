@@ -29,6 +29,8 @@ import com.pam.recap.ui.selection.ActiveMonthStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -94,6 +96,9 @@ class OverviewViewModel @Inject constructor(
     private val month = MutableStateFlow<JakartaMonth?>(null)
     private val refreshTick = MutableStateFlow(0L)
     private val selectedBankId = MutableStateFlow<String?>(null)
+
+    /** The in-flight write of a swipe/selection to the shared bank store. */
+    private var selectBankWrite: Job? = null
 
     init {
         viewModelScope.launch {
@@ -171,8 +176,13 @@ class OverviewViewModel @Inject constructor(
      */
     fun selectBank(card: BankCardData) {
         selectedBankId.value = card.bankId
-        viewModelScope.launch {
+        // Two quick swipes launch two owner lookups; without cancelling the older one the store can
+        // receive the earlier bank last and publish it back through the collector, moving the
+        // carousel to a bank the owner already left (Xiaomi, 5 Dec 2026).
+        selectBankWrite?.cancel()
+        selectBankWrite = viewModelScope.launch {
             val ownerId = sessions.current()?.ownerId ?: return@launch
+            ensureActive()
             activeBank.select(ownerId, card.bankId, card.bankName)
         }
     }
