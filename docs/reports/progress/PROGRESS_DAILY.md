@@ -886,3 +886,19 @@ PASS, lint **0 error/307 warning/1 hint**, APK debug 50.065.455 B sha256 `97d846
 checklist langkah dan keputusan produk terbuka (filter hari FR-27, label retry kategori, rute kata
 sandi, retensi cadangan, hero Analisis, Gmail hosted belum tertaut) ada di
 [SPRINT5_DEFECT_FIXES_2026-12-05](../evidence/SPRINT5_DEFECT_FIXES_2026-12-05.md).
+
+**6 Desember 2026 — Sprint 5 Android gate final (`feat/sprint-5-android` `3a4bf82`).** UAT
+perangkat Xiaomi `21061119AG` (USB, serial `105397ba0507`) menutup sisa gate: widget 4×2 (id 4) dan
+2×2 (id 5) dingin/hangat PASS — tap membuka bank dan bulan widget, bertahan 100 s pada cold dan
+kembali ke bank widget setelah aplikasi digeser ke bank lain; FR-27 PASS (header hari, sumber
+`Email Livin`, “Muat lebih banyak” 50→100, tanpa duplikat); Analisis tersimpan + peringatan
+`Kedaluwarsa` dan regenerasi PASS setelah consent `AI_PROCESSING`; Kategori 11 item dengan ikon dan
+badge `Bawaan`; Gmail tertaut dan tersinkron; auth regresi PASS (Keluar → Welcome → Google SSO →
+Ringkasan, sesi dan toggle notifikasi pulih). Ditemukan dan diperbaiki satu defect: “Buat ulang
+analisis” memutar ulang idempotency sehingga badge `Kedaluwarsa` tetap; `3a4bf82` memberi nonce
+pada regenerate eksplisit. Gate penuh: **817 tes/0 gagal/0 error/0 skipped**, lint **0 error/307
+warning/1 hint**, APK 51.480.951 B sha256 `2f049613…6af1` (terpasang dan checksum terverifikasi).
+FCM perangkat PASS pada `98b814a3` (foreground/background/proses mati/tap Transaksi/opt-out);
+FCM backend `DELTA`→`SENT` **BLOCKED** (host UAT tidak terjangkau, `FCM_ENABLED` mati), onboarding
+akun baru dan R-08 **BLOCKED**. Merge/deploy menunggu otorisasi. Rincian:
+[SPRINT5_ANDROID_2026-12-05](../evidence/SPRINT5_ANDROID_2026-12-05.md).
