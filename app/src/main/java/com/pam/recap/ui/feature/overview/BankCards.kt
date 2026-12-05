@@ -135,14 +135,6 @@ fun buildBankCard(
 }
 
 /**
- * True when [page] is the settle of a programmatic `scrollToPage`, not an owner swipe. Publishing
- * that echo wrote the pre-tap page back into the shared bank scope and made a cold widget tap
- * bounce between Jago and Mandiri (Xiaomi, 5 Dec 2026).
- */
-internal fun isProgrammaticEcho(page: Int, programmaticTarget: Int?): Boolean =
-    programmaticTarget != null && page == programmaticTarget
-
-/**
  * FR-98: exactly one card is visible at a time. Swiping changes only the selected bank — the month
  * is owned by the screen, so a carousel move can never silently change the period (FR-78).
  */
@@ -178,24 +170,30 @@ fun BankCards(
     // animating: a cancelled animation used to leave the pager half-way between two cards after a
     // widget tap (Xiaomi, 5 Dec 2026).
     //
-    // Only a swipe may publish. The pager also settles on the page this effect scrolls to, and
-    // publishing that echo wrote the pre-tap page back into the shared scope. On a cold widget tap
-    // that loop flipped Ringkasan from Jago to Mandiri and back every ~100 ms (Xiaomi, 5 Dec 2026).
-    var programmaticTarget by remember { mutableStateOf<Int?>(initialPage) }
+    // Only a real drag may publish. The pager also settles on the page this effect scrolls to,
+    // and it can re-settle when the layout changes under a cold launch. Publishing either wrote a
+    // bank the owner never chose back into the shared scope, which flipped Ringkasan from Jago to
+    // Mandiri/BRI (Xiaomi, 5 Dec 2026).
+    var userDragged by remember { mutableStateOf(false) }
+    LaunchedEffect(pagerState) {
+        pagerState.interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is androidx.compose.foundation.interaction.DragInteraction.Start ->
+                    userDragged = true
+                is androidx.compose.foundation.interaction.DragInteraction.Cancel ->
+                    userDragged = false
+                else -> Unit
+            }
+        }
+    }
     LaunchedEffect(selectedIndex, cards.size) {
         val target = selectedIndex.coerceIn(cards.indices)
-        if (pagerState.currentPage != target) {
-            programmaticTarget = target
-            pagerState.scrollToPage(target)
-        }
+        if (pagerState.currentPage != target) pagerState.scrollToPage(target)
     }
     LaunchedEffect(pagerState, cards) {
         snapshotFlow { pagerState.settledPage }.collect { page ->
-            if (isProgrammaticEcho(page, programmaticTarget)) {
-                // The echo of our own scroll, not an owner swipe.
-                programmaticTarget = null
-                return@collect
-            }
+            if (!userDragged) return@collect
+            userDragged = false
             cards.getOrNull(page)?.let(onSelectBank)
         }
     }

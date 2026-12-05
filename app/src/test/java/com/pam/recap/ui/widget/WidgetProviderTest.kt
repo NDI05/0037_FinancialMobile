@@ -14,6 +14,7 @@ import com.pam.recap.data.widget.WidgetSnapshotStore
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -150,13 +151,13 @@ class WidgetProviderTest {
 
     @Test
     fun `tap opens Ringkasan for the configured bank and month`() {
-        val intent = WidgetIntents.overviewIntent(context, WidgetBank.BRI, "2026-12")
+        val intent = WidgetIntents.overviewIntent(context, WidgetBank.BRI, "2026-12", 101)
 
         assertEquals(WidgetIntents.ACTION_OPEN_OVERVIEW, intent.action)
         assertEquals(MainActivity::class.java.name, intent.component?.className)
         assertEquals(WidgetBank.BRI.id, intent.getStringExtra(WidgetIntents.EXTRA_BANK))
         assertEquals("2026-12", intent.getStringExtra(WidgetIntents.EXTRA_MONTH))
-        assertEquals("pam://widget/overview?bank=bri&month=2026-12", intent.dataString)
+        assertEquals("pam://widget/101/overview?bank=bri&month=2026-12", intent.dataString)
         assertEquals(
             WidgetIntents.Tap(bank = "bri", monthId = "2026-12"),
             WidgetIntents.readTap(intent),
@@ -166,9 +167,28 @@ class WidgetProviderTest {
     }
 
     @Test
+    fun `each widget instance gets its own PendingIntent identity`() {
+        // Glance builds the click PendingIntent with a constant request code and PendingIntent
+        // identity ignores extras. Without a per-instance URI, a Jago widget delivered another
+        // instance's Mandiri scope (Xiaomi, 5 Dec 2026).
+        val jago = WidgetIntents.overviewIntent(context, WidgetBank.JAGO, "2026-12", 101)
+        val mandiri = WidgetIntents.overviewIntent(context, WidgetBank.MANDIRI, "2026-12", 102)
+
+        assertNotEquals(jago.dataString, mandiri.dataString)
+        assertEquals(
+            WidgetIntents.Tap(bank = "jago", monthId = "2026-12"),
+            WidgetIntents.readTap(jago),
+        )
+        assertEquals(
+            WidgetIntents.Tap(bank = "mandiri", monthId = "2026-12"),
+            WidgetIntents.readTap(mandiri),
+        )
+    }
+
+    @Test
     fun `tap scope survives a cold launch that lost the extras`() {
         // A launcher may rebuild a cold intent from the component and keep only the URI.
-        val intent = WidgetIntents.overviewIntent(context, WidgetBank.JAGO, "2026-12").apply {
+        val intent = WidgetIntents.overviewIntent(context, WidgetBank.JAGO, "2026-12", 101).apply {
             removeExtra(WidgetIntents.EXTRA_BANK)
             removeExtra(WidgetIntents.EXTRA_MONTH)
         }
@@ -181,7 +201,7 @@ class WidgetProviderTest {
 
     @Test
     fun `a partial extras bundle falls back to the URI for the missing field`() {
-        val intent = WidgetIntents.overviewIntent(context, WidgetBank.MANDIRI, "2026-11").apply {
+        val intent = WidgetIntents.overviewIntent(context, WidgetBank.MANDIRI, "2026-11", 102).apply {
             removeExtra(WidgetIntents.EXTRA_MONTH)
         }
 

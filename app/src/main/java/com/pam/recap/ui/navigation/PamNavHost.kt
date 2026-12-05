@@ -140,7 +140,11 @@ fun PamNavHost(
                     // The entry redirect may already have opened exactly this scope. Consuming the
                     // target then must not push a second Ringkasan on top or re-apply the scope.
                     if (navController.isShowing(requested)) return
-                    navController.navigate(requested) { launchSingleTop = true }
+                    // Same destination with different args: singleTop only rewrites the entry's
+                    // arguments, which does not recompose the screen, so a warm widget tap kept
+                    // showing the old bank (Xiaomi, 5 Dec 2026). Replace the entry so the route
+                    // args and applyInitialScope run again.
+                    navController.replaceWith(requested)
                 }
                 is PamPendingTarget.TransactionDetail -> navController.navigate(
                     PamDestination.TransactionDetail(target.transactionId),

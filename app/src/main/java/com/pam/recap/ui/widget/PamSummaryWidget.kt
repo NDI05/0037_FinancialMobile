@@ -123,6 +123,7 @@ open class PamSummaryWidget(
                 strings = strings,
                 bank = bank,
                 monthId = currentMonth.id(),
+                appWidgetId = appWidgetId,
                 compact = widgetCompact(layout, size.width),
             )
             content
@@ -238,9 +239,10 @@ open class PamSummaryWidget(
         strings: WidgetStrings,
         bank: WidgetBank,
         monthId: String,
+        appWidgetId: Int,
         compact: Boolean,
     ) {
-        val openIntent = WidgetIntents.overviewIntent(context, bank, monthId)
+        val openIntent = WidgetIntents.overviewIntent(context, bank, monthId, appWidgetId)
         val description = when (state) {
             SummaryState.LoggedOut -> strings.loggedOut
             SummaryState.Loading -> strings.loading
@@ -521,7 +523,12 @@ object WidgetIntents {
     data class Tap(val bank: String?, val monthId: String?)
 
     /** One bank and the WIB month shown at tap time; MainActivity re-checks the session first. */
-    fun overviewIntent(context: Context, bank: WidgetBank, monthId: String): android.content.Intent =
+    fun overviewIntent(
+        context: Context,
+        bank: WidgetBank,
+        monthId: String,
+        appWidgetId: Int,
+    ): android.content.Intent =
         android.content.Intent(context, com.pam.recap.MainActivity::class.java).apply {
             action = ACTION_OPEN_OVERVIEW
             putExtra(EXTRA_BANK, bank.id)
@@ -530,9 +537,16 @@ object WidgetIntents {
             // data URI (extras are not part of an intent filter match). The same scope therefore
             // also travels in the URI so a cold tap cannot silently lose bank/month. `host` is
             // "widget", never "gmail", so the Gmail callback gate ignores it.
+            //
+            // The per-instance id is part of the URI on purpose: Glance builds the click
+            // PendingIntent with a constant request code and PendingIntent identity ignores
+            // extras. With several widget instances (2x2 and 4x2, different banks) they all
+            // shared one PendingIntent and a Jago tap could deliver another instance's Mandiri
+            // scope (Xiaomi, 5 Dec 2026). A distinct data URI gives each instance its own.
             data = android.net.Uri.Builder()
                 .scheme(URI_SCHEME)
                 .authority(URI_HOST)
+                .appendPath(appWidgetId.toString())
                 .appendPath(URI_PATH)
                 .appendQueryParameter(PARAM_BANK, bank.id)
                 .appendQueryParameter(PARAM_MONTH, monthId)
