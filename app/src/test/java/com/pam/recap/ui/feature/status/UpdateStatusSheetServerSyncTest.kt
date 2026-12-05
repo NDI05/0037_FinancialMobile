@@ -47,6 +47,7 @@ class UpdateStatusSheetServerSyncTest {
 
     private fun setSheet(
         serverSync: GmailServerSyncUi,
+        status: UpdateStatusUi = UpdateStatusUi(),
         fontScale: Float = 1f,
         onSyncNow: () -> Unit = {},
         onReconnect: () -> Unit = {},
@@ -56,7 +57,7 @@ class UpdateStatusSheetServerSyncTest {
                 val base = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
                     UpdateStatusSheet(
-                        status = UpdateStatusUi(),
+                        status = status,
                         now = now,
                         onDismiss = {},
                         serverSync = serverSync,
@@ -80,6 +81,37 @@ class UpdateStatusSheetServerSyncTest {
             .assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.update_status_server_section))
             .assertDoesNotExist()
+    }
+
+    @Test
+    fun `hosted mode hides a stale device cursor error but keeps the category failure`() {
+        setSheet(
+            serverSync = GmailServerSyncUi(
+                available = true,
+                syncState = GmailSyncState.IDLE,
+                observedAt = now,
+            ),
+            status = UpdateStatusUi(
+                headline = UpdateHeadline.NEEDS_ATTENTION,
+                attention = listOf(
+                    AttentionItem("watermark_unavailable", AttentionItem.Scope.TRANSACTIONS),
+                    AttentionItem("network", AttentionItem.Scope.CATEGORIES),
+                ),
+            ),
+        )
+
+        compose.onNodeWithText(
+            context.getString(
+                R.string.update_status_attention_transactions,
+                context.getString(R.string.update_status_reason_watermark),
+            ),
+        ).assertDoesNotExist()
+        compose.onNodeWithText(
+            context.getString(
+                R.string.update_status_attention_categories,
+                context.getString(R.string.update_status_reason_network),
+            ),
+        ).assertIsDisplayed()
     }
 
     @Test
