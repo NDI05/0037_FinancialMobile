@@ -98,6 +98,8 @@ workspace karena memuat data pemilik.
   aplikasi digeser ke Jago, tap widget kembali ke Mandiri.
 - Setiap instance memakai URI unik (`pam://widget/<appWidgetId>/overview?bank=…&month=…`), sehingga
   PendingIntent tidak saling menimpa.
+- Setelah keluar lalu masuk kembali, widget sempat menampilkan status masuk; membuka Ringkasan
+  memulihkan snapshot kedua widget (2×2 Mandiri, 4×2 Jago). Tidak ada crash.
 - **Notifikasi.** Kanal “Transaksi baru” dan tap aman ke Transaksi ditutup unit test; rantai FCM
   perangkat diuji pada APK `98b814a3` (lihat H).
 
