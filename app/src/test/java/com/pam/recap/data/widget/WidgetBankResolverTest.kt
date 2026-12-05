@@ -35,6 +35,15 @@ class WidgetBankResolverTest {
     }
 
     @Test
+    fun `a saved Bank-prefixed display name still matches the widget key`() {
+        val jagoBank = BankOption(id = "b_jago", displayName = "Bank Jago")
+        val mandiriBank = BankOption(id = "b_mandiri", displayName = "bank mandiri")
+
+        assertEquals("b_jago", resolveWidgetBankId("jago", listOf(jagoBank)))
+        assertEquals("b_mandiri", resolveWidgetBankId("mandiri", listOf(mandiriBank)))
+    }
+
+    @Test
     fun `an archived or unknown bank resolves to null`() {
         assertNull(resolveWidgetBankId("b_archived", banks))
         assertNull(resolveWidgetBankId("", banks))

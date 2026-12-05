@@ -26,7 +26,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -131,6 +135,14 @@ fun buildBankCard(
 }
 
 /**
+ * True when [page] is the settle of a programmatic `scrollToPage`, not an owner swipe. Publishing
+ * that echo wrote the pre-tap page back into the shared bank scope and made a cold widget tap
+ * bounce between Jago and Mandiri (Xiaomi, 5 Dec 2026).
+ */
+internal fun isProgrammaticEcho(page: Int, programmaticTarget: Int?): Boolean =
+    programmaticTarget != null && page == programmaticTarget
+
+/**
  * FR-98: exactly one card is visible at a time. Swiping changes only the selected bank — the month
  * is owned by the screen, so a carousel move can never silently change the period (FR-78).
  */
@@ -165,15 +177,25 @@ fun BankCards(
     // carousel, while a swipe is published back so all screens agree on one bank. Snap instead of
     // animating: a cancelled animation used to leave the pager half-way between two cards after a
     // widget tap (Xiaomi, 5 Dec 2026).
+    //
+    // Only a swipe may publish. The pager also settles on the page this effect scrolls to, and
+    // publishing that echo wrote the pre-tap page back into the shared scope. On a cold widget tap
+    // that loop flipped Ringkasan from Jago to Mandiri and back every ~100 ms (Xiaomi, 5 Dec 2026).
+    var programmaticTarget by remember { mutableStateOf<Int?>(initialPage) }
     LaunchedEffect(selectedIndex, cards.size) {
         val target = selectedIndex.coerceIn(cards.indices)
-        if (pagerState.currentPage != target) pagerState.scrollToPage(target)
+        if (pagerState.currentPage != target) {
+            programmaticTarget = target
+            pagerState.scrollToPage(target)
+        }
     }
     LaunchedEffect(pagerState, cards) {
-        // Publish only the settled page. Collecting `currentPage` also fires for intermediate pages
-        // during a programmatic scroll, which writes the old bank back and leaves the carousel
-        // stuck between two cards (seen after a widget tap opened Jago).
         snapshotFlow { pagerState.settledPage }.collect { page ->
+            if (isProgrammaticEcho(page, programmaticTarget)) {
+                // The echo of our own scroll, not an owner swipe.
+                programmaticTarget = null
+                return@collect
+            }
             cards.getOrNull(page)?.let(onSelectBank)
         }
     }

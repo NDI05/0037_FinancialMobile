@@ -123,10 +123,11 @@ fun OverviewScreen(
     var initialScopeApplied by rememberSaveable(initialMonthId, initialBankId) {
         mutableStateOf(false)
     }
-    LaunchedEffect(initialMonthId, initialBankId, state.isLoading, state.cards) {
+    LaunchedEffect(initialMonthId, initialBankId, state.isLoading, state.banks, state.cards) {
         if (!initialScopeApplied && !state.isLoading) {
-            viewModel.applyInitialScope(initialMonthId, initialBankId)
-            initialScopeApplied = true
+            // applyInitialScope returns false while the requested bank's card is still missing, so
+            // a late card load is retried instead of silently falling back to the first bank.
+            initialScopeApplied = viewModel.applyInitialScope(initialMonthId, initialBankId)
         }
     }
 

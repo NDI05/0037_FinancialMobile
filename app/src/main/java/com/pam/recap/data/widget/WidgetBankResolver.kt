@@ -10,7 +10,12 @@ import com.pam.recap.domain.repository.BankOption
 internal fun BankOption.widgetStableKey(): String? =
     stableCode?.lowercase()
         ?: WidgetBank.entries
-            .firstOrNull { it.displayName.equals(displayName, ignoreCase = true) }
+            .firstOrNull { bank ->
+                // Some owners save the catalog name with its "Bank" prefix ("Bank Jago"), while the
+                // widget stores the short key. Both forms must resolve to the same owner bank row.
+                displayName.equals(bank.displayName, ignoreCase = true) ||
+                    displayName.equals("Bank ${bank.displayName}", ignoreCase = true)
+            }
             ?.id
 
 /**

@@ -89,28 +89,14 @@ fun PamNavHost(
     val showBottomBar = gate is GateState.Ready && destination.isTopLevel()
 
     LaunchedEffect(gate, destination) {
-        // A cold widget launch starts on Splash. Redirect straight to the waiting widget scope so
-        // the following pending poll cannot push a second, bare Overview on top of it. Notification
-        // targets still need the pending poll because they open a different route.
-        val pendingOverview = if (
-            gate is GateState.Ready &&
-            (destination == null || destination.isSplash() || destination.isWelcome())
-        ) {
-            (PamPendingNavigation.peek() as? PamPendingTarget.Overview)?.also {
-                PamPendingNavigation.consume()
-            }
-        } else {
-            null
-        }
-        val redirect = if (pendingOverview != null) {
-            PamDestination.Overview(
-                monthId = pendingOverview.monthId,
-                bank = pendingOverview.bank,
-            )
-        } else {
-            gateRedirect(gate, destination)
-        }
-        redirect?.let(navController::replaceWith)
+        // A cold widget launch starts on Splash. The parked widget scope is folded into the gate
+        // redirect, but it stays parked until a real screen exists. Consuming it here used to let
+        // a later gate emission (still on Splash/Welcome) replace the scoped Ringkasan with a bare
+        // one; replaceWith is single-top, so that silently dropped bank/month. The redirect reads
+        // the live destination rather than the composition snapshot for the same reason.
+        val liveDestination = navController.currentBackStackEntry?.destination ?: destination
+        entryRedirect(gate, liveDestination, PamPendingNavigation.peek())
+            ?.let(navController::replaceWith)
     }
 
     // A previously opted-in install refreshes its server preference/device row after sign-in. With
@@ -137,17 +123,25 @@ fun PamNavHost(
         // definitive signed-out state clears it. This is what lets a tap on a system-tray FCM
         // notification open the safe Transaksi list after the process was closed.
         if (gate !is GateState.Ready) return@LaunchedEffect
-        // gateRedirect owns the move out of Splash/Welcome. Consuming a target before that move
-        // lands lets the redirect replace the args route with a bare Ringkasan, which is how a cold
-        // widget tap used to lose its bank. Wait for a real screen, then open the target.
+        // The gate redirect owns the move out of Splash/Welcome and folds in a parked widget
+        // scope. The poll must still wait for a real screen: consuming a notification target
+        // before the redirect lands would let the redirect replace its route. Once a real screen
+        // exists, delivery is exactly-once through the retained slot.
         if (destination == null || destination.isSplash() || destination.isWelcome()) {
             return@LaunchedEffect
         }
         fun openPending(target: PamPendingTarget) {
             when (target) {
-                is PamPendingTarget.Overview -> navController.navigate(
-                    PamDestination.Overview(monthId = target.monthId, bank = target.bank),
-                )
+                is PamPendingTarget.Overview -> {
+                    val requested = PamDestination.Overview(
+                        monthId = target.monthId,
+                        bank = target.bank,
+                    )
+                    // The entry redirect may already have opened exactly this scope. Consuming the
+                    // target then must not push a second Ringkasan on top or re-apply the scope.
+                    if (navController.isShowing(requested)) return
+                    navController.navigate(requested) { launchSingleTop = true }
+                }
                 is PamPendingTarget.TransactionDetail -> navController.navigate(
                     PamDestination.TransactionDetail(target.transactionId),
                 )
@@ -463,6 +457,33 @@ internal fun gateRedirect(gate: GateState, destination: NavDestination?): PamDes
         } else {
             null
         }
+}
+
+/**
+ * [gateRedirect] with the parked widget scope folded in.
+ *
+ * A cold widget tap parks `Overview(bank, month)` and then the gate wants to leave Splash. Sending
+ * the bare [gateRedirect] result would open Ringkasan on the owner's last scope and the parked
+ * target would later be applied on top (or, worse, the two single-top replacements fight). When the
+ * gate's move is exactly the entry to Ringkasan, the parked scope is the entry instead. Anything
+ * else (auth, onboarding, loading) keeps the plain redirect and leaves the target parked.
+ */
+internal fun entryRedirect(
+    gate: GateState,
+    destination: NavDestination?,
+    pending: PamPendingTarget?,
+): PamDestination? {
+    val redirect = gateRedirect(gate, destination) ?: return null
+    if (redirect !is PamDestination.Overview) return redirect
+    val scoped = pending as? PamPendingTarget.Overview ?: return redirect
+    return PamDestination.Overview(monthId = scoped.monthId, bank = scoped.bank)
+}
+
+/** True when Ringkasan is already on top with exactly [route]'s scope. */
+internal fun NavHostController.isShowing(route: PamDestination.Overview): Boolean {
+    val entry = currentBackStackEntry ?: return false
+    if (!entry.destination.hasRoute<PamDestination.Overview>()) return false
+    return entry.toRoute<PamDestination.Overview>() == route
 }
 
 private fun NavDestination?.isTopLevel(): Boolean =

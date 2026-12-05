@@ -511,15 +511,54 @@ object WidgetIntents {
     const val EXTRA_BANK = "com.pam.recap.extra.WIDGET_BANK"
     const val EXTRA_MONTH = "com.pam.recap.extra.WIDGET_MONTH"
 
+    private const val URI_SCHEME = "pam"
+    private const val URI_HOST = "widget"
+    private const val URI_PATH = "overview"
+    private const val PARAM_BANK = "bank"
+    private const val PARAM_MONTH = "month"
+
+    /** A validated widget tap: the scoped bank key and the WIB month shown at tap time. */
+    data class Tap(val bank: String?, val monthId: String?)
+
     /** One bank and the WIB month shown at tap time; MainActivity re-checks the session first. */
     fun overviewIntent(context: Context, bank: WidgetBank, monthId: String): android.content.Intent =
         android.content.Intent(context, com.pam.recap.MainActivity::class.java).apply {
             action = ACTION_OPEN_OVERVIEW
             putExtra(EXTRA_BANK, bank.id)
             putExtra(EXTRA_MONTH, monthId)
+            // A launcher can rebuild a cold-launch intent from the component and keep only the
+            // data URI (extras are not part of an intent filter match). The same scope therefore
+            // also travels in the URI so a cold tap cannot silently lose bank/month. `host` is
+            // "widget", never "gmail", so the Gmail callback gate ignores it.
+            data = android.net.Uri.Builder()
+                .scheme(URI_SCHEME)
+                .authority(URI_HOST)
+                .appendPath(URI_PATH)
+                .appendQueryParameter(PARAM_BANK, bank.id)
+                .appendQueryParameter(PARAM_MONTH, monthId)
+                .build()
             flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
                 android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
+
+    /**
+     * Reads the tap scope, preferring extras and falling back to the data URI. Returns null when
+     * the intent is not a widget tap, so MainActivity's notification branch stays untouched.
+     */
+    fun readTap(intent: android.content.Intent?): Tap? {
+        if (intent?.action != ACTION_OPEN_OVERVIEW) return null
+        val extraBank = intent.getStringExtra(EXTRA_BANK)
+        val extraMonth = intent.getStringExtra(EXTRA_MONTH)
+        if (extraBank != null && extraMonth != null) return Tap(extraBank, extraMonth)
+        val data = intent.data ?: return Tap(extraBank, extraMonth)
+        if (data.scheme != URI_SCHEME || data.host != URI_HOST) {
+            return Tap(extraBank, extraMonth)
+        }
+        return Tap(
+            bank = extraBank ?: data.getQueryParameter(PARAM_BANK),
+            monthId = extraMonth ?: data.getQueryParameter(PARAM_MONTH),
+        )
+    }
 }
 
 /** `+Rp…` / `−Rp…`; zero has no sign so "Rp0" never reads as a direction (R-07/AC10). */
