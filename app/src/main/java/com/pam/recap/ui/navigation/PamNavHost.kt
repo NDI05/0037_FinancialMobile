@@ -111,12 +111,10 @@ fun PamNavHost(
         // definitive signed-out state clears it. This is what lets a tap on a system-tray FCM
         // notification open the safe Transaksi list after the process was closed.
         if (gate !is GateState.Ready) return@LaunchedEffect
-        // gateRedirect owns the move out of Splash/Welcome/Account. Consuming a target before that
-        // move lands lets the redirect replace the args route with a bare Ringkasan, which is how a
-        // cold widget tap used to lose its bank. Wait for a real screen, then open the target.
-        if (destination == null || destination.isSplash() || destination.isWelcome() ||
-            destination.isAccount()
-        ) {
+        // gateRedirect owns the move out of Splash/Welcome. Consuming a target before that move
+        // lands lets the redirect replace the args route with a bare Ringkasan, which is how a cold
+        // widget tap used to lose its bank. Wait for a real screen, then open the target.
+        if (destination == null || destination.isSplash() || destination.isWelcome()) {
             return@LaunchedEffect
         }
         fun openPending(target: PamPendingTarget) {
