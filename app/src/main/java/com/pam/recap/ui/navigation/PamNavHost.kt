@@ -89,7 +89,28 @@ fun PamNavHost(
     val showBottomBar = gate is GateState.Ready && destination.isTopLevel()
 
     LaunchedEffect(gate, destination) {
-        gateRedirect(gate, destination)?.let(navController::replaceWith)
+        // A cold widget launch starts on Splash. Redirect straight to the waiting widget scope so
+        // the following pending poll cannot push a second, bare Overview on top of it. Notification
+        // targets still need the pending poll because they open a different route.
+        val pendingOverview = if (
+            gate is GateState.Ready &&
+            (destination == null || destination.isSplash() || destination.isWelcome())
+        ) {
+            (PamPendingNavigation.peek() as? PamPendingTarget.Overview)?.also {
+                PamPendingNavigation.consume()
+            }
+        } else {
+            null
+        }
+        val redirect = if (pendingOverview != null) {
+            PamDestination.Overview(
+                monthId = pendingOverview.monthId,
+                bank = pendingOverview.bank,
+            )
+        } else {
+            gateRedirect(gate, destination)
+        }
+        redirect?.let(navController::replaceWith)
     }
 
     // A previously opted-in install refreshes its server preference/device row after sign-in. With
@@ -103,8 +124,13 @@ fun PamNavHost(
     // itself stays unchanged; targets are applied only once the session gate is Ready.
     LaunchedEffect(gate, destination) {
         if (gate is GateState.NeedsSignIn) {
-            // Never carry an owner-scoped deep link across logout/account switch.
-            PamPendingNavigation.clear()
+            // A cold session restore can emit NeedsSignIn for a moment before the stored session
+            // is read. A widget target carries only a bank key and a month, so keep it parked and
+            // let the sign-in redirect apply it once the gate is Ready. Notification targets still
+            // must not cross an account boundary, so they are cleared here.
+            if (PamPendingNavigation.peek() !is PamPendingTarget.Overview) {
+                PamPendingNavigation.clear()
+            }
             return@LaunchedEffect
         }
         // A cold launch starts at Loading. Keep the pending target until the gate resolves; only a

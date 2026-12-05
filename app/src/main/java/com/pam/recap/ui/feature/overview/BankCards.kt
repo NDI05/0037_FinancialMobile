@@ -162,10 +162,12 @@ fun BankCards(
     val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { cards.size })
 
     // A selection made elsewhere (e.g. Transaksi's bank chip, or a restored scope) moves the
-    // carousel, while a swipe is published back so all screens agree on one bank.
+    // carousel, while a swipe is published back so all screens agree on one bank. Snap instead of
+    // animating: a cancelled animation used to leave the pager half-way between two cards after a
+    // widget tap (Xiaomi, 5 Dec 2026).
     LaunchedEffect(selectedIndex, cards.size) {
         val target = selectedIndex.coerceIn(cards.indices)
-        if (pagerState.currentPage != target) pagerState.animateScrollToPage(target)
+        if (pagerState.currentPage != target) pagerState.scrollToPage(target)
     }
     LaunchedEffect(pagerState, cards) {
         // Publish only the settled page. Collecting `currentPage` also fires for intermediate pages

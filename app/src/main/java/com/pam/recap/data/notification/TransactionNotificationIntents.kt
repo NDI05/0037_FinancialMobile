@@ -64,6 +64,9 @@ object PamPendingNavigation {
         pending = target
     }
 
+    /** Reads the retained target without consuming it; used by the gate redirect. */
+    fun peek(): PamPendingTarget? = pending
+
     fun consume(): PamPendingTarget? {
         val value = pending
         pending = null
