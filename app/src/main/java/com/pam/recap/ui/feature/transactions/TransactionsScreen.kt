@@ -194,6 +194,26 @@ fun TransactionsScreen(
                     modifier = Modifier.padding(top = PamSpacing.xs),
                 )
 
+                // A filter change keeps the previous rows while page one loads; without this bar
+                // the stale list looks like the new filter already returned nothing.
+                AnimatedVisibility(
+                    visible = state.isRefreshing,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                ) {
+                    val refreshing = stringResource(R.string.transactions_refreshing)
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = PamSpacing.xs)
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(PamRadius.pill))
+                            .semantics { contentDescription = refreshing },
+                        color = Accent,
+                        trackColor = SurfaceContainer,
+                    )
+                }
+
                 ClassificationFeedback(
                     isRunning = state.isClassifying,
                     processed = state.classificationProcessed,
