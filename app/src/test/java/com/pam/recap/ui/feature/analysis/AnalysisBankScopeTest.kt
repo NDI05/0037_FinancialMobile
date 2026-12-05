@@ -239,6 +239,7 @@ class AnalysisBankScopeTest {
             ownerId: String,
             month: JakartaMonth,
             bankId: String?,
+            regenerate: Boolean,
         ): Outcome<Unit> {
             generateCalls += bankId to month.id()
             return Outcome.Success(Unit)

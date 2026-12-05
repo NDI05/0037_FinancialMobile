@@ -24,6 +24,7 @@ import com.pam.recap.domain.repository.ServerAnalysis
 import com.pam.recap.domain.repository.ServerAnalysisRepository
 import com.pam.recap.domain.repository.ServerFinanceRepository
 import kotlin.time.Instant
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -67,12 +68,13 @@ class ServerAnalysisRepositoryImpl @Inject constructor(
     override suspend fun generate(
         ownerId: String,
         month: JakartaMonth,
-    ): Outcome<Unit> = generate(ownerId, month, null)
+    ): Outcome<Unit> = generate(ownerId, month, null, regenerate = false)
 
     override suspend fun generate(
         ownerId: String,
         month: JakartaMonth,
         bankId: String?,
+        regenerate: Boolean,
     ): Outcome<Unit> {
         if (!isEnabled) return Outcome.Failure(AppError.Configuration("analysis_backend_not_configured"))
         // Same local gate as RequestAnalysisUseCase: never post an aggregate payload before the
@@ -108,6 +110,10 @@ class ServerAnalysisRepositoryImpl @Inject constructor(
             inputRevision = summary.currentRevision,
             payload = payload,
             bankId = bankId,
+            // A user-initiated regenerate must run the provider again. Reusing the stable key made
+            // the backend replay the stored report with its old freshness, so the screen kept
+            // saying "Kedaluwarsa" after a successful 200 (Xiaomi UAT, 6 Dec 2026).
+            idempotencyNonce = if (regenerate) UUID.randomUUID().toString() else null,
         )
         return when (val result = remoteEngine.analyze(request)) {
             is Outcome.Success -> Outcome.Success(Unit)

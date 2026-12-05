@@ -145,6 +145,13 @@ data class AnalysisRequest(
     val payload: AiAggregatePayload,
     /** v0.3 bank scope; null keeps the legacy all-banks analysis. */
     val bankId: String? = null,
+    /**
+     * Set only for a user-initiated regeneration. The server treats a repeated idempotency key as
+     * a replay and returns the stored analysis with its old freshness, so an explicit "Buat ulang
+     * analisis" needs a distinct key to run the provider again (Xiaomi UAT, 6 Dec 2026). A plain
+     * retry keeps the key stable and stays an idempotent replay.
+     */
+    val idempotencyNonce: String? = null,
 )
 
 /**

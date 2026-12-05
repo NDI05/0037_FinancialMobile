@@ -5,6 +5,7 @@ import com.pam.recap.core.result.AppErrorRules
 import com.pam.recap.core.result.Outcome
 import com.pam.recap.core.time.JakartaMonth
 import com.pam.recap.core.util.PamJson
+import com.pam.recap.data.ai.idempotencyKey
 import com.pam.recap.domain.model.Consent
 import com.pam.recap.domain.model.ConsentDecision
 import com.pam.recap.domain.model.ConsentPurpose
@@ -26,6 +27,9 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -171,6 +175,25 @@ class ServerAnalysisGuardTest {
 
         assertTrue(result is Outcome.Success)
         assertEquals(1, engine.requests.size)
+    }
+
+    @Test
+    fun `a user-initiated regenerate does not replay the stored key`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(500).setBody("""{"code":"internal_error"}"""))
+        server.enqueue(MockResponse().setResponseCode(500).setBody("""{"code":"internal_error"}"""))
+        finance.summaryOutcome = Outcome.Success(summary(CoverageStatus.COMPLETE, transactionCount = 12))
+        val repository = repo()
+
+        assertTrue(repository.generate("u_1", month) is Outcome.Success)
+        assertTrue(
+            repository.generate("u_1", month, bankId = null, regenerate = true) is Outcome.Success,
+        )
+
+        val plain = engine.requests[0]
+        val regenerate = engine.requests[1]
+        assertNull("a retry keeps the stable key", plain.idempotencyNonce)
+        assertNotNull("an explicit regenerate gets a fresh key", regenerate.idempotencyNonce)
+        assertNotEquals(plain.idempotencyKey(), regenerate.idempotencyKey())
     }
 
     @After

@@ -47,10 +47,14 @@ interface ServerAnalysisRepository {
     /** Builds the aggregate payload from server data and asks the backend to analyze it. */
     suspend fun generate(ownerId: String, month: JakartaMonth): Outcome<Unit>
 
-    /** Bank-scoped generation; defaults to the legacy all-banks call for existing doubles. */
+    /**
+     * Bank-scoped generation; defaults to the legacy all-banks call for existing doubles.
+     * [regenerate] marks an explicit user request, which must not replay the stored analysis.
+     */
     suspend fun generate(
         ownerId: String,
         month: JakartaMonth,
         bankId: String?,
+        regenerate: Boolean = false,
     ): Outcome<Unit> = generate(ownerId, month)
 }
