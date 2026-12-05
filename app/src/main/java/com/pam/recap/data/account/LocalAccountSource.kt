@@ -110,7 +110,7 @@ class LocalAccountSource @Inject constructor(
             email = normalize(identity.email),
             displayName = identity.displayName,
             googleLinked = identity.googleLinked,
-            needsOnboarding = identity.registrationRequired,
+            needsOnboarding = identity.requiresOnboarding,
         )
     }
 

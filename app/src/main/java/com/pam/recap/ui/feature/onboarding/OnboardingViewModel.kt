@@ -102,8 +102,12 @@ class OnboardingViewModel @Inject constructor(
                 is Outcome.Success -> _state.update {
                     it.copy(loading = false, banks = result.value, error = null)
                 }
-                is Outcome.Failure -> _state.update {
-                    it.copy(loading = false, error = result.error)
+                is Outcome.Failure -> {
+                    // A rejected session cannot be repaired by retrying the catalog: drop the dead
+                    // shell and let the gate return to Google sign-in. Other failures stay on the
+                    // screen with the retry action.
+                    if (result.error is AppError.Unauthorized) runCatching { sessions.signOut() }
+                    _state.update { it.copy(loading = false, error = result.error) }
                 }
             }
         }
@@ -202,8 +206,13 @@ class OnboardingViewModel @Inject constructor(
                         )
                     }
                 }
-                is Outcome.Failure -> _state.update {
-                    it.copy(submitting = false, error = result.error)
+                is Outcome.Failure -> {
+                    // 401 after the server may already have committed (for example a lost
+                    // response) means the onboarding token is stale. Keeping the shell would make
+                    // "coba lagi" loop forever, so end the dead session and let Google sign-in
+                    // return to the completed account.
+                    if (result.error is AppError.Unauthorized) runCatching { sessions.signOut() }
+                    _state.update { it.copy(submitting = false, error = result.error) }
                 }
             }
         }

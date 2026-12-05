@@ -18,12 +18,6 @@ sealed interface PamDestination {
     @Serializable
     data object Welcome : PamDestination
 
-    /** FR-51/FR-52: sign-in, registration, or the offline local profile. */
-    @Serializable
-    data class Account(
-        val mode: com.pam.recap.ui.feature.account.AccountMode = com.pam.recap.ui.feature.account.AccountMode.SIGN_IN,
-    ) : PamDestination
-
     /** Finance Mobile v0.3 Daftar: first-bank selection for a Google-provisioned identity. */
     @Serializable
     data object Onboarding : PamDestination
@@ -85,9 +79,9 @@ sealed interface PamDestination {
     data object Settings : PamDestination
 
     /**
-     * Signed-in "Akun" editor (profile, Google link state, Gmail shortcut). It is a separate route
-     * from [Account] on purpose: [Account] is the pre-session entry screen and the gate redirects
-     * it to Overview once a session exists, so the gate would otherwise make this unreachable.
+     * Signed-in "Akun" editor (profile, Google link state, Gmail shortcut). There is deliberately
+     * no pre-session account route: Google entry lives in [Welcome], and PAM passwords are retired
+     * (FR-51), so a signed-out "account" screen would only be an unreachable password form.
      */
     @Serializable
     data object AccountSettings : PamDestination

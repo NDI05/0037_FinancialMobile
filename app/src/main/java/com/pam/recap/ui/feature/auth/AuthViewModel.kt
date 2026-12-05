@@ -25,7 +25,7 @@ data class AuthUiState(
     val tab: AuthTab = AuthTab.MASUK,
     val busy: Boolean = false,
     val error: AppError? = null,
-    /** False when this build has no Web client ID or Credential Manager is unavailable. */
+    /** False when the backend is absent, the build has no Web client ID, or Credential Manager is unavailable. */
     val googleAvailable: Boolean = false,
 )
 
@@ -44,7 +44,11 @@ class AuthViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
-        AuthUiState(googleAvailable = accounts.isGoogleSsoEnabled && googleSignIn.isAvailable),
+        AuthUiState(
+            googleAvailable = accounts.isBackendEnabled &&
+                accounts.isGoogleSsoEnabled &&
+                googleSignIn.isAvailable,
+        ),
     )
     val state: StateFlow<AuthUiState> = _state.asStateFlow()
 

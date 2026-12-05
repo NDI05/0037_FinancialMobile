@@ -69,10 +69,10 @@ class SessionGateViewModel @Inject constructor(
                 if (remote.googleLinked != session.googleLinked) {
                     sessions.setGoogleLinked(session.ownerId, remote.googleLinked)
                 }
-                if (remote.registrationRequired != session.needsOnboarding) {
-                    sessions.setNeedsOnboarding(session.ownerId, remote.registrationRequired)
+                if (remote.requiresOnboarding != session.needsOnboarding) {
+                    sessions.setNeedsOnboarding(session.ownerId, remote.requiresOnboarding)
                 }
-                if (remote.registrationRequired) {
+                if (remote.requiresOnboarding) {
                     GateState.NeedsOnboarding(session.copy(needsOnboarding = true))
                 } else {
                     GateState.Ready(session.copy(needsOnboarding = false))

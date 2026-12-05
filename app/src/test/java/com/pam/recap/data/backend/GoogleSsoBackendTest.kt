@@ -21,6 +21,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -83,14 +84,20 @@ class GoogleSsoBackendTest {
     private fun googleSessionResponse(
         token: String = "token-google",
         googleLinked: Boolean = true,
+        registrationRequired: Boolean? = null,
+        sessionScope: String? = null,
     ): MockResponse {
         val expiresAt = Instant.fromEpochMilliseconds(nowMillis + 60 * 60_000)
+        val extra = buildString {
+            if (registrationRequired != null) append(""","registrationRequired":$registrationRequired""")
+            if (sessionScope != null) append(""","sessionScope":"$sessionScope"""")
+        }
         return MockResponse()
             .setResponseCode(201)
             .setHeader("content-type", "application/json")
             .setBody(
                 """{"accessToken":"$token","expiresAt":"$expiresAt","displayName":"Andhika",""" +
-                    """"googleLinked":$googleLinked,"user":{"ownerId":"$OWNER","email":"$EMAIL",""" +
+                    """"googleLinked":$googleLinked$extra,"user":{"ownerId":"$OWNER","email":"$EMAIL",""" +
                     """"role":"USER"}}""",
             )
     }
@@ -186,6 +193,125 @@ class GoogleSsoBackendTest {
 
         val error = (result as Outcome.Failure).error
         assertEquals(AppErrorRules.ACCOUNT_INACTIVE, (error as AppError.Validation).rule)
+    }
+
+    @Test
+    fun `unverified google email keeps its own 403 code`() = runTest {
+        server.enqueue(errorResponse(403, "google_email_unverified"))
+        val result = repository().googleSignIn("id-token", "n-1")
+
+        val error = (result as Outcome.Failure).error
+        assertEquals(AppErrorRules.GOOGLE_EMAIL_UNVERIFIED, (error as AppError.Validation).rule)
+    }
+
+    @Test
+    fun `an unknown google 403 is a generic rejection, not an inactive account`() = runTest {
+        // A future server-side rejection must not be mislabelled as "contact support because your
+        // account is inactive"; the user still gets a retry.
+        server.enqueue(errorResponse(403, "region_not_allowed"))
+        val result = repository().googleSignIn("id-token", "n-1")
+
+        val error = (result as Outcome.Failure).error
+        assertEquals(AppErrorRules.GOOGLE_SIGN_IN_REJECTED, (error as AppError.Validation).rule)
+    }
+
+    @Test
+    fun `google identity conflict is reported on sign in`() = runTest {
+        server.enqueue(errorResponse(409, "google_identity_conflict"))
+        val result = repository().googleSignIn("id-token", "n-1")
+
+        val error = (result as Outcome.Failure).error
+        assertEquals(
+            AppErrorRules.GOOGLE_IDENTITY_CONFLICT,
+            (error as AppError.Validation).rule,
+        )
+    }
+
+    @Test
+    fun `a 400 on the exchange is a rejected google proof, never a dead PAM session`() = runTest {
+        server.enqueue(errorResponse(400, "invalid_request"))
+        val result = repository().googleSignIn("id-token", "n-1")
+
+        val error = (result as Outcome.Failure).error
+        assertEquals(AppErrorRules.GOOGLE_INVALID_TOKEN, (error as AppError.Validation).rule)
+    }
+
+    @Test
+    fun `a rate-limited google exchange stays retryable`() = runTest {
+        server.enqueue(errorResponse(429, "rate_limited"))
+        val result = repository().googleSignIn("id-token", "n-1")
+
+        assertTrue((result as Outcome.Failure).error is AppError.RateLimited)
+    }
+
+    @Test
+    fun `sessionScope alone marks a new identity for Daftar`() = runTest {
+        // Older/partial responses may omit registrationRequired; the scope is the same decision.
+        server.enqueue(
+            googleSessionResponse(registrationRequired = false, sessionScope = "onboarding"),
+        )
+        val result = repository().googleSignIn("id-token", "n-1") as Outcome.Success
+
+        assertTrue(result.value.requiresOnboarding)
+        assertFalse(result.value.registrationRequired)
+    }
+
+    @Test
+    fun `an existing identity stays out of Daftar`() = runTest {
+        server.enqueue(
+            googleSessionResponse(registrationRequired = false, sessionScope = "full"),
+        )
+        val result = repository().googleSignIn("id-token", "n-1") as Outcome.Success
+
+        assertFalse(result.value.requiresOnboarding)
+    }
+
+    @Test
+    fun `onboarding refusals keep the next-step code`() = runTest {
+        val cases = listOf(
+            Triple(400, "onboarding_bank_required", AppErrorRules.ONBOARDING_BANK_REQUIRED),
+            Triple(400, "invalid_bank", AppErrorRules.INVALID_BANK_SELECTION),
+            Triple(409, "bank_conflict", AppErrorRules.ONBOARDING_CONFLICT),
+        )
+
+        cases.forEach { (status, code, expected) ->
+            server.enqueue(googleSessionResponse(sessionScope = "onboarding"))
+            val repository = repository()
+            repository.googleSignIn("id-token", "n-1")
+            server.takeRequest()
+
+            server.enqueue(errorResponse(status, code))
+            val result = repository.completeOnboarding(
+                OWNER,
+                listOf(com.pam.recap.domain.repository.BankSelection.Catalog("cat_mandiri")),
+                "SKIP",
+            )
+
+            val error = (result as Outcome.Failure).error
+            assertEquals("$status/$code", expected, (error as AppError.Validation).rule)
+        }
+    }
+
+    @Test
+    fun `a dead onboarding token ends the session instead of looping`() = runTest {
+        listOf(401, 404).forEach { status ->
+            server.enqueue(googleSessionResponse(sessionScope = "onboarding"))
+            val repository = repository()
+            repository.googleSignIn("id-token", "n-1")
+            server.takeRequest()
+
+            server.enqueue(errorResponse(status, "unauthorized"))
+            val result = repository.completeOnboarding(
+                OWNER,
+                listOf(com.pam.recap.domain.repository.BankSelection.Catalog("cat_mandiri")),
+                "SKIP",
+            )
+
+            assertTrue(
+                "HTTP $status must end the onboarding shell",
+                (result as Outcome.Failure).error is AppError.Unauthorized,
+            )
+        }
     }
 
     @Test
