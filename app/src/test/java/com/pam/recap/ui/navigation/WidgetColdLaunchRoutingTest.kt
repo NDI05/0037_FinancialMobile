@@ -14,6 +14,7 @@ import com.pam.recap.ui.session.GateState
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -109,22 +110,41 @@ class WidgetColdLaunchRoutingTest {
     }
 
     @Test
-    fun `the poll skips a Ringkasan that already shows the same scope`() {
+    fun `a forced replace re-applies the same scope on a fresh entry`() {
         val nav = controller()
         nav.replaceWith(PamDestination.Overview(monthId = "2026-12", bank = "jago"))
+        val first = nav.currentBackStackEntry?.id
 
-        assertTrue(nav.isShowing(PamDestination.Overview(monthId = "2026-12", bank = "jago")))
-        assertFalse(nav.isShowing(PamDestination.Overview(monthId = null, bank = null)))
-        assertFalse(nav.isShowing(PamDestination.Overview(monthId = "2026-11", bank = "jago")))
+        // A warm widget tap after the owner swiped to another bank: the route arguments still say
+        // jago, but the live card is Mandiri. The tap must still re-apply jago, so the entry has to
+        // be fresh even though the arguments match.
+        nav.replaceWith(
+            PamDestination.Overview(monthId = "2026-12", bank = "jago"),
+            forceNewEntry = true,
+        )
+
+        val second = nav.currentBackStackEntry?.id
+        assertNotEquals(first, second)
+        assertEquals(
+            "jago",
+            nav.currentBackStackEntry?.toRoute<PamDestination.Overview>()?.bank,
+        )
     }
 
     @Test
-    fun `a non-overview screen is never treated as showing the widget scope`() {
+    fun `a forced replace leaves a non-overview screen for the widget scope`() {
         val nav = controller()
         nav.replaceWith(PamDestination.Settings)
 
-        assertFalse(nav.isShowing(PamDestination.Overview(monthId = "2026-12", bank = "jago")))
-        assertFalse(nav.isShowing(PamDestination.Overview()))
+        nav.replaceWith(
+            PamDestination.Overview(monthId = "2026-12", bank = "jago"),
+            forceNewEntry = true,
+        )
+
+        assertEquals(
+            "jago",
+            nav.currentBackStackEntry?.toRoute<PamDestination.Overview>()?.bank,
+        )
     }
 
     @Test

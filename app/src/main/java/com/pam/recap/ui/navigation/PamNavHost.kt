@@ -95,8 +95,16 @@ fun PamNavHost(
         // one; replaceWith is single-top, so that silently dropped bank/month. The redirect reads
         // the live destination rather than the composition snapshot for the same reason.
         val liveDestination = navController.currentBackStackEntry?.destination ?: destination
-        entryRedirect(gate, liveDestination, PamPendingNavigation.peek())
-            ?.let(navController::replaceWith)
+        val pending = PamPendingNavigation.peek()
+        entryRedirect(gate, liveDestination, pending)?.let { redirect ->
+            navController.replaceWith(redirect)
+            // The redirect has already applied the parked widget scope to the entry. Consume it
+            // here so the warm-tap poll below does not replace the same Ringkasan a second time
+            // on a cold launch.
+            if (pending is PamPendingTarget.Overview && redirect is PamDestination.Overview) {
+                PamPendingNavigation.clear()
+            }
+        }
     }
 
     // A previously opted-in install refreshes its server preference/device row after sign-in. With
@@ -137,14 +145,12 @@ fun PamNavHost(
                         monthId = target.monthId,
                         bank = target.bank,
                     )
-                    // The entry redirect may already have opened exactly this scope. Consuming the
-                    // target then must not push a second Ringkasan on top or re-apply the scope.
-                    if (navController.isShowing(requested)) return
-                    // Same destination with different args: singleTop only rewrites the entry's
-                    // arguments, which does not recompose the screen, so a warm widget tap kept
-                    // showing the old bank (Xiaomi, 5 Dec 2026). Replace the entry so the route
-                    // args and applyInitialScope run again.
-                    navController.replaceWith(requested)
+                    // A widget tap must re-apply its bank even when the route arguments already
+                    // match. The route args are the initial scope, not the live card: the owner
+                    // can swipe to another bank without changing them, so comparing args skipped
+                    // the tap and left the swiped bank on screen (Xiaomi warm tap, 5 Dec 2026).
+                    // Force a fresh entry so applyInitialScope runs again.
+                    navController.replaceWith(requested, forceNewEntry = true)
                 }
                 is PamPendingTarget.TransactionDetail -> navController.navigate(
                     PamDestination.TransactionDetail(target.transactionId),
@@ -483,13 +489,6 @@ internal fun entryRedirect(
     return PamDestination.Overview(monthId = scoped.monthId, bank = scoped.bank)
 }
 
-/** True when Ringkasan is already on top with exactly [route]'s scope. */
-internal fun NavHostController.isShowing(route: PamDestination.Overview): Boolean {
-    val entry = currentBackStackEntry ?: return false
-    if (!entry.destination.hasRoute<PamDestination.Overview>()) return false
-    return entry.toRoute<PamDestination.Overview>() == route
-}
-
 private fun NavDestination?.isTopLevel(): Boolean =
     isOverview() || isTransactions() || isAnalysis() || isSettings()
 
@@ -516,10 +515,16 @@ private fun NavDestination?.isAnalysis(): Boolean = this?.hasRoute<PamDestinatio
 
 private fun NavDestination?.isSettings(): Boolean = this?.hasRoute<PamDestination.Settings>() == true
 
-internal fun NavHostController.replaceWith(destination: PamDestination) {
+internal fun NavHostController.replaceWith(
+    destination: PamDestination,
+    forceNewEntry: Boolean = false,
+) {
     navigate(destination) {
         popUpTo(0) { inclusive = true }
-        launchSingleTop = true
+        // A forced replace must create a new entry even when the destination arguments match, so
+        // the screen's rememberSaveable scope flag and LaunchedEffect run again. A plain replace
+        // stays single-top to avoid stacking duplicate screens.
+        launchSingleTop = !forceNewEntry
     }
 }
 
