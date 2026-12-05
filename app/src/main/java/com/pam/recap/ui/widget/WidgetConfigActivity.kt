@@ -1,5 +1,6 @@
 package com.pam.recap.ui.widget
 
+import android.annotation.SuppressLint
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
@@ -118,6 +119,7 @@ internal fun widgetForProvider(providerClass: String?): PamSummaryWidget =
  * therefore render its default bank until the next app refresh. Updating the AppWidgetId directly
  * makes the selected bank visible as soon as the config screen closes.
  */
+@SuppressLint("RestrictedApi") // AppWidgetId is Glance's public wrapper for one instance id.
 internal suspend fun updateWidgetInstance(context: Context, appWidgetId: Int) {
     if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
     val provider = AppWidgetManager.getInstance(context)
