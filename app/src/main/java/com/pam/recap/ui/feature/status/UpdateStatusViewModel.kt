@@ -8,11 +8,13 @@ import com.pam.recap.core.result.Outcome
 import com.pam.recap.core.time.ClockProvider
 import com.pam.recap.core.time.JakartaMonth
 import com.pam.recap.core.time.RetentionWindow
+import com.pam.recap.domain.model.CategoryQueuePhase
 import com.pam.recap.domain.model.GmailLinkStatus
 import com.pam.recap.domain.model.GmailSyncState
 import com.pam.recap.domain.repository.GmailLinkRepository
 import com.pam.recap.domain.repository.NetworkMonitor
 import com.pam.recap.domain.repository.SessionRepository
+import com.pam.recap.domain.usecase.AutoCategoryUseCase
 import com.pam.recap.domain.usecase.CategoryStatusHolder
 import com.pam.recap.domain.usecase.ResolveInitialMonthUseCase
 import com.pam.recap.domain.usecase.SyncSessionCoordinator
@@ -55,6 +57,8 @@ class UpdateStatusViewModel @Inject constructor(
     resolveInitialMonth: ResolveInitialMonthUseCase,
     private val coordinator: SyncSessionCoordinator,
     private val gmail: GmailLinkRepository,
+    /** Optional so legacy status tests keep constructing the view model without a backend. */
+    private val categories: AutoCategoryUseCase? = null,
 ) : ViewModel() {
 
     /**
@@ -111,6 +115,20 @@ class UpdateStatusViewModel @Inject constructor(
         if (last != null && now - last < MANUAL_REQUEST_GAP) return
         lastManualRequestAt = now
         coordinator.requestSync(month.value)
+    }
+
+    /**
+     * Retries only the category queue. The server still owns the batch, interval and budget; this
+     * tap just offers the same candidates again after a failed window. It is deliberately separate
+     * from [syncNow] so a category problem never re-runs the Gmail fetch.
+     */
+    fun retryCategories() {
+        if (state.value.categoryPhase == CategoryQueuePhase.RUNNING) return
+        viewModelScope.launch {
+            val ownerId = sessions.current()?.ownerId ?: return@launch
+            // The holder owns the outcome; a thrown provider error must not crash the sheet.
+            runCatching { categories?.runIfConnected(ownerId) }
+        }
     }
 
     /**

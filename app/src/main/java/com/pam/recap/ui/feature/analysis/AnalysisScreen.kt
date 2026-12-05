@@ -394,14 +394,16 @@ private fun MonthPill(label: String, partial: Boolean) {
 
 /**
  * Stitch insight card: the month's top expense category as an 18/700 headline plus the prototype's
- * arithmetic sentence as the 14/500 body. Both numbers come from the stored summary; only when a
- * month has no classified expense does the first real observation supply the body.
+ * arithmetic sentence as the 14/500 body. The headline amount is the SRS gross outflow (FR-28/FR-30:
+ * every eligible DEBIT, the same metric the findings cite), while the category rows below use the
+ * classified subset. A coverage chip states how many rows have no category yet, so the two scopes
+ * are never silently mixed.
  */
 @Composable
-private fun InsightCard(summary: MonthlySummary?, analysis: Analysis) {
+internal fun InsightCard(summary: MonthlySummary?, analysis: Analysis) {
     val top = summary?.topExpenseTotals(limit = 1)?.firstOrNull()
     val observationText = analysis.observations.firstOrNull()?.text
-    val expenseTotal = summary?.classifiedExpense?.takeIf { it.minor > 0L }
+    val expenseTotal = summary?.grossOutflow?.takeIf { it.minor > 0L }
     if (expenseTotal == null && observationText == null) return
 
     GlassCard(
@@ -437,6 +439,7 @@ private fun InsightCard(summary: MonthlySummary?, analysis: Analysis) {
                 style = BodyM,
                 color = OnInkMuted,
             )
+            CategoryCoverageChip(summary)
             Spacer(modifier = Modifier.height(PamSpacing.sm))
         }
         // Stitch keeps the card to one number and one sentence. The stored observation is the
@@ -457,6 +460,37 @@ private fun InsightCard(summary: MonthlySummary?, analysis: Analysis) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+/**
+ * Honest scope note for the insight card: the headline is gross outflow, but the category rows can
+ * only classify rows that have a category. Rendered only when there is something to disclose, and
+ * without any amount (the count is the fact, the money is already in the category card).
+ */
+@Composable
+private fun CategoryCoverageChip(summary: MonthlySummary?) {
+    val total = summary?.transactionCount ?: 0
+    val unclassified = summary?.uncategorizedCount ?: 0
+    if (total <= 0 || unclassified <= 0) return
+    Row(
+        modifier = Modifier
+            .padding(top = PamSpacing.xs)
+            .clip(RoundedCornerShape(PamRadius.pill))
+            .background(SurfaceLow)
+            .padding(horizontal = PamSpacing.xs, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(
+                R.string.analysis_coverage_unclassified,
+                unclassified,
+                total,
+            ),
+            style = LabelEyebrow,
+            color = OnInkMuted,
+            maxLines = 1,
+        )
     }
 }
 

@@ -329,6 +329,32 @@ class AutoCategoryUseCaseTest {
     }
 
     @Test
+    fun `a disabled classifier keeps the domain rule instead of the bare kind`() = runTest {
+        val server = FakeServer(
+            drain = Outcome.Failure(AppError.Validation("category_unavailable")),
+        )
+        val (useCase, _) = useCase(server)
+        val snapshot = useCase.runIfConnected("u_1")!!
+
+        // "validation" alone rendered the generic failure line; the rule is what the sheet maps to
+        // "Kategorisasi AI belum diaktifkan" and decides whether a retry can help.
+        assertEquals(CategoryQueuePhase.NEEDS_ATTENTION, snapshot.phase)
+        assertEquals("category_unavailable", snapshot.errorCode)
+    }
+
+    @Test
+    fun `a validation failure keeps its domain rule so the sheet can explain it`() = runTest {
+        val server = FakeServer(
+            drain = Outcome.Failure(AppError.Validation("category_unavailable")),
+        )
+        val (useCase, holder) = useCase(server)
+        val snapshot = useCase.runIfConnected("u_1")!!
+
+        assertEquals(CategoryQueuePhase.NEEDS_ATTENTION, snapshot.phase)
+        assertEquals("category_unavailable", snapshot.errorCode)
+    }
+
+    @Test
     fun `concurrent callers cannot start two drains`() = kotlinx.coroutines.runBlocking {
         val server = FakeServer()
         val gate = CompletableDeferred<Unit>()

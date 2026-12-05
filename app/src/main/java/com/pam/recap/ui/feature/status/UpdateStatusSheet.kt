@@ -78,6 +78,11 @@ fun UpdateStatusSheet(
     onServerSyncNow: () -> Unit = {},
     /** "Tautkan ulang Gmail" goes to the existing Gmail link screen; the sheet owns no OAuth. */
     onReconnectGmail: () -> Unit = {},
+    /**
+     * Retries the category drain only. A failed category window is a different fact from a Gmail
+     * failure, so it gets its own action instead of reusing "Sinkronkan sekarang".
+     */
+    onRetryCategories: () -> Unit = {},
 ) {
     SheetScaffold(onDismissRequest = onDismiss) {
         Row(
@@ -148,6 +153,20 @@ fun UpdateStatusSheet(
                     status.attention.forEach { item ->
                         AttentionLine(item)
                     }
+                }
+                // A failed category window is retried on its own: "Sinkronkan sekarang" only asks
+                // the server for email, so reusing it would leave the backlog untouched.
+                if (status.attention.any { it.scope == AttentionItem.Scope.CATEGORIES }) {
+                    val running = status.categoryPhase == CategoryQueuePhase.RUNNING
+                    PillButton(
+                        text = stringResource(R.string.update_status_category_retry),
+                        onClick = onRetryCategories,
+                        enabled = !running,
+                        loading = running,
+                        modifier = Modifier.fillMaxWidth().padding(top = PamSpacing.xs),
+                        leadingIcon = if (running) null else Icons.Rounded.Refresh,
+                        style = PillButtonStyle.Secondary,
+                    )
                 }
             }
 
@@ -510,7 +529,10 @@ private fun AttentionLine(item: AttentionItem) {
             modifier = Modifier.size(16.dp),
         )
         Text(
-            text = stringResource(item.scope.labelRes(), reasonFor(item.code)),
+            text = stringResource(
+                item.scope.labelRes(),
+                stringResource(reasonRes(item.code, item.scope)),
+            ),
             style = BodyS,
             color = OnInk,
         )
@@ -527,24 +549,43 @@ private fun relative(instant: Instant?, now: Instant): String = when (val age = 
     is RelativeTime.On -> age.label
 }
 
-/** Maps a machine code to safe copy; an unknown code still gets an honest generic sentence. */
-@Composable
-private fun reasonFor(code: String): String = stringResource(
-    when (code) {
-        "unauthorized" -> R.string.update_status_reason_unauthorized
-        "permission_required" -> R.string.update_status_reason_permission
-        "configuration" -> R.string.update_status_reason_configuration
-        "network", "network_unavailable" -> R.string.update_status_reason_network
-        "timeout" -> R.string.update_status_reason_timeout
-        "budget_exhausted" -> R.string.update_status_reason_budget
-        "rate_limited" -> R.string.update_status_reason_rate_limited
-        "partial_import" -> R.string.update_status_reason_partial
-        "storage_unavailable" -> R.string.update_status_reason_storage
-        "pending_snapshot_incomplete" -> R.string.update_status_reason_pending_snapshot
-        "unresolved_items" -> R.string.update_status_reason_unresolved
-        else -> R.string.update_status_reason_unknown
-    },
-)
+/**
+ * Maps a machine code to safe copy. The scope matters: a category failure must never be described
+ * as a revoked Gmail permission, because the Gmail grant is not what the category drain needs.
+ * Unknown codes still get an honest generic sentence for their own scope.
+ */
+internal fun reasonRes(code: String, scope: AttentionItem.Scope): Int = when (scope) {
+    AttentionItem.Scope.TRANSACTIONS -> transactionReasonRes(code)
+    AttentionItem.Scope.CATEGORIES -> categoryReasonRes(code)
+}
+
+private fun transactionReasonRes(code: String): Int = when (code) {
+    "unauthorized" -> R.string.update_status_reason_unauthorized
+    "permission_required" -> R.string.update_status_reason_permission
+    "configuration" -> R.string.update_status_reason_configuration
+    "network", "network_unavailable" -> R.string.update_status_reason_network
+    "timeout" -> R.string.update_status_reason_timeout
+    "budget_exhausted" -> R.string.update_status_reason_budget
+    "rate_limited" -> R.string.update_status_reason_rate_limited
+    "partial_import" -> R.string.update_status_reason_partial
+    "storage", "storage_unavailable" -> R.string.update_status_reason_storage
+    "pending_snapshot_incomplete" -> R.string.update_status_reason_pending_snapshot
+    "watermark_unavailable" -> R.string.update_status_reason_watermark
+    "unresolved_items" -> R.string.update_status_reason_unresolved
+    else -> R.string.update_status_reason_unknown
+}
+
+private fun categoryReasonRes(code: String): Int = when (code) {
+    "unauthorized" -> R.string.update_status_reason_unauthorized
+    "permission_required", "consent_required", "ai_category_consent_required" ->
+        R.string.update_status_reason_category_permission
+    "category_unavailable" -> R.string.update_status_reason_category_disabled
+    "configuration" -> R.string.update_status_reason_category_configuration
+    "network", "network_unavailable", "timeout" -> R.string.update_status_reason_network
+    "budget_exhausted" -> R.string.update_status_reason_budget
+    "rate_limited" -> R.string.update_status_reason_rate_limited
+    else -> R.string.update_status_reason_category_failed
+}
 
 private fun AttentionItem.Scope.labelRes(): Int = when (this) {
     AttentionItem.Scope.TRANSACTIONS -> R.string.update_status_attention_transactions

@@ -80,6 +80,7 @@ fun UpdateStatusActionProvider(content: @Composable () -> Unit) {
                     sheetOpen = false
                     gmailLinkOpener.open()
                 },
+                onRetryCategories = viewModel::retryCategories,
             )
         }
     }

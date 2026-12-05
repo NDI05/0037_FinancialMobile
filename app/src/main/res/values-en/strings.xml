@@ -532,6 +532,7 @@
     <string name="update_status_reason_network">Connection lost. Updates retry automatically.</string>
     <string name="update_status_reason_timeout">The server is not responding. Updates retry automatically.</string>
     <string name="update_status_reason_budget">The categorization budget is reached. The queue is kept until the limit resets.</string>
+    <string name="update_status_reason_category_disabled">AI categorization is not enabled on the server. Transactions can still be categorized manually.</string>
     <string name="update_status_reason_rate_limited">Too many requests. Waiting for the next slot.</string>
     <string name="update_status_sync_now">Sync now</string>
     <string name="update_status_sync_retry">Try again</string>
@@ -576,6 +577,11 @@
     <string name="update_status_reason_unresolved">Some emails could not be read and are not counted as transactions.</string>
     <string name="update_status_run_counts">Saved %1$d, duplicates %2$d, skipped %3$d, unread %4$d.</string>
     <string name="update_status_reason_unknown">The last update failed. Try again later.</string>
+    <string name="update_status_reason_category_permission">AI categorisation permission is not active. Approve merchant categorisation in Settings; Gmail access is unchanged.</string>
+    <string name="update_status_reason_category_configuration">Automatic categorisation is not configured on the server. Transactions can still be categorised manually.</string>
+    <string name="update_status_reason_category_failed">Automatic categorisation failed. Transactions stay saved; try again later.</string>
+    <string name="update_status_reason_watermark">The server did not provide the last sync position, so the next check repeats the range. Data already saved stays safe.</string>
+    <string name="update_status_category_retry">Retry categorisation</string>
     <string name="category_manage_title">Categories</string>
     <string name="category_manage_eyebrow">Transaction categories</string>
     <string name="category_manage_body">Built-in categories stay protected. Your own categories can be edited or deleted without losing transactions.</string>
