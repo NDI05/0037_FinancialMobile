@@ -42,6 +42,16 @@ class OverviewDrillDownNavigationTest {
         currentBackStackEntry?.toRoute<PamDestination.Transactions>()
 
     @Test
+    fun `widget target keeps its bank and month in the Overview route`() {
+        val nav = controller()
+        nav.navigate(PamDestination.Overview(monthId = testMonth.id(), bank = "b_jago"))
+
+        val route = requireNotNull(nav.currentBackStackEntry?.toRoute<PamDestination.Overview>())
+        assertEquals(testMonth.id(), route.monthId)
+        assertEquals("b_jago", route.bank)
+    }
+
+    @Test
     fun `the Masuk card route carries CREDIT and the month, and Back returns to Overview`() {
         val nav = controller()
         nav.navigate(

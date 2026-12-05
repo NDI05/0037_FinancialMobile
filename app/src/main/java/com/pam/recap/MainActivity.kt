@@ -183,15 +183,21 @@ class MainActivity : ComponentActivity() {
         intent.action = null
 
         lifecycleScope.launch {
+            // A widget target reads no owner data, so it can be parked before the session is
+            // restored. PamNavHost holds it until the gate is Ready and clears it on a definitive
+            // signed-out state, which is exactly the owner-scope guard a cold launch needs.
+            if (widgetAction) {
+                PamPendingNavigation.emit(
+                    PamPendingTarget.Overview(bank = bank, monthId = monthId),
+                )
+                return@launch
+            }
             val session = sessions.current()
             if (session == null) {
                 PamPendingNavigation.emit(PamPendingTarget.SignIn)
                 return@launch
             }
             when {
-                widgetAction -> PamPendingNavigation.emit(
-                    PamPendingTarget.Overview(bank = bank, monthId = monthId),
-                )
                 groupAction -> PamPendingNavigation.emit(
                     PamPendingTarget.Transactions(transactionIds),
                 )

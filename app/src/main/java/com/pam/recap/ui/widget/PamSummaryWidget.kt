@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,15 +75,19 @@ import kotlinx.datetime.toLocalDateTime
  * account, is shown as loading rather than as stale data.
  */
 @SuppressLint("RestrictedApi")
-class PamSummaryWidget : GlanceAppWidget() {
+open class PamSummaryWidget(
+    private val layout: WidgetLayout = WidgetLayout.RESPONSIVE,
+) : GlanceAppWidget() {
 
-    override val sizeMode: SizeMode = SizeMode.Responsive(
-        setOf(
-            DpSize(144.dp, 144.dp), // 2x2
-            DpSize(250.dp, 124.dp), // 4x2
-            DpSize(320.dp, 140.dp), // wider launchers
-        ),
-    )
+    /**
+     * The default provider stays responsive so the existing 2x2 placement keeps rendering exactly
+     * as before. [PamSummaryWidget4x2] uses a fixed wide layout because MIUI does not expose a
+     * resize handle, so the launcher picker must offer the 4x2 form directly.
+     */
+    override val sizeMode: SizeMode = when (layout) {
+        WidgetLayout.RESPONSIVE -> SizeMode.Responsive(RESPONSIVE_SIZES)
+        WidgetLayout.WIDE -> SizeMode.Single
+    }
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val entryPoint = EntryPointAccessors.fromApplication(
@@ -118,7 +123,7 @@ class PamSummaryWidget : GlanceAppWidget() {
                 strings = strings,
                 bank = bank,
                 monthId = currentMonth.id(),
-                compact = size.width < 220.dp,
+                compact = widgetCompact(layout, size.width),
             )
             content
         }
@@ -235,13 +240,7 @@ class PamSummaryWidget : GlanceAppWidget() {
         monthId: String,
         compact: Boolean,
     ) {
-        val openIntent = android.content.Intent(context, com.pam.recap.MainActivity::class.java).apply {
-            action = WidgetIntents.ACTION_OPEN_OVERVIEW
-            putExtra(WidgetIntents.EXTRA_BANK, bank.id)
-            putExtra(WidgetIntents.EXTRA_MONTH, monthId)
-            flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
-                android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
+        val openIntent = WidgetIntents.overviewIntent(context, bank, monthId)
         val description = when (state) {
             SummaryState.LoggedOut -> strings.loggedOut
             SummaryState.Loading -> strings.loading
@@ -251,16 +250,16 @@ class PamSummaryWidget : GlanceAppWidget() {
                 "${strings.bank} · ${strings.net} ${signedWidgetAmount(state.amounts.netMinor)}"
             } else {
                 "${strings.bank} · ${state.monthLabel} · " +
-                    "${strings.outflow} ${signedWidgetAmount(state.amounts.outflowMinor)} · " +
-                    "${strings.inflow} ${signedWidgetAmount(state.amounts.inflowMinor)} · " +
+                    "${strings.outflow} ${widgetAmount(state.amounts.outflowMinor)} · " +
+                    "${strings.inflow} ${widgetAmount(state.amounts.inflowMinor)} · " +
                     "${strings.net} ${signedWidgetAmount(state.amounts.netMinor)}"
             }
             is SummaryState.Offline -> if (compact) {
                 "${strings.bank} · ${strings.net} ${signedWidgetAmount(state.amounts.netMinor)}"
             } else {
                 "${strings.bank} · ${state.monthLabel} · " +
-                    "${strings.outflow} ${signedWidgetAmount(state.amounts.outflowMinor)} · " +
-                    "${strings.inflow} ${signedWidgetAmount(state.amounts.inflowMinor)} · " +
+                    "${strings.outflow} ${widgetAmount(state.amounts.outflowMinor)} · " +
+                    "${strings.inflow} ${widgetAmount(state.amounts.inflowMinor)} · " +
                     "${strings.net} ${signedWidgetAmount(state.amounts.netMinor)}"
             }
         }
@@ -380,7 +379,7 @@ class PamSummaryWidget : GlanceAppWidget() {
                     maxLines = 1,
                 )
                 Text(
-                    text = signedWidgetAmount(amounts.outflowMinor),
+                    text = widgetAmount(amounts.outflowMinor),
                     style = TextStyle(
                         color = ColorProvider(OnInk),
                         fontSize = 13.sp,
@@ -396,7 +395,7 @@ class PamSummaryWidget : GlanceAppWidget() {
                     maxLines = 1,
                 )
                 Text(
-                    text = signedWidgetAmount(amounts.inflowMinor),
+                    text = widgetAmount(amounts.inflowMinor),
                     style = TextStyle(
                         color = ColorProvider(OnInk),
                         fontSize = 13.sp,
@@ -463,6 +462,29 @@ class PamSummaryWidget : GlanceAppWidget() {
     }
 }
 
+/** The 2x2 provider keeps its original responsive content; the wide provider is fixed 4x2. */
+enum class WidgetLayout { RESPONSIVE, WIDE }
+
+/**
+ * The launcher can report a size below 220 dp for a fixed wide widget. The wide provider must still
+ * render the month and gross figures, so only the responsive (2x2) provider may collapse.
+ */
+internal fun widgetCompact(layout: WidgetLayout, width: Dp): Boolean =
+    layout == WidgetLayout.RESPONSIVE && width < 220.dp
+
+private val RESPONSIVE_SIZES = setOf(
+    DpSize(144.dp, 144.dp), // 2x2
+    DpSize(250.dp, 124.dp), // 4x2
+    DpSize(320.dp, 140.dp), // wider launchers
+)
+
+/**
+ * Separate picker entry for launchers that cannot resize a widget (MIUI 13). It uses the same
+ * rendering, bank choice and owner-scoped snapshot as [PamSummaryWidget]; only the size mode and
+ * the content density differ.
+ */
+class PamSummaryWidget4x2 : PamSummaryWidget(WidgetLayout.WIDE)
+
 /** Small indirection so the receiver/updater do not duplicate manager wiring. */
 @Singleton
 class PamWidgetRefresher @Inject constructor(
@@ -470,8 +492,16 @@ class PamWidgetRefresher @Inject constructor(
 ) : com.pam.recap.data.widget.WidgetRefresher {
     override suspend fun refreshAll() {
         val manager = GlanceAppWidgetManager(context)
-        val ids = manager.getGlanceIds(PamSummaryWidget::class.java)
-        ids.forEach { id -> PamSummaryWidget().update(context, id) }
+        refresh(manager, PamSummaryWidget::class.java, PamSummaryWidget())
+        refresh(manager, PamSummaryWidget4x2::class.java, PamSummaryWidget4x2())
+    }
+
+    private suspend fun refresh(
+        manager: GlanceAppWidgetManager,
+        provider: Class<out GlanceAppWidget>,
+        widget: GlanceAppWidget,
+    ) {
+        manager.getGlanceIds(provider).forEach { id -> widget.update(context, id) }
     }
 }
 
@@ -480,6 +510,16 @@ object WidgetIntents {
     const val ACTION_OPEN_OVERVIEW = "com.pam.recap.action.OPEN_WIDGET_OVERVIEW"
     const val EXTRA_BANK = "com.pam.recap.extra.WIDGET_BANK"
     const val EXTRA_MONTH = "com.pam.recap.extra.WIDGET_MONTH"
+
+    /** One bank and the WIB month shown at tap time; MainActivity re-checks the session first. */
+    fun overviewIntent(context: Context, bank: WidgetBank, monthId: String): android.content.Intent =
+        android.content.Intent(context, com.pam.recap.MainActivity::class.java).apply {
+            action = ACTION_OPEN_OVERVIEW
+            putExtra(EXTRA_BANK, bank.id)
+            putExtra(EXTRA_MONTH, monthId)
+            flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
+                android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
 }
 
 /** `+Rp…` / `−Rp…`; zero has no sign so "Rp0" never reads as a direction (R-07/AC10). */
@@ -491,3 +531,10 @@ internal fun signedWidgetAmount(minor: Long): String {
         else -> amount
     }
 }
+
+/**
+ * Gross outflow and inflow are magnitudes, not signed movements. Rendering "Keluar +Rp…" reads
+ * like money coming in; only the net cash flow may carry a sign (R-07).
+ */
+internal fun widgetAmount(minor: Long): String =
+    IdrFormatter.format(Money(abs(minor)))

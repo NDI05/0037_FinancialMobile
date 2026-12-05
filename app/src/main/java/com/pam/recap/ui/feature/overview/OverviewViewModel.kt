@@ -9,6 +9,7 @@ import com.pam.recap.core.time.ClockProvider
 import com.pam.recap.core.time.JakartaMonth
 import com.pam.recap.core.time.RetentionWindow
 import com.pam.recap.core.time.SystemClockProvider
+import com.pam.recap.data.widget.resolveWidgetBankId
 import com.pam.recap.domain.model.GmailConnection
 import com.pam.recap.domain.model.MonthlySummary
 import com.pam.recap.domain.model.SummaryComparison
@@ -173,6 +174,33 @@ class OverviewViewModel @Inject constructor(
         viewModelScope.launch {
             val ownerId = sessions.current()?.ownerId ?: return@launch
             activeBank.select(ownerId, card.bankId, card.bankName)
+        }
+    }
+
+    /**
+     * Applies the bank and month captured by a widget tap (FR-101). The month is clamped to the
+     * retention window; a bank that is no longer active is ignored, so the screen keeps the
+     * owner's valid scope instead of showing an empty card.
+     */
+    fun applyInitialScope(monthId: String?, bankId: String?) {
+        viewModelScope.launch {
+            val ownerId = sessions.current()?.ownerId
+            // The bank must be committed before the month change starts its reload. The reload
+            // reads `activeBank.current()` to choose a card, so selecting the bank afterwards races
+            // and can leave the widget's Jago tap showing Mandiri (observed on Xiaomi, 5 Dec 2026).
+            bankId?.takeIf { it.isNotBlank() }?.let { requested ->
+                val resolved = resolveWidgetBankId(requested, state.value.banks) ?: return@let
+                val card = state.value.cards.firstOrNull { it.bankId == resolved } ?: return@let
+                selectedBankId.value = card.bankId
+                if (ownerId != null) activeBank.select(ownerId, card.bankId, card.bankName)
+            }
+            monthId?.takeIf { it.isNotBlank() }?.let { raw ->
+                JakartaMonth.parse(raw)?.let { requested ->
+                    val clamped = window().clamp(requested)
+                    month.value = clamped
+                    if (ownerId != null) activeMonth.select(ownerId, clamped)
+                }
+            }
         }
     }
 

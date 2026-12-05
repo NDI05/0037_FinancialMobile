@@ -77,6 +77,19 @@
                 android:resource="@xml/pam_summary_widget_info" />
         </receiver>
 
+        <!-- MIUI has no resize handle, so 4x2 is offered as its own picker entry. -->
+        <receiver
+            android:name=".ui.widget.PamSummaryWidget4x2Receiver"
+            android:exported="false"
+            android:label="@string/widget_4x2_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pam_summary_widget_4x2_info" />
+        </receiver>
+
         <activity
             android:name=".ui.widget.WidgetConfigActivity"
             android:exported="true"

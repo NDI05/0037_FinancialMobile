@@ -101,7 +101,7 @@ fun PamNavHost(
 
     // CR-010: widget/notification taps are validated by MainActivity and parked here. The graph
     // itself stays unchanged; targets are applied only once the session gate is Ready.
-    LaunchedEffect(gate) {
+    LaunchedEffect(gate, destination) {
         if (gate is GateState.NeedsSignIn) {
             // Never carry an owner-scoped deep link across logout/account switch.
             PamPendingNavigation.clear()
@@ -111,10 +111,18 @@ fun PamNavHost(
         // definitive signed-out state clears it. This is what lets a tap on a system-tray FCM
         // notification open the safe Transaksi list after the process was closed.
         if (gate !is GateState.Ready) return@LaunchedEffect
+        // gateRedirect owns the move out of Splash/Welcome/Account. Consuming a target before that
+        // move lands lets the redirect replace the args route with a bare Ringkasan, which is how a
+        // cold widget tap used to lose its bank. Wait for a real screen, then open the target.
+        if (destination == null || destination.isSplash() || destination.isWelcome() ||
+            destination.isAccount()
+        ) {
+            return@LaunchedEffect
+        }
         fun openPending(target: PamPendingTarget) {
             when (target) {
                 is PamPendingTarget.Overview -> navController.navigate(
-                    PamDestination.Overview(monthId = target.monthId),
+                    PamDestination.Overview(monthId = target.monthId, bank = target.bank),
                 )
                 is PamPendingTarget.TransactionDetail -> navController.navigate(
                     PamDestination.TransactionDetail(target.transactionId),
@@ -131,7 +139,9 @@ fun PamNavHost(
         // a stale deep link when the activity is recreated. Polling + consume() is exactly-once and
         // the non-Ready branch clears targets so a logged-out intent cannot replay for another owner.
         while (true) {
-            PamPendingNavigation.consume()?.let(::openPending)
+            PamPendingNavigation.consume()?.let { target ->
+                openPending(target)
+            }
             delay(250)
         }
     }
@@ -244,7 +254,9 @@ fun PamNavHost(
                     )
                 }
 
-                composable<PamDestination.Overview> {
+                composable<PamDestination.Overview> { entry ->
+                    val args = entry.toRoute<PamDestination.Overview>()
+                    android.util.Log.d("PamDeepLink", "compose overview entry=${entry.id} args=$args")
                     OverviewScreen(
                         onOpenTransactions = { categoryCode, monthId, direction, bankId ->
                             navController.navigate(
@@ -260,6 +272,8 @@ fun PamNavHost(
                             navController.navigate(PamDestination.TransactionDetail(id))
                         },
                         onOpenBankSettings = { navController.navigate(PamDestination.BankSettings) },
+                        initialMonthId = args.monthId,
+                        initialBankId = args.bank,
                     )
                 }
 

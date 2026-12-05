@@ -51,11 +51,7 @@ class WidgetSnapshotRepository @Inject constructor(
     private suspend fun resolveBankIds(ownerId: String): Map<String, String> =
         when (val result = server.banks(ownerId)) {
             is Outcome.Success -> result.value.mapNotNull { option ->
-                val stable = option.stableCode?.lowercase()
-                    ?: WidgetBank.entries
-                        .firstOrNull { it.displayName.equals(option.displayName, ignoreCase = true) }
-                        ?.id
-                    ?: return@mapNotNull null
+                val stable = option.widgetStableKey() ?: return@mapNotNull null
                 stable to option.id
             }.toMap()
             is Outcome.Failure -> emptyMap()

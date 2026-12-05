@@ -46,8 +46,15 @@ sealed interface PamDestination {
         val autoStart: Boolean = false,
     ) : PamDestination
 
+    /**
+     * [bank] and [monthId] carry the scope of a widget/notification tap (FR-101). Both are nullable
+     * so a plain tab tap keeps the owner's last selected scope.
+     */
     @Serializable
-    data class Overview(val monthId: String? = null) : PamDestination
+    data class Overview(
+        val monthId: String? = null,
+        val bank: String? = null,
+    ) : PamDestination
 
     /**
      * FR-27/FR-32: the list can be opened pre-filtered by category, month, day or direction.

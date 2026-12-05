@@ -27,7 +27,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -109,10 +113,22 @@ fun OverviewScreen(
     modifier: Modifier = Modifier,
     viewModel: OverviewViewModel = hiltViewModel(),
     onOpenBankSettings: () -> Unit = {},
+    /** Widget/notification tap: open Ringkasan on the bank and WIB month shown by the widget. */
+    initialMonthId: String? = null,
+    initialBankId: String? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val month = state.month
     val summary = state.summary
+    var initialScopeApplied by rememberSaveable(initialMonthId, initialBankId) {
+        mutableStateOf(false)
+    }
+    LaunchedEffect(initialMonthId, initialBankId, state.isLoading, state.cards) {
+        if (!initialScopeApplied && !state.isLoading) {
+            viewModel.applyInitialScope(initialMonthId, initialBankId)
+            initialScopeApplied = true
+        }
+    }
 
     PamScaffold(
         modifier = modifier,

@@ -4,8 +4,12 @@ import android.Manifest
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
+import com.pam.recap.MainActivity
+import com.pam.recap.data.notification.TransactionNotificationIntents
 import com.pam.recap.data.notification.TransactionNotificationSettings
 import com.pam.recap.data.notification.TransactionNotifications
 import org.junit.Assert.assertEquals
@@ -82,6 +86,49 @@ class PushNotificationHandlerTest {
 
         assertFalse(accepted)
         assertEquals(0, shadowOf(notificationManager).size())
+    }
+
+    @Test
+    fun `push notification tap opens the Transaksi list`() {
+        assertTrue(handler.onMessage(mapOf("type" to "DELTA", "eventId" to "evt_123")))
+
+        val notification =
+            shadowOf(notificationManager).getNotification(TransactionNotifications.NOTIFICATION_ID)
+        val intent = shadowOf(notification.contentIntent).savedIntent
+
+        assertEquals(MainActivity::class.java.name, intent.component?.className)
+        assertEquals(TransactionNotificationIntents.ACTION_OPEN_TRANSACTIONS, intent.action)
+        assertTrue(
+            intent.getStringExtra(TransactionNotificationIntents.EXTRA_TRANSACTION_IDS).isNullOrEmpty(),
+        )
+    }
+
+    @Test
+    fun `channel is private and carries no financial copy`() {
+        TransactionNotifications.ensureChannel(context)
+
+        val channel = notificationManager.getNotificationChannel(TransactionNotifications.CHANNEL_ID)
+        assertEquals(context.getString(com.pam.recap.R.string.notification_channel_name), channel.name)
+        assertEquals(Notification.VISIBILITY_PRIVATE, channel.lockscreenVisibility)
+        listOf(channel.name, channel.description).forEach { copy ->
+            assertFalse("channel copy leaked a currency amount", copy.contains("Rp"))
+            assertFalse("channel copy leaked an email marker", copy.contains("@"))
+        }
+    }
+
+    @Test
+    fun `FCM service is declared private and bound to the messaging action`() {
+        val info = context.packageManager.getServiceInfo(
+            ComponentName(context, PamFirebaseMessagingService::class.java),
+            PackageManager.GET_META_DATA,
+        )
+
+        assertFalse("FCM service must not be exported", info.exported)
+        val actions = context.packageManager.queryIntentServices(
+            android.content.Intent("com.google.firebase.MESSAGING_EVENT").setPackage(context.packageName),
+            0,
+        ).map { it.serviceInfo.name }
+        assertTrue(actions.contains(PamFirebaseMessagingService::class.java.name))
     }
 
     @Test
