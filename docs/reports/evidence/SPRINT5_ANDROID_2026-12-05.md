@@ -1,132 +1,164 @@
-# Sprint 5 Android — status paket A–C
+# Sprint 5 Android — status paket A–G
 
-**Tanggal:** 5 Desember 2026 WIB · **Branch:** `feat/sprint-5-android` (basis `4d7b4f2`) ·
-**Worktree:** `fm-sprint5-se/pam-app`
+**Tanggal:** 5 Desember 2026 WIB · **Branch:** `feat/sprint-5-android` · **Worktree:**
+`fm-sprint5-se/pam-app` · **Basis:** `4d7b4f2` · **Gate terakhir:** `c504297`
 
-Dokumen ini mencatat hasil implementasi dan UAT Sprint 5 pada branch kerja. Sumber kebutuhan tetap
-SRS Lock, desain Stitch final, dan kontrak Go aktif; angka PASS di bawah hanya berlaku untuk SHA,
-varian, dan lingkungan yang disebut.
+Dokumen ini mencatat implementasi dan UAT Sprint 5 pada branch kerja. Sumber kebutuhan tetap SRS
+Lock, desain Stitch final, dan kontrak Go aktif; angka PASS di bawah hanya berlaku untuk SHA,
+varian, dan lingkungan yang disebut. Tidak ada email, nominal transaksi, atau kredensial di
+dokumen ini; bukti layar disimpan privat di luar workspace.
 
 ## Commit yang diuji
 
 | Paket | Commit | Isi |
 |---|---|---|
-| A | `c4bf6f9` | Splash dan pemeriksaan `/v1/me`, Daftar/Masuk satu tombol Google, onboarding bank wajib + Gmail opsional, Ringkasan Stitch. |
+| A | `c4bf6f9` | Splash dan `/v1/me`, Daftar/Masuk satu tombol Google, onboarding bank wajib + Gmail opsional, Ringkasan Stitch. |
 | B tahap 1 | `1a3effa` | Detail Transaksi R-06 dan hero “Insight utama” Analisis. |
-| C tahap 1 | `ba78686` | R-08: konfirmasi HAPUS, reauth Google, kuitansi privat, Status Penghapusan publik. |
+| C tahap 1 | `ba78686` | R-08: konfirmasi `HAPUS`, reauth Google, kuitansi privat, Status Penghapusan publik. |
 | C tahap 2 | `181cf07` | Pengaturan tanpa Riwayat Persetujuan, widget 2×2/4×2 R-07, pembersihan kode pensiun. |
-| UAT fix 1 | `586f87f` | Atribut audit Gmail numerik (`principalMinor`, `feeMinor`, `totalMinor`) diterima sebagai teks. |
-| UAT fix 2 | `ff95c70` | Snapshot widget per bank + resolusi `bankId`, status reauth Gmail, copy akun Google-only. |
+| UAT fix 1 | `586f87f` | Atribut audit Gmail numerik (`principalMinor`, `feeMinor`, `totalMinor`) diterima. |
+| UAT fix 2 | `ff95c70` | Cakupan widget per bank dan status Gmail selaras dengan UAT. |
+| Auth lane | `89507ca` → `964db33` | Rute Daftar/Masuk ditentukan identitas server; rute dan form kata sandi pra-sesi dipensiunkan; copy kegagalan Google/onboarding dipisah. |
+| FR-27 lane | `59bc153`, `7c27742`, `e0eea64`, `afb4712` → `3a6df5d`, `d3d9eab` | `source` menjadi predikat server; rule drain kategori dipertahankan; copy dan retry kategori terpisah; hero Analisis memakai gross outflow + chip cakupan; dua dokumen evidence FR-27/drain. |
+| Widget lane | `e76cd80` → `6f057e8` | Provider 4×2 terpisah untuk MIUI, resolusi bank widget, routing tap, format gross flow, tes notifikasi/privasi. |
+| Integrasi | `055e252`, `cd24fe7`, `c504297` | Perbaikan navigasi pasca-merge, suppress Glance `AppWidgetId`, dan target widget bertahan melalui cold launch. |
 
 ## Matriks gate
 
 | Gate | Status | Bukti / catatan |
 |---|---|---|
-| `:app:assembleDebug` | **PASS** | Varian `debug`, JDK Android Studio (Java 21), tree `ff95c70`. |
-| `:app:testDebugUnitTest` | **PASS** | `717` tes, 0 gagal, 0 error, 0 skipped. |
-| `:app:lintDebug` | **PASS** | `0 errors, 305 warnings, 1 hint`; warning baru hanya `UseKtx` pada store widget. |
-| APK debug | **PASS** | `app-debug.apk` 51.482.318 B, SHA-256 `d27631d5aaf174d24abb09776e1f5bfa2ed560a480e464e8499995b1c71a0651`. |
-| UAT UI Xiaomi `21061119AG` | **PASS (sebagian)** | Android 13/API 33, wireless debugging; APK di atas dipasang ulang. Rincian di bawah. |
-| FCM delivery/tampil | **NOT RUN** | Worktree tidak membawa `PAM_FIREBASE_*`; build tanpa konfigurasi Firebase. |
-| Onboarding bank/Gmail end-to-end | **NOT RUN** | Butuh identitas Google baru; perangkat hanya memiliki akun pemilik. |
+| `:app:assembleDebug` | **PASS** | Varian `debug`, JDK Android Studio (Java 21), tree `c504297`. |
+| `:app:testDebugUnitTest` | **PASS** | `791` tes, 0 gagal, 0 error, 0 skipped. |
+| `:app:lintDebug` | **PASS** | `0 errors, 308 warnings, 1 hint`. |
+| APK debug | **PASS** | `app-debug.apk` 51.480.951 B, SHA-256 `4da74611517991b61b398e782ff0a55fdcc92150a3b8ce69d32d1f1ffe93cb31`. |
+| UAT UI Xiaomi `21061119AG` | **PARTIAL** | Auth dan widget terbukti; layar tersisa belum dijalankan karena perangkat keluar dari wireless debugging. |
+| FCM delivery/tampil | **NOT RUN** | Tidak ada `PAM_FIREBASE_*` atau `google-services.json`; build tanpa konfigurasi Firebase. |
+| Onboarding akun Google baru | **NOT RUN** | Picker hanya menawarkan akun pemilik yang sudah terdaftar; tidak ada identitas Google baru. |
+| Hapus akun sampai `COMPLETED` | **PARTIAL** | Guard dan kuitansi sudah diuji pada akun pemilik sampai konfirmasi; penghapusan tidak dikonfirmasi. Uji akun baru belum tersedia. |
 | Integrasi API UAT | **PARTIAL** | Backend `https://pam-70-153-86-163.sslip.io` hidup; transaksi, ringkasan per bank, bank, kategori, dan status Gmail terbaca. Drain kategori dan sinkron Gmail terakhir gagal di server. |
+| QA Xiaomi independen | **NOT RUN** | Belum di-spawn; perangkat offline. |
 
 ## Hasil UAT perangkat
 
-Perangkat: Xiaomi `21061119AG`, Android 13/API 33, layar 1080×2400, wireless debugging. Bukti
-screenshot dan rekaman layar disimpan privat di luar workspace karena memuat data pemilik.
+Perangkat: Xiaomi `21061119AG`, Android 13/API 33, layar 1080×2400, wireless debugging. Screenshot
+dan rekaman disimpan privat di luar workspace karena memuat data pemilik.
 
-- **Splash.** Cold start menampilkan splash penuh tanpa bottom navigation; rekaman layar
-  membuktikan frame pertama penuh, sedangkan tangkapan ber-bottom-bar hanyalah transisi. Sesi cache
-  divalidasi lewat `GET /v1/me` dan langsung membuka Ringkasan.
-- **Daftar/Masuk.** Layar hanya memuat tab Daftar/Masuk dan satu tombol “Lanjutkan dengan Google”,
-  tanpa kolom kata sandi dan tanpa bottom navigation.
-- **Keluar → masuk ulang.** Tombol Keluar mengakhiri sesi dan membuka layar Daftar/Masuk. Tombol
-  Google membuka Credential Manager, dan “Continue as …” memulihkan sesi lalu kembali ke Ringkasan.
-- **Ringkasan.** Kartu bank (Mandiri, Jago, BRI), kategori utama, dan tepat tiga transaksi terbaru
-  tampil; kartu bank dapat digeser dan angkanya sesuai ringkasan per bank.
-- **Transaksi.** Daftar bulan berjalan memuat seluruh baris setelah fix atribut Gmail; sebelumnya
-  satu baris impor menggagalkan seluruh bulan dengan “Data tidak dapat dibaca”.
-- **Detail R-06.** Tidak ada kartu Asal data, Jejak Audit, kolom Tambahan, banner Mode server, atau
-  sakelar transfer; atribut tersimpan tetap dikirim ulang saat save.
-- **Analisis.** Hero “Insight utama”, pengeluaran per kategori, temuan ringkas, dan tombol analisis
-  ulang tampil. Hero memakai pengeluaran terkategori, sedangkan badan temuan menyebut gross outflow;
-  selisih ini berasal dari 9 dari 11 transaksi yang belum terkategori karena drain kategori server
-  gagal, bukan dari perubahan kontrak. Nominal tidak dicatat di dokumen publik.
-- **Pengaturan.** Akun, notifikasi + dua toggle AI, Kelola bank, Kategori, Widget, Hapus semua data,
-  dan Keluar. Riwayat Persetujuan tidak ada di navigasi.
-- **Akun/Gmail.** Email server tampil, status Gmail “Terhubung” dengan email ter-mask, sinkron
-  terakhir, izin/retensi, Ganti akun, dan Putuskan. Setelah sesi berganti, status sempat
-  melaporkan “Akses email dicabut”; sinkron berikutnya berhasil dan status kembali normal.
-- **Kelola bank.** Tiga bank aktif dengan aksi Arsipkan dan Tambah bank.
-- **Kategori.** Daftar 11 kategori bawaan, pencarian, tambah kategori uji (menjadi 12), lalu hapus
-  kembali (11). Jalur tulis kategori terbukti; item “Pembaruan terakhir gagal” pada status berasal
-  dari drain server, bukan dari CRUD klien.
-- **Notifikasi.** Toggle transaksi aktif; “Buka pengaturan sistem” membuka halaman notifikasi
-  Finance Mobile dengan kanal “Transaksi baru”.
-- **Hapus data (R-08).** Layar menjelaskan cakupan, meminta ketik `HAPUS`, dan tombol
-  `Verifikasi & Hapus` tetap disabled sampai input benar. Penghapusan tidak dikonfirmasi karena
-  data pemilik.
-- **Widget R-07 2×2.** Tiga instance terpasang lewat launcher MIUI. Setelah fix per bank, ketiganya
-  menampilkan `Mandiri` dengan net bertanda yang sama persis dengan kartu Ringkasan Mandiri. Widget
-  4×2 belum dapat
-  diubah ukurannya di MIUI 13 karena launcher tidak menyediakan handle resize; bukti 4×2 masih
-  berasal dari kode dan tes.
+### A. Autentikasi dan onboarding — PASS (akun terdaftar)
+
+- **Keluar.** Dari Pengaturan → `Keluar`, sesi berakhir dan layar Daftar/Masuk tampil tanpa bottom
+  navigation.
+- **Tanpa kata sandi.** Layar hanya memuat tab Daftar/Masuk, satu tombol “Lanjutkan dengan Google”,
+  dan tidak ada kolom email/kata sandi.
+- **Daftar + akun terdaftar.** Tab Daftar, “Lanjutkan dengan Google”, “Continue as …” → **Ringkasan**
+  (bukan onboarding). Ini membuktikan tab tidak menentukan rute; identitas server yang menentukan.
+- **Masuk + akun terdaftar.** Tab Masuk, alur yang sama → **Ringkasan**.
+- **Picker Google.** Hanya menampilkan akun pemilik yang sudah terdaftar; tidak ada opsi “Use another
+  account” pada alur ini.
+- **Akun baru → onboarding.** **NOT RUN** — butuh identitas Google baru. Kode dan tes menetapkan
+  `registrationRequired`/`sessionScope=onboarding` sebagai penentu, tetapi bukti perangkat belum ada.
+
+### B. Ringkasan — PASS (sebagian)
+
+- Ringkasan menampilkan bulan WIB, kartu bank, kategori utama, dan transaksi terbaru.
+- Kartu bank dapat digeser; bank aktif tersimpan dan dipulihkan setelah masuk ulang.
+- Angka kartu tidak dicatat di dokumen publik.
+
+### C. Transaksi dan FR-27 — NOT RUN di perangkat
+
+- Daftar Transaksi Desember 2026 termuat dengan chip bulan, bank, dan sumber `Semua`; label sumber
+  `Email Livin` dan chip kategori tampil.
+- Filter hari, filter sumber, “Muat lagi”, dan truncation pencarian **belum dijalankan** pada APK
+  final. Perilaku ini ditutup unit test dan analisis kontrak di
+  [`FR27_CONTRACT_GAP_2026-12-05.md`](FR27_CONTRACT_GAP_2026-12-05.md).
+- Gap yang tersisa: filter hari masih lokal; pencarian dibatasi 2.000 baris per halaman; provenance
+  detail belum didefinisikan ulang. Keputusan PM diminta di dokumen tersebut.
+
+### D. Analisis — NOT RUN di perangkat
+
+- Hero kini memakai **gross outflow** berlabel “Pengeluaran bulan ini” dan chip
+  “x dari y transaksi belum terkategori”; bar kategori tetap memakai subset terkategori.
+- Implementasi dan tes ada di `7c27742`; layar belum dibuka pada APK `c504297`.
+
+### E. Status dan kategori — NOT RUN di perangkat
+
+- Status kategori menyimpan rule kegagalan (`category_unavailable`, `permission_required`, dan
+  seterusnya), copy dibedakan per scope, dan tombol “Coba kategorisasi lagi” tidak menjalankan sync
+  Gmail.
+- Log perangkat terredaksi: `pam-auto-category: running pending=0 drained=0` dan
+  `scheduled hours=2`; tidak ada baris error kategori di buffer saat diperiksa.
+- Diagnosis lengkap dan keputusan retry ada di
+  [`CATEGORY_DRAIN_DIAGNOSIS_2026-12-05.md`](CATEGORY_DRAIN_DIAGNOSIS_2026-12-05.md).
+
+### F. Widget dan notifikasi — PARTIAL
+
+- **Widget 4×2.** Terpasang di launcher MIUI sebagai entri picker terpisah; tampil 4 kolom,
+  `Jago`/`Desember 2026`, “Keluar” tanpa tanda `+`, dan tap membuka **Bank Jago/Desember 2026**.
+  Bukti ini diambil pada `cd24fe7` (APK `13b6e57e…`).
+- **Cold tap.** Pada `c504297`, tap widget saat aplikasi berhenti membuka Ringkasan dengan
+  `Overview(monthId=null, bank=null)` dan bank Mandiri. Perangkat keluar dari wireless debugging
+  sebelum diagnosis selesai. Perbaikan `c504297` (target Overview dikonsumsi saat redirect gate)
+  belum terbukti di perangkat; status **PARTIAL**, bukan klaim PASS.
+- **Notifikasi.** Kanal “Transaksi baru” dan tap aman ke Transaksi ditutup unit test; FCM runtime
+  **NOT RUN** karena konfigurasi Firebase tidak tersedia.
+
+### G. Privasi dan hapus akun — PARTIAL
+
+- Layar Hapus data menjelaskan cakupan, meminta ketik `HAPUS`, dan tombol `Verifikasi & Hapus` tetap
+  disabled sampai input benar. Penghapusan tidak dikonfirmasi pada akun pemilik.
+- Uji akun baru sampai status `COMPLETED` **NOT RUN** — butuh identitas Google baru. Bila status
+  `COMPLETED` memerlukan `POST /v1/internal/sweep` atau SLA, hasilnya akan dicatat sebagai PARTIAL
+  dengan bukti 202/PENDING/kuitansi.
 
 ## Temuan UAT dan perbaikan
 
-1. **Atribut Gmail numerik** — importer menulis angka pada `principalMinor`/`feeMinor`/`totalMinor`;
-   mapper Android menolak non-string sehingga seluruh halaman gagal. Diperbaiki di `586f87f`,
-   dengan tes baru untuk atribut numerik dan nested.
-2. **Cakupan widget** — widget berlabel Mandiri memakai agregat semua bank (20 transaksi) sehingga
-   net-nya tidak cocok dengan kartu Ringkasan Mandiri (11 transaksi). Diperbaiki di `ff95c70`: snapshot per
-   bank, resolusi ID bank pemilik, migrasi snapshot lama, dan konfigurasi tiga bank.
-3. **Copy akun** — “Kata sandi PAM tetap berlaku” bertentangan dengan akses Google-only. Dihapus.
-4. **Status reauth Gmail** — layar Gmail kini menampilkan chip gagal, pesan “Akses email dicabut”,
-   dan tombol “Tautkan ulang Gmail” saat `needs_reauth`; status transien saat pergantian sesi tidak
-   lagi tampil sebagai “Terhubung” tanpa peringatan.
-5. **Drain kategori** — status menyimpan “Pembaruan terakhir gagal” sampai run berikutnya dan belum
-   memiliki aksi coba lagi. Perlu keputusan apakah status sheet menambah retry kategori.
-6. **Hero Analisis** — label “Pengeluaran bulan ini” memakai pengeluaran terkategori; saat cakupan
-   belum penuh angkanya lebih kecil dari gross outflow. Perlu keputusan copy atau data.
-7. **Widget 4×2** — belum ada bukti visual di MIUI; perlu widget picker atau provider terpisah bila
-   launcher tidak mengizinkan resize.
+| # | Temuan | Perbaikan | Status |
+|---|---|---|---|
+| 1 | Atribut Gmail numerik membuat seluruh halaman gagal dibaca. | `586f87f` menerima angka dan nested. | **PASS** |
+| 2 | Widget berlabel Mandiri memakai agregat semua bank. | `ff95c70` snapshot per bank, resolusi ID bank, migrasi snapshot. | **PASS** |
+| 3 | Copy akun menyebut kata sandi PAM. | Dihapus; UI Google-only. | **PASS** |
+| 4 | Status reauth Gmail menampilkan “Akses email dicabut” saat transisi. | `e0eea64` menyembunyikan error pipeline perangkat yang basi saat proyeksi server aktif; kategori tetap terlihat. | **PASS (kode/tes)** |
+| 5 | Drain kategori menyimpan “Pembaruan terakhir gagal” tanpa aksi. | `7c27742` mempertahankan rule, copy per scope, dan tombol retry kategori. | **PASS (kode/tes)** |
+| 6 | Hero Analisis memakai pengeluaran terkategori. | `7c27742` memakai gross outflow + chip cakupan. | **PASS (kode/tes)** |
+| 7 | Widget 4×2 belum terbukti di MIUI. | `e76cd80` provider 4×2 terpisah; UAT menampilkan 4 kolom dan tap Jago. | **PASS (warm)** |
+| 8 | Cold widget tap kehilangan bank. | `c504297` mengonsumsi target Overview saat redirect gate dan memakai `scrollToPage`. | **PARTIAL — belum terbukti di perangkat** |
 
-## Cakupan yang selesai
+## ID sesi sub-agent
 
-- **Paket A.** Splash memvalidasi sesi lewat `GET /v1/me`; 401/403/404 mengakhiri sesi, kegagalan
-  transport mempertahankan sesi cache. `Welcome` menjadi layar Daftar/Masuk dengan satu tombol
-  “Lanjutkan dengan Google”. Onboarding dua langkah: bank wajib, lalu Gmail `CONNECT`/`SKIP` yang
-  ikut dikirim ke `/v1/onboarding/complete`. Gate consent blocking dihapus.
-- **Paket B.** Detail Transaksi mengikuti R-06; atribut tersimpan tetap dikirim ulang saat save.
-  Hero Analisis memakai nominal 32/700 dan label “Pengeluaran bulan ini”, dengan temuan cakupan
-  di atas.
-- **Paket C.** Pengaturan tidak lagi menautkan Riwayat Persetujuan (R-05); rute dan layarnya
-  dipensiunkan. R-08 menambahkan konfirmasi literal `HAPUS`, reauth Google dengan nonce + ID token,
-  kuitansi Keystore, dan layar Status Penghapusan publik yang tetap terbaca setelah sesi dicabut.
-  Widget 2×2 menampilkan nama bank dan arus kas bersih bertanda per bank; 4×2 menampilkan bulan WIB,
-  pengeluaran bruto, pemasukan bruto, arus kas bersih, dan perbandingan bulan sebelumnya bila
-  sebanding.
+| Lane | ID sesi | Hasil |
+|---|---|---|
+| Auth/onboarding | `ses_dbba27434ffeXZUQaDKj3hNt1Y` | **completed**; commit `89507ca`; 113 tes terarah + 384 regresi lulus. |
+| FR-27/kategori/Analisis | `ses_dbba27434ffdIA6NiQdpVfa68e` | **error free limit**; pekerjaan diambil alih manual; hasil `7c27742`. |
+| Widget/FCM/privasi | `ses_dbba27430ffefsZr5gq70hwTXK` | **error free limit**; pekerjaan diambil alih manual; hasil `e76cd80`. |
+| QA Xiaomi independen | — | **belum di-spawn**; perangkat offline. |
 
 ## Keputusan atau akses pemilik yang masih diperlukan
 
-1. Sediakan `PAM_FIREBASE_*` privat (application ID, project ID, API key, sender ID) untuk build UAT
-   FCM; jangan commit nilainya.
-2. Konfirmasi masa simpan cadangan setelah penghapusan; aplikasi hanya menampilkan SLA data aktif
-   tujuh hari dan tidak menebak angka cadangan.
-3. Konfirmasi apakah rute kata sandi legacy dihapus dari OpenAPI/klien; UI hanya memakai fallback
-   kata sandi saat SSO tidak tersedia.
-4. Konfirmasi filter tanggal FR-27 (`from`/`to`) dan cakupan 31 hari pada kontrak.
-5. Konfirmasi apakah widget 4×2 memerlukan provider terpisah atau cukup responsif seperti sekarang.
-6. Konfirmasi rute akun Google baru yang memilih tab Masuk: onboarding atau ditolak.
-7. Konfirmasi copy hero Analisis saat cakupan kategori belum penuh (terkategori vs gross outflow)
-   dan apakah status sheet perlu tombol coba lagi untuk drain kategori.
+1. **Firebase.** Sediakan `PAM_FIREBASE_*` privat (application ID, project ID, API key, sender ID)
+   dan `google-services.json` untuk build UAT; jangan commit nilainya. Tanpa itu FCM tetap NOT RUN.
+2. **Akun Google baru.** Sediakan identitas uji yang benar-benar baru untuk membuktikan Daftar →
+   onboarding bank pertama → Gmail skip → Ringkasan, lalu hapus akun sampai status `COMPLETED`.
+   Jangan gunakan akun pemilik untuk penghapusan.
+3. **Rute kata sandi.** Backend produksi mengembalikan 404 untuk `POST /v1/accounts` dan
+   `POST /v1/sessions`, tetapi OpenAPI masih memuatnya. Putuskan pensiun dari kontrak atau nyatakan
+   khusus profil development.
+4. **FR-27 filter hari.** Pilih `day=YYYY-MM-DD` (rekomendasi) atau `from`/`to` dengan batas 31 hari;
+   tentukan juga apakah batas pindai pencarian 2.000 baris diterima dan bagaimana provenance detail
+   didefinisikan tanpa melanggar NFR-18.
+5. **Retensi dan cadangan.** Konfirmasi masa simpan cadangan setelah penghapusan; aplikasi hanya
+   menampilkan SLA data aktif tujuh hari.
+6. **Retry kategori.** Putuskan apakah tombol retry boleh memaksa window (`ignoreDue`) atau labelnya
+   menjadi “Periksa status”; pertimbangkan endpoint status read-only dan perilaku saat classifier
+   dimatikan.
+7. **Cold widget tap.** Setelah perangkat tersambung lagi, ulangi tap widget dari keadaan aplikasi
+   berhenti. Bila masih membuka bank yang salah, diagnosis `MainActivity` (action/extras) dan
+   `applyInitialScope` sebelum merge.
 
 ## Batas
 
-- Gate build, tes, lint, dan APK diukur pada pohon kode `ff95c70`; commit sesudahnya hanya
-  menyentuh dokumen, jadi angka di atas tetap berlaku untuk HEAD `7f2d9a0`.
-- UAT perangkat mencakup layar utama, pengaturan, kategori, bank, Gmail, hapus data sampai
-  konfirmasi, dan widget 2×2. FCM, onboarding akun baru, dan widget 4×2 belum dijalankan.
-- Emulator hanya dipakai untuk probe terisolasi bila ada; bukti acceptance berasal dari Xiaomi.
+- Gate build, tes, lint, dan APK diukur pada `c504297`; UAT auth dan widget hangat diambil pada
+  `cd24fe7`, sedangkan cold tap diuji pada `c504297` dan belum selesai.
+- UAT perangkat mencakup auth akun terdaftar, Ringkasan, daftar Transaksi, dan widget 4×2. Filter
+  FR-27, hero Analisis, status kategori, onboarding akun baru, FCM, dan penghapusan end-to-end belum
+  dijalankan pada APK final.
+- Emulator hanya dipakai untuk probe terisolasi; bukti acceptance berasal dari Xiaomi.
 - Merge ke `main` dan deployment belum diotorisasi.
