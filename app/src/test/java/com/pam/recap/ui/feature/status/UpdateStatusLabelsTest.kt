@@ -106,6 +106,44 @@ class UpdateStatusLabelsTest {
     }
 
     @Test
+    fun `a hosted build hides the stale legacy failure from the pill`() {
+        val legacy = UpdateStatusUi(
+            headline = UpdateHeadline.NEEDS_ATTENTION,
+            attention = listOf(
+                AttentionItem("watermark_unavailable", AttentionItem.Scope.TRANSACTIONS),
+            ),
+            syncError = AppError.Network("io"),
+        )
+
+        setPill(legacy.forHostedGmail(hosted = true))
+
+        compose.onNodeWithContentDescription(spoken(R.string.update_status_indicator_idle))
+            .assertExists()
+        compose.onNodeWithContentDescription(
+            context.getString(R.string.update_status_indicator_attention),
+            substring = true,
+        ).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a hosted build still surfaces a real category failure in the pill`() {
+        val legacy = UpdateStatusUi(
+            headline = UpdateHeadline.NEEDS_ATTENTION,
+            attention = listOf(
+                AttentionItem("watermark_unavailable", AttentionItem.Scope.TRANSACTIONS),
+                AttentionItem("category_unavailable", AttentionItem.Scope.CATEGORIES),
+            ),
+        )
+
+        setPill(legacy.forHostedGmail(hosted = true))
+
+        compose.onNodeWithContentDescription(
+            spoken(R.string.update_status_indicator_attention),
+            substring = true,
+        ).assertExists()
+    }
+
+    @Test
     fun `the status sheet has one retry action for a failed run`() {
         compose.setContent {
             PamTheme {

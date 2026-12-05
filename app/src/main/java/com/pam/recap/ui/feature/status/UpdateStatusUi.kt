@@ -47,6 +47,8 @@ data class UpdateStatusUi(
     val lastSuccessAt: Instant? = null,
     /** True when rows are committed locally but the server has not acknowledged them yet. */
     val pendingUpload: Boolean = false,
+    /** Legacy import phase; kept so a projection can rebuild the headline without the raw sync. */
+    val syncPhase: SyncPhase = SyncPhase.IDLE,
     /** The last run stopped before the end of the range; "Terbaru" would be a lie. */
     val partial: Boolean = false,
     val storageFailure: Boolean = false,
@@ -124,13 +126,23 @@ object UpdateStatusMapper {
             if (sync.unresolvedCount > 0) add(AttentionItem("unresolved_items", AttentionItem.Scope.TRANSACTIONS))
             category.errorCode?.let { add(AttentionItem(it, AttentionItem.Scope.CATEGORIES)) }
         }.distinctBy { it.scope to it.code }
-        val headline = headline(sync, category, online, attention, session)
+        val headline = headline(
+            attention = attention,
+            online = online,
+            pendingUpload = sync.pendingUpload,
+            syncPhase = sync.phase,
+            syncRunning = session.running,
+            categoryPhase = category.phase,
+            categoryPending = category.pending,
+            lastSuccessAt = sync.lastSuccessAt,
+        )
         return UpdateStatusUi(
             headline = headline,
             online = online,
             lastAttemptAt = sync.lastAttemptAt,
             lastSuccessAt = sync.lastSuccessAt,
             pendingUpload = sync.pendingUpload,
+            syncPhase = sync.phase,
             partial = sync.partial,
             storageFailure = sync.storageFailure,
             newTransactionsLastRun = sync.newTransactionsLastRun,
@@ -155,24 +167,52 @@ object UpdateStatusMapper {
         )
     }
 
-    private fun headline(
-        sync: SyncSnapshot,
-        category: CategoryQueueSnapshot,
-        online: Boolean,
+    internal fun headline(
         attention: List<AttentionItem>,
-        session: SyncSessionState,
+        online: Boolean,
+        pendingUpload: Boolean,
+        syncPhase: SyncPhase,
+        syncRunning: Boolean,
+        categoryPhase: CategoryQueuePhase,
+        categoryPending: Int,
+        lastSuccessAt: Instant?,
     ): UpdateHeadline = when {
         attention.isNotEmpty() -> UpdateHeadline.NEEDS_ATTENTION
         !online -> UpdateHeadline.OFFLINE
-        sync.pendingUpload -> UpdateHeadline.SAVING
+        pendingUpload -> UpdateHeadline.SAVING
         // A real import run is "taking history", not merely "checking".
-        sync.phase == SyncPhase.SYNCING -> UpdateHeadline.FETCHING
+        syncPhase == SyncPhase.SYNCING -> UpdateHeadline.FETCHING
         // The user's tap was accepted but the pipeline has not reported its fetch phase yet.
-        session.running -> UpdateHeadline.CHECKING
-        category.phase == CategoryQueuePhase.RUNNING -> UpdateHeadline.CATEGORIZING
+        syncRunning -> UpdateHeadline.CHECKING
+        categoryPhase == CategoryQueuePhase.RUNNING -> UpdateHeadline.CATEGORIZING
         // A queued transaction is "waiting", never "done": the row exists but has no category yet.
-        category.pending > 0 -> UpdateHeadline.WAITING
-        sync.lastSuccessAt != null -> UpdateHeadline.SUCCEEDED
+        categoryPending > 0 -> UpdateHeadline.WAITING
+        lastSuccessAt != null -> UpdateHeadline.SUCCEEDED
         else -> UpdateHeadline.IDLE
     }
+}
+
+/**
+ * Hosted Gmail builds cancel the legacy device pipeline at launch, so a transaction-scope
+ * attention item kept by that pipeline is historical, never a live fact. Opening the status sheet
+ * already filters it; the top-bar pill must use the same projection or it keeps saying "Perlu
+ * perhatian" for a cursor error that can no longer run. Category attention is real and survives.
+ */
+fun UpdateStatusUi.forHostedGmail(hosted: Boolean): UpdateStatusUi {
+    if (!hosted) return this
+    val visibleAttention = attention.filter { it.scope == AttentionItem.Scope.CATEGORIES }
+    return copy(
+        attention = visibleAttention,
+        syncError = null,
+        headline = UpdateStatusMapper.headline(
+            attention = visibleAttention,
+            online = online,
+            pendingUpload = pendingUpload,
+            syncPhase = syncPhase,
+            syncRunning = syncRunning,
+            categoryPhase = categoryPhase,
+            categoryPending = categoryPending,
+            lastSuccessAt = lastSuccessAt,
+        ),
+    )
 }
