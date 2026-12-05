@@ -206,7 +206,7 @@
     <string name="transactions_empty_title">This month is still empty</string>
     <string name="transactions_empty_body">Run an import to fetch this month\'s Livin notifications, or add a manual entry.</string>
     <string name="transactions_nomatch_eyebrow">Nothing matched</string>
-    <string name="transactions_nomatch_title">No matching email found</string>
+    <string name="transactions_nomatch_title">No matching transactions</string>
     <string name="transactions_nomatch_body">Try clearing the day or category filter, or change the search text.</string>
 
     <string name="detail_title">Transaction detail</string>
