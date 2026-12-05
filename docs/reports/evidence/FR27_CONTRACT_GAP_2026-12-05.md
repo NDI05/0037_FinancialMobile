@@ -1,94 +1,93 @@
-# Gap Kontrak FR-27 — 5 Desember 2026
+# FR-27 — celah kontrak dan UI Transaksi
 
-**Status:** PARTIAL — filter sumber dan pagination sudah diperbaiki di klien; filter hari masih lokal; tidak ada perubahan backend atau OpenAPI pada lane ini.
+**Tanggal:** 5 Desember 2026 WIB · **Branch:** `work/sprint5-fr27` (basis `59bc153`) ·
+**Worktree:** `fm-sprint5-se/pam-app-fr27`
 
-**Basis yang diperiksa**
+Dokumen ini membandingkan FR-27 SRS Lock dengan kontrak backend yang aktif dan perilaku klien.
+Sumber acuan: SRS v0.8 baris 285, `internal/httpapi/openapi.json`, `handlers_data.go`,
+`internal/store/transactions.go`, serta kode Android di worktree ini. Tidak ada perubahan backend
+atau OpenAPI dalam pekerjaan ini.
 
-- SRS v0.8, FR-27 (baris 285) dan NFR-15 (baris 442).
-- OpenAPI live `GET /v1/transactions` dan salinan repo backend `main` @ `4d025dc`.
-- Handler `internal/httpapi/handlers_data.go` dan store `internal/store/transactions.go` pada SHA tersebut.
-- Android `work/sprint5-fr27` @ `59bc153` ditambah perubahan Analisis/status pada lane ini.
+## Ringkasan
 
-## 1. Isi requirement
+FR-27 meminta filter bulan/tanggal, bank, kategori, arah, dan sumber, pencarian deskripsi dengan
+cursor stabil, serta tampilan truncation/continuation pada rentang tampil maksimal 31 hari. Detail
+juga harus menampilkan sumber dan provenance.
 
-FR-27 meminta filter **bulan/tanggal, bank, kategori, arah, dan sumber**, pencarian deskripsi, rentang tampil **tidak lebih dari 31 hari**, cursor yang stabil, serta truncation/continuation yang terlihat. Detail transaksi harus menunjukkan sumber dan provenance.
+Kontrak aktif sudah mendukung bulan, bank, kategori, arah, sumber, pencarian, cursor, dan
+`search.scanned`/`search.truncated`. **Filter tanggal/hari tidak ada di kontrak**; klien masih
+memfilternya secara lokal di atas halaman yang sudah dimuat. Dua hal yang belum sesuai FR-27 adalah
+filter hari yang belum eksak sampai semua halaman dimuat, dan provenance detail yang tidak
+ditampilkan. Keduanya butuh keputusan PM; tidak ada yang diubah di server.
 
-## 2. Ringkasan per area
+## Kontrak yang aktif
 
-| Area | Status | Catatan |
+| Bagian | Bukti | Catatan |
 |---|---|---|
-| Bulan dan batas 31 hari | PASS | `month` wajib berformat `YYYY-MM`; satu bulan kalender maksimal 31 hari. Klien tidak pernah meminta rentang lebih besar. |
-| Tanggal/hari | PARTIAL | Tidak ada predikat `day`/`from`/`to` di kontrak. Chip hari memfilter baris yang sudah dimuat; baris hari itu yang berada di halaman berikutnya baru muncul setelah "Muat lagi". |
-| Bank | PASS | `bankId` dikirim klien dan menjadi bagian scope cursor. |
-| Kategori | PASS | `categoryId` dikirim klien dan menjadi bagian scope cursor. |
-| Arah | PASS | `direction` dikirim klien dan menjadi bagian scope cursor. |
-| Sumber | PASS (diperbaiki) | Sebelumnya hanya filter lokal; sejak `59bc153` klien mengirim `source` ke server dan cursor di-reset saat chip berubah. |
-| Pencarian deskripsi | PARTIAL | `q` dibatasi 120 karakter; server memindai maksimal 2.000 baris per halaman. Truncation dan cursor lanjutan tersedia, tetapi tidak ada cara meminta hasil di luar batas pindai selain melanjutkan cursor. |
-| Cursor stabil | PASS | Keyset `(event_at_ms DESC, id DESC)` dengan scope owner+bulan+filter; cursor dari scope lain ditolak `400 invalid_cursor`. |
-| Truncation/continuation | PASS | `nextCursor` menjadi "Muat lagi"; `search.truncated` ditampilkan sebagai "Server memeriksa N transaksi; hasil mungkin belum lengkap." |
-| Retensi 12 bulan WIB | PASS | Bulan yang seluruhnya kedaluwarsa ditolak; bulan batas dipotong ke awal window. Klien juga meng-clamp bulan sebelum meminta. |
-| Detail: sumber dan provenance | PARTIAL | Detail menampilkan sumber Manual/Email dan atribut aman; provenance mentah (mis. versi parser atau message id) sengaja tidak ditampilkan karena NFR-18. |
+| Endpoint | `internal/httpapi/openapi.json:302-306`; `internal/httpapi/server.go:117` | `GET /v1/transactions`, terautentikasi. |
+| Parameter | `openapi.json:304`; `handlers_data.go:343-352` | `month`, `bankId`, `categoryId`, `direction`, `source`, `q`, `limit`, `cursor`. Tidak ada `day`, `from`, atau `to`. |
+| Filter SQL | `internal/store/transactions.go:217-267` | Bulan + bank + kategori + arah + sumber + query; semua predicate ikut ke scope cursor. |
+| Cursor | `transactions.go:247-266` | Keyset `(event_at_ms, id)` menurun; cursor ditolak bila scope filter berubah. |
+| Pencarian | `transactions.go:211-215`, `283-284`, `320-336` | Scan window 2.000 baris terdekripsi; `truncated` dan `nextCursor` tetap tersedia agar hasil lebih dalam bisa dijangkau. |
+| Retensi | `internal/retention/policy.go:53-112`; `transactions.go:225-233` | Jendela bergulir 12 bulan WIB; awal bulan batas diklem. |
+| Respons | `handlers_data.go:353-364`; `openapi.json:518` | `items`, `nextCursor`, `search.scanned`, `search.truncated`. |
 
-## 3. Bukti kode
+## Tabel celah FR-27
 
-### Kontrak dan server
+| # | Kebutuhan FR-27 | Kontrak | Klien sekarang | Status / tindakan |
+|---|---|---|---|---|
+| 1 | Filter bulan | `month` wajib | `TransactionsViewModel` memakai bulan aktif dan retensi | **SESUAI** |
+| 2 | Filter tanggal/hari | Tidak ada parameter hari | `renderServer()` memfilter `allItems` dengan tanggal lokal (`TransactionsViewModel.kt:640-646`); daftar hari dihitung dari halaman yang sudah dimuat (`648-650`) | **CELAH** — hasil hari baru lengkap setelah semua halaman dimuat. Perlu `day` atau `from`/`to` di kontrak, atau keputusan PM bahwa filter lokal dapat diterima. |
+| 3 | Filter bank | `bankId` | Dikirim per halaman; cursor menyimpan bank | **SESUAI** |
+| 4 | Filter kategori | `categoryId` | Kode kategori diresolusi ke id server sebelum query (`TransactionsViewModel.kt:683-700`) | **SESUAI** |
+| 5 | Filter arah | `direction` | Dikirim per halaman | **SESUAI** |
+| 6 | Filter sumber | `source` (`MANUAL`/`EMAIL`) | Dikirim sebagai predicate server, bukan filter lokal lagi (`PamApiClient.kt:233-256`; `ServerFinanceRepository.kt:240-250`; `ServerFinanceRepositoryImpl.kt:176-189`; `TransactionsViewModel.kt:497-507`, `564-575`) | **SESUAI** — diperbaiki di `59bc153`, tes di `TransactionsDirectionFilterTest.kt:120-145` dan `PamApiClientTest.kt:134-158`. |
+| 7 | Pencarian deskripsi | `q` + scan 2.000 baris | Dikirim ke server; `scanned`/`truncated` ditampilkan (`TransactionsScreen.kt:494-500`) | **SESUAI** — batas scan adalah perilaku kontrak, bukan bug klien. |
+| 8 | Cursor stabil | Keyset + scope filter | Cursor dibuang saat filter berubah; halaman berikutnya memakai `serverCursor` (`TransactionsViewModel.kt:520-575`) | **SESUAI** |
+| 9 | Truncation / continuation | `nextCursor` + `truncated` | Footer “hasil mungkin belum lengkap” dan tombol muat lagi (`TransactionsScreen.kt:494-500`, `549-560`) | **SESUAI** |
+| 10 | Rentang tampil ≤ 31 hari | Bulan kalender; retensi 12 bulan | Daftar bulanan; bulan batas retensi ditandai parsial (`UpdateStatusSheet.kt:190-217`) | **SESUAI** |
+| 11 | Detail menampilkan sumber | `source` ada di respons | Chip `Manual`/`Email` di detail (`TransactionDetailScreen.kt:126-141`) | **SESUAI (sebagian)** — hanya label sumber. |
+| 12 | Detail menampilkan provenance | `parserVersion`, `parserConfidence`, `fingerprint`, `categoryOrigin`, `categoryRuleVersion` ada di `transactionJSON` (`handlers_data.go:440-460`) | Tidak dirender; R-06 sengaja menghapus kartu “Asal data”/“Jejak Audit” (`TransactionDetailScreen.kt:87-89`) | **CELAH** — FR-27 meminta provenance, desain R-06 menghapusnya. Perlu keputusan PM: tampilkan provenance ringkas atau revisi FR-27/R-06. |
 
-- `internal/httpapi/openapi.json`, `GET /v1/transactions`: parameter `month` (wajib, pola `^[0-9]{4}-(0[1-9]|1[0-2])$`), `bankId`, `categoryId`, `direction`, `source`, `q`, `limit` (1–100), `cursor`. Tidak ada `day`, `from`, atau `to`.
-- `internal/httpapi/handlers_data.go:343-365`: handler meneruskan `month`, filter, `limit`, dan `cursor` apa adanya ke store.
-- `internal/store/transactions.go:217-231`: `limit` di-clamp 1–100, rentang bulan dari `ParseMonth`, lalu `retention.Window.ClampMonthStart` memotong bulan batas.
-- `internal/store/transactions.go:260-275`: cursor adalah keyset `(event_at_ms < ? OR (event_at_ms = ? AND id < ?))`; scope cursor mencakup owner, bulan, kategori, arah, sumber, bank, dan query.
-- `internal/store/transactions.go:300-330`: pencarian memindai maksimal `searchScanWindow = 2000` baris; bila pindai habis, `truncated=true` dan cursor tetap diberikan dari baris terakhir yang diperiksa.
-- `internal/store/store.go:182-196`: `ParseMonth` memakai batas bulan WIB (`Asia/Jakarta`), bukan UTC.
-- `internal/httpapi/retention.go:49-59`: bulan yang seluruhnya di luar window ditolak sebelum handler menyentuh store.
+## Usulan kontrak (belum diterapkan)
 
-### Klien Android
+Hanya relevan bila PM memilih filter hari di server:
 
-- `PamApiClient.kt:233-262`: `searchTransactions` mengirim `month`, `limit` (di-clamp 1–100), `q`, `categoryId`, `direction`, `bankId`, `source`, dan `cursor`.
-- `ServerFinanceRepositoryImpl.kt:176-200`: memetakan `nextCursor`, `search.scanned`, dan `search.truncated` ke domain.
-- `TransactionsViewModel.kt:289-314`: perubahan bulan, hari, kategori, arah, query, bank, atau sumber memicu `requestLoad` baru.
-- `TransactionsViewModel.kt:497-507`: halaman pertama selalu memakai `cursor = null`, sehingga cursor tidak pernah dipakai ulang setelah filter berubah.
-- `TransactionsViewModel.kt:549-606`: "Muat lagi" memakai cursor dan scope yang tersimpan; hasil digabung dengan `distinctBy { it.id }`.
-- `TransactionsViewModel.kt:638-660`: filter hari diterapkan di klien atas `allItems`; chip hari tidak menjadi predikat server.
-- `TransactionsViewModel.kt:316-331`: bulan dari route atau pilihan tab di-clamp ke window retensi sebelum diminta.
-- `TransactionsScreen.kt:487-497`: truncation pencarian ditampilkan; `nextCursor` menjadi tombol "Muat lagi".
-- `TransactionDetailScreen.kt:126-129`: detail menampilkan label sumber Manual/Email.
+1. Tambah `day=YYYY-MM-DD` **atau** `from`/`to` (ISO-8601, inklusif untuk hari) pada
+   `GET /v1/transactions`.
+2. Validasi bahwa rentang berada di dalam `month` dan jendela retensi; tolak kombinasi yang
+   bertentangan dengan `400 invalid_request`.
+3. Masukkan `day`/`from`/`to` ke `cursorScope` agar cursor tidak dapat dipakai ulang dengan rentang
+   berbeda.
+4. Pertahankan `search.scanned`/`search.truncated`; tidak perlu field baru.
+5. Untuk provenance, tidak perlu kontrak baru: field sudah dikirim. Cukup keputusan UI apakah
+   ditampilkan.
 
-## 4. Gap yang tersisa
+## Keputusan PM yang dibutuhkan
 
-1. **Filter hari tidak eksak saat pagination (prioritas utama).** `day` hanya memotong `allItems` yang sudah dimuat. Bila satu hari memiliki lebih dari satu halaman baris, halaman pertama bisa menampilkan sebagian hari itu; pengguna harus menekan "Muat lagi" sampai `hasMore=false`. Indikator `hasMore` bersifat bulanan, bukan "hari ini masih ada lagi".
-2. **Pencarian dibatasi 2.000 baris per halaman.** Truncation terlihat dan cursor lanjutan tersedia, tetapi tidak ada cara melompat ke hasil setelah batas pindai selain melanjutkan halaman. Ini dapat diterima sebagai perilaku yang jujur, tetapi perlu keputusan produk.
-3. **Provenance detail terbatas.** Sumber dan atribut aman sudah tampil; versi parser, fingerprint, atau ID pesan tidak ditampilkan. ID pesan memang tidak boleh masuk UI/log (NFR-18), jadi "provenance" perlu didefinisikan ulang bila PM menginginkan lebih dari sumber.
+| ID | Keputusan | Pilihan | Dampak |
+|---|---|---|---|
+| PM-27-1 | Filter hari | (a) tambah `day`/`from`/`to` di kontrak; (b) pertahankan filter lokal dan terima bahwa hasil baru lengkap setelah semua halaman dimuat | (a) perubahan backend + OpenAPI + cursor scope; (b) tanpa perubahan server, tetapi UI harus menjelaskan cakupan halaman. |
+| PM-27-2 | Provenance detail | (a) tampilkan provenance ringkas (parser/version/origin) tanpa nominal; (b) revisi FR-27 agar chip sumber dianggap cukup | (a) perubahan UI + tes; (b) perubahan SRS/desain, bukan kode. |
+| PM-27-3 | Batas scan pencarian 2.000 baris | (a) terima sebagai batas kontrak; (b) minta backend menaikkan/mengubah strategi | (a) tidak ada kerja; (b) perubahan backend dan biaya query. |
 
-## 5. Usulan kontrak untuk keputusan PM
+## Yang diimplementasikan di klien
 
-**Opsi A — tambah `day` (rekomendasi, perubahan minimum).**
+- `source` dikirim ke server dan menjadi bagian dari `ScreenFilters`, `QueryInput`, `ServerPageKey`,
+  halaman pertama, dan `loadMore`; cursor tidak dibawa saat predicate berubah.
+- Tidak ada perubahan pada kontrak, handler, OpenAPI, autentikasi, widget, atau FCM.
+- Filter hari tetap lokal; dokumen ini tidak mengklaim hasil hari sudah eksak untuk seluruh bulan.
 
-- `GET /v1/transactions?month=YYYY-MM&day=YYYY-MM-DD`.
-- Validasi: `day` harus berada di dalam `month`; format tanggal WIB; tidak boleh masa depan atau di luar retensi.
-- Store menambah predikat `event_at_ms >= dayStart AND event_at_ms < dayEnd`; cursor scope memasukkan `day`.
-- Klien mengirim `day` saat chip hari aktif dan menghapus filter lokal (atau mempertahankannya sebagai guard).
-- Keuntungan: cocok dengan day strip yang sudah ada, tidak membuka rentang arbitrer, dan tidak memerlukan aturan 31 hari baru.
+## Verifikasi
 
-**Opsi B — tambah `from` dan `to`.**
+| Perintah / bukti | Status |
+|---|---|
+| `:app:testDebugUnitTest --tests 'com.pam.recap.ui.feature.transactions.*' --tests 'com.pam.recap.data.backend.*'` | **PASS** — 234 tes gabungan paket analysis/status/transactions/backend/AutoCategory, 0 gagal. |
+| Bukti kontrak backend | Dibaca dari `0037-Backend-Financial` pada basis yang sama; tidak diubah. |
+| Uji perangkat untuk filter hari | **NOT RUN** — tidak ada tapping UI dalam tugas ini. |
 
-- `from`/`to` inklusif dalam WIB, validasi `to - from <= 31 hari`, keduanya wajib bila salah satu dikirim.
-- Lebih umum, tetapi menambah permukaan validasi, cursor scope, dan tes; belum dibutuhkan UI saat ini.
+## Kesimpulan
 
-**Keputusan PM yang diminta**
-
-1. Pilih Opsi A atau B; bila B, tegaskan apakah batas 31 hari dihitung inklusif dan bagaimana bulan batas retensi diperlakukan.
-2. Putuskan apakah batas pindai pencarian 2.000 baris diterima sebagai truncation yang jujur, atau pencarian harus dapat melanjutkan tanpa batas.
-3. Definisikan "provenance" yang wajib terlihat di detail tanpa melanggar NFR-18.
-4. Konfirmasi bahwa `source` tidak berubah kontrak (hanya klien yang sebelumnya belum mengirimnya).
-
-## 6. Perubahan yang sudah dilakukan
-
-- `59bc153` — `fix(transactions): send the source filter to the server`: `PamApiClient`, `ServerFinanceRepository`/impl, `TransactionsViewModel`, dan tes.
-- Tes terarah yang lulus pada lane ini: `PamApiClientTest` dan `TransactionsDirectionFilterTest` (permintaan `source`, reset cursor, dan paging).
-- Dokumen ini tidak mengubah backend, OpenAPI, atau data produksi.
-
-## 7. Verifikasi
-
-- `assembleDebug` lane FR-27: PASS.
-- Tes terarah FR-27/status/Analisis: lihat laporan Sprint 5 pada SHA integrasi final.
-- Uji UI Xiaomi untuk filter hari dan "Muat lagi": dicatat pada matriks QA Sprint 5; bukan klaim lulus dari dokumen ini.
+FR-27 **PARTIAL**: filter bulan, bank, kategori, arah, sumber, pencarian, cursor, dan truncation
+sudah sesuai kontrak. Filter hari dan provenance detail masih terbuka dan memerlukan keputusan PM;
+keduanya tidak diselesaikan dengan perubahan server diam-diam.
