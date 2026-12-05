@@ -13,4 +13,16 @@ data class SessionProfile(
     val googleLinked: Boolean,
     val bankCount: Int,
     val deletionInProgress: Boolean,
-)
+) {
+    /**
+     * The contract sends `registrationRequired` and `sessionScope` together, but one field can be
+     * missing on an older deployment or a partial response. Either signal is enough to keep an
+     * identity on Daftar; a missing pair must never silently unlock the full-scope screens.
+     */
+    val requiresOnboarding: Boolean
+        get() = registrationRequired || sessionScope.equals(SCOPE_ONBOARDING, ignoreCase = true)
+
+    private companion object {
+        const val SCOPE_ONBOARDING = "onboarding"
+    }
+}

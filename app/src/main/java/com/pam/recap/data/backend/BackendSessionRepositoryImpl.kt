@@ -317,7 +317,7 @@ class BackendSessionRepositoryImpl @Inject constructor(
                         json.decodeFromString(GoogleNonceResponse.serializer(), call.payload)
                     }.getOrNull()
                     if (body == null || body.nonce.isBlank()) {
-                        Outcome.Failure(AppError.Network("backend_invalid_response"))
+                        Outcome.Failure(AppError.Parsing("backend_invalid_response"))
                     } else {
                         Outcome.Success(
                             GoogleNonce(
@@ -328,6 +328,7 @@ class BackendSessionRepositoryImpl @Inject constructor(
                         )
                     }
                 }
+                429 -> Outcome.Failure(AppError.RateLimited(call.errorCode))
                 503 -> Outcome.Failure(AppError.Configuration(AppErrorRules.GOOGLE_SSO_DISABLED))
                 else -> Outcome.Failure(AppError.Network("backend_${call.code}"))
             }
@@ -357,7 +358,7 @@ class BackendSessionRepositoryImpl @Inject constructor(
                     }.getOrNull()
                     val email = session?.user?.email?.trim()?.takeIf { it.isNotEmpty() }
                     if (session == null || email == null) {
-                        Outcome.Failure(AppError.Network("backend_invalid_response"))
+                        Outcome.Failure(AppError.Parsing("backend_invalid_response"))
                     } else if (!commitLogin(
                             attemptGeneration,
                             StoredSession(
@@ -388,17 +389,31 @@ class BackendSessionRepositoryImpl @Inject constructor(
                         )
                     }
                 }
-                401 -> Outcome.Failure(
-                    if (call.errorCode == AppErrorRules.GOOGLE_INVALID_TOKEN) {
-                        AppError.Validation(AppErrorRules.GOOGLE_INVALID_TOKEN)
-                    } else {
-                        AppError.Unauthorized("backend_401")
-                    },
+                // The auth endpoint answers 401 with google_invalid_token. Any other 401 on this
+                // anonymous exchange is still a rejected Google proof, not an expired PAM session,
+                // so the entry screen must offer "try again", never "reconnect Gmail".
+                400, 401 -> Outcome.Failure(
+                    AppError.Validation(AppErrorRules.GOOGLE_INVALID_TOKEN),
+                )
+                403 -> Outcome.Failure(
+                    AppError.Validation(
+                        when (call.errorCode) {
+                            AppErrorRules.ACCOUNT_INACTIVE -> AppErrorRules.ACCOUNT_INACTIVE
+                            AppErrorRules.GOOGLE_EMAIL_UNVERIFIED ->
+                                AppErrorRules.GOOGLE_EMAIL_UNVERIFIED
+                            else -> AppErrorRules.GOOGLE_SIGN_IN_REJECTED
+                        },
+                    ),
                 )
                 409 -> Outcome.Failure(
-                    AppError.Validation(AppErrorRules.GOOGLE_IDENTITY_NOT_LINKED),
+                    AppError.Validation(
+                        when (call.errorCode) {
+                            AppErrorRules.GOOGLE_IDENTITY_CONFLICT ->
+                                AppErrorRules.GOOGLE_IDENTITY_CONFLICT
+                            else -> AppErrorRules.GOOGLE_IDENTITY_NOT_LINKED
+                        },
+                    ),
                 )
-                403 -> Outcome.Failure(AppError.Validation(AppErrorRules.ACCOUNT_INACTIVE))
                 429 -> Outcome.Failure(AppError.RateLimited(call.errorCode))
                 503 -> Outcome.Failure(AppError.Configuration(AppErrorRules.GOOGLE_SSO_DISABLED))
                 else -> Outcome.Failure(AppError.Network("backend_${call.code}"))
@@ -412,7 +427,7 @@ class BackendSessionRepositoryImpl @Inject constructor(
         gmailChoice: String?,
     ): Outcome<Unit> {
         if (selections.isEmpty()) {
-            return Outcome.Failure(AppError.Validation("onboarding_bank_required"))
+            return Outcome.Failure(AppError.Validation(AppErrorRules.ONBOARDING_BANK_REQUIRED))
         }
         val endpoint = config.endpoint("/v1/onboarding/complete")
             ?: return Outcome.Failure(AppError.Configuration(BACKEND_NOT_CONFIGURED))
@@ -464,10 +479,22 @@ class BackendSessionRepositoryImpl @Inject constructor(
                     }
                 }
                 400 -> Outcome.Failure(
-                    AppError.Validation(call.errorCode ?: "invalid_bank_selection"),
+                    AppError.Validation(
+                        when (call.errorCode) {
+                            AppErrorRules.ONBOARDING_BANK_REQUIRED ->
+                                AppErrorRules.ONBOARDING_BANK_REQUIRED
+                            else -> AppErrorRules.INVALID_BANK_SELECTION
+                        },
+                    ),
                 )
                 401 -> Outcome.Failure(AppError.Unauthorized("backend_401"))
-                409 -> Outcome.Failure(AppError.Validation("onboarding_conflict"))
+                403 -> Outcome.Failure(AppError.Unauthorized("backend_403"))
+                // The server answers 404 when the onboarding session no longer exists. Retrying
+                // Daftar on it can never succeed, so it is treated like a dead session.
+                404 -> Outcome.Failure(AppError.Unauthorized("backend_404"))
+                409 -> Outcome.Failure(
+                    AppError.Validation(AppErrorRules.ONBOARDING_CONFLICT),
+                )
                 429 -> Outcome.Failure(AppError.RateLimited(call.errorCode))
                 else -> Outcome.Failure(AppError.Network("backend_${call.code}"))
             }

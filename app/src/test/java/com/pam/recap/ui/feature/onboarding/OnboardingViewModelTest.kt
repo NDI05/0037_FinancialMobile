@@ -148,7 +148,9 @@ class OnboardingViewModelTest {
     fun `failed completion stays on Daftar with selections intact`() = runTest(dispatcher) {
         val onboarding = FakeOnboarding(
             catalog = catalog,
-            completeResult = Outcome.Failure(AppError.Validation("onboarding_bank_required")),
+            completeResult = Outcome.Failure(
+                AppError.Validation(com.pam.recap.core.result.AppErrorRules.INVALID_BANK_SELECTION),
+            ),
         )
         val vm = OnboardingViewModel(sessions, onboarding)
 
@@ -159,8 +161,74 @@ class OnboardingViewModelTest {
         assertFalse(vm.state.value.completed)
         assertFalse(vm.state.value.submitting)
         assertNotNull(vm.state.value.error)
+        assertEquals(OnboardingStep.GMAIL, vm.state.value.step)
         assertEquals(setOf("cat_mandiri"), vm.state.value.selected)
         assertEquals(listOf(BankSelection.Catalog("cat_mandiri")), onboarding.lastSelections)
+    }
+
+    @Test
+    fun `a failed completion can be retried without losing the bank`() = runTest(dispatcher) {
+        val onboarding = FakeOnboarding(
+            catalog = catalog,
+            completeResult = Outcome.Failure(AppError.Network("backend_unreachable")),
+        )
+        val vm = OnboardingViewModel(sessions, onboarding)
+
+        vm.toggle("cat_bri")
+        vm.continueToGmail()
+        vm.chooseGmail(connect = false)
+        assertFalse(vm.state.value.completed)
+        assertFalse(vm.state.value.submitting)
+
+        onboarding.completeResult = Outcome.Success(Unit)
+        vm.chooseGmail(connect = false)
+
+        assertTrue(vm.state.value.completed)
+        assertEquals(setOf("cat_bri"), vm.state.value.selected)
+        assertEquals(listOf(BankSelection.Catalog("cat_bri")), onboarding.lastSelections)
+        assertEquals("SKIP", onboarding.lastGmailChoice)
+    }
+
+    @Test
+    fun `a dead onboarding session returns to sign-in instead of looping`() = runTest(dispatcher) {
+        val onboarding = FakeOnboarding(
+            catalog = catalog,
+            completeResult = Outcome.Failure(AppError.Unauthorized("backend_401")),
+        )
+        val vm = OnboardingViewModel(sessions, onboarding)
+
+        vm.toggle("cat_mandiri")
+        vm.continueToGmail()
+        vm.chooseGmail(connect = false)
+
+        assertFalse(vm.state.value.completed)
+        assertFalse(vm.state.value.submitting)
+        assertTrue(vm.state.value.error is AppError.Unauthorized)
+        // The gate observes no session and replaces Daftar with the Google entry screen.
+        assertEquals(null, sessions.current())
+    }
+
+    @Test
+    fun `a dead session during catalog load also returns to sign-in`() = runTest(dispatcher) {
+        sessions = FakeSessionRepository(
+            Session(
+                ownerId = "u_owner",
+                displayName = "Andhika",
+                mailboxLabel = "andhika@example.com",
+                signedInAt = now,
+                isDemo = false,
+                needsOnboarding = true,
+            ),
+        )
+        val onboarding = FakeOnboarding(
+            catalog = catalog,
+            catalogResult = Outcome.Failure(AppError.Unauthorized("backend_401")),
+        )
+        val vm = OnboardingViewModel(sessions, onboarding)
+
+        assertFalse(vm.state.value.loading)
+        assertTrue(vm.state.value.error is AppError.Unauthorized)
+        assertEquals(null, sessions.current())
     }
 
     @Test
@@ -182,14 +250,15 @@ class OnboardingViewModelTest {
 
 private class FakeOnboarding(
     private val catalog: List<BankOption>,
-    private val completeResult: Outcome<Unit> = Outcome.Success(Unit),
+    var completeResult: Outcome<Unit> = Outcome.Success(Unit),
+    private val catalogResult: Outcome<List<BankOption>>? = null,
 ) : OnboardingRepository {
 
     var lastSelections: List<BankSelection>? = null
     var lastGmailChoice: String? = null
 
     override suspend fun catalog(ownerId: String): Outcome<List<BankOption>> =
-        Outcome.Success(catalog)
+        catalogResult ?: Outcome.Success(catalog)
 
     override suspend fun complete(
         ownerId: String,

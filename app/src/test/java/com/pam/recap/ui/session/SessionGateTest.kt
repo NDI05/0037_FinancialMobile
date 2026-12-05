@@ -102,12 +102,36 @@ class SessionGateTest {
     }
 
     @Test
+    fun `an onboarding sessionScope blocks a response with a missing flag`() = runTest {
+        // The contract sends both fields; the scope alone must still keep a new identity on Daftar.
+        val backend = onlineBackend(
+            me = Outcome.Success(
+                SessionProfile(
+                    sessionScope = "onboarding",
+                    registrationRequired = false,
+                    googleLinked = true,
+                    bankCount = 0,
+                    deletionInProgress = false,
+                ),
+            ),
+        )
+        val sessions = FakeSessionRepository(session)
+        val viewModel = SessionGateViewModel(sessions, backend)
+
+        assertTrue(viewModel.state.first { it != GateState.Loading } is GateState.NeedsOnboarding)
+        assertEquals(true, sessions.current()?.needsOnboarding)
+    }
+
+    @Test
     fun `a rejected session ends the local shell`() = runTest {
         val sessions = FakeSessionRepository(session)
         val backend = onlineBackend(me = Outcome.Failure(AppError.Unauthorized("backend_401")))
         val viewModel = SessionGateViewModel(sessions, backend)
         assertEquals(GateState.NeedsSignIn, viewModel.state.first { it != GateState.Loading })
         assertTrue(backend.expired)
+        // The fake backend records expire() but does not own the local profile; the real adapter
+        // signs the local session out from expire(). The gate state is the assertion here.
+        assertEquals("u_owner", sessions.current()?.ownerId)
     }
 
     @Test
@@ -115,6 +139,32 @@ class SessionGateTest {
         val backend = onlineBackend(me = Outcome.Failure(AppError.Network("backend_unreachable")))
         val viewModel = SessionGateViewModel(FakeSessionRepository(session), backend)
         assertTrue(viewModel.state.first { it != GateState.Loading } is GateState.Ready)
+    }
+
+    @Test
+    fun `a transport failure keeps the cached onboarding flag instead of guessing`() = runTest {
+        val onboarding = session.copy(needsOnboarding = true)
+        val viewModel = SessionGateViewModel(
+            FakeSessionRepository(onboarding),
+            onlineBackend(me = Outcome.Failure(AppError.Network("backend_503"))),
+        )
+
+        assertTrue(
+            "a 503 must not auto-complete onboarding",
+            viewModel.state.first { it != GateState.Loading } is GateState.NeedsOnboarding,
+        )
+    }
+
+    @Test
+    fun `a forbidden profile is a dead session, not a stuck Daftar`() = runTest {
+        // /v1/me maps 403 to Unauthorized. Retrying Daftar on that token would loop forever, so
+        // the gate must end the shell even when the cached flag says "onboarding".
+        val sessions = FakeSessionRepository(session.copy(needsOnboarding = true))
+        val backend = onlineBackend(me = Outcome.Failure(AppError.Unauthorized("backend_403")))
+        val viewModel = SessionGateViewModel(sessions, backend)
+
+        assertEquals(GateState.NeedsSignIn, viewModel.state.first { it != GateState.Loading })
+        assertTrue(backend.expired)
     }
 
     @Test

@@ -183,15 +183,8 @@ fun PamNavHost(
                     AuthScreen()
                 }
 
-                composable<PamDestination.Account> {
-                    AccountScreen(
-                        onBack = { if (!navController.popBackStack()) navController.replaceWith(PamDestination.Welcome) },
-                        onOpenGmailLink = { navController.navigate(PamDestination.GmailLink()) },
-                    )
-                }
-
-                // Signed-in account editor from Settings: same screen, no gate redirect because this
-                // route is not the pre-session entry point.
+                // Signed-in account editor from Settings. There is no pre-session account route:
+                // Google entry is the Welcome screen and the password form is retired (FR-51).
                 composable<PamDestination.AccountSettings> {
                     AccountScreen(
                         onBack = { navController.popBackStack() },
@@ -427,9 +420,7 @@ internal fun gateRedirect(gate: GateState, destination: NavDestination?): PamDes
     is GateState.Ready ->
         // Sign-in/registration is done: leave the entry screens. Consent is deliberately NOT
         // included — it is a reachable editor (grant/withdraw Gmail) from Settings and Analysis.
-        if (destination == null || destination.isSplash() || destination.isWelcome() ||
-            destination.isAccount()
-        ) {
+        if (destination == null || destination.isSplash() || destination.isWelcome()) {
             PamDestination.Overview()
         } else {
             null
@@ -439,8 +430,6 @@ internal fun gateRedirect(gate: GateState, destination: NavDestination?): PamDes
 private fun NavDestination?.isTopLevel(): Boolean =
     isOverview() || isTransactions() || isAnalysis() || isSettings()
 
-
-private fun NavDestination?.isAccount(): Boolean = this?.hasRoute<PamDestination.Account>() == true
 
 private fun NavDestination?.isOnboarding(): Boolean =
     this?.hasRoute<PamDestination.Onboarding>() == true

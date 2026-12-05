@@ -93,15 +93,21 @@ class GoogleSsoAccountSourceTest {
         applicationScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
     )
 
-    private fun googleSession(email: String = EMAIL, token: String = "token-google") =
-        MockResponse()
-            .setResponseCode(201)
-            .setHeader("content-type", "application/json")
-            .setBody(
-                """{"accessToken":"$token","expiresAt":"2026-11-24T08:00:00Z",""" +
-                    """"displayName":"Andhika","googleLinked":true,"user":{"ownerId":"${OWNER}",""" +
-                    """"email":"$email","role":"USER"}}""",
-            )
+    private fun googleSession(
+        email: String = EMAIL,
+        token: String = "token-google",
+        registrationRequired: Boolean = false,
+        sessionScope: String? = null,
+    ) = MockResponse()
+        .setResponseCode(201)
+        .setHeader("content-type", "application/json")
+        .setBody(
+            """{"accessToken":"$token","expiresAt":"2026-11-24T08:00:00Z",""" +
+                """"displayName":"Andhika","googleLinked":true,""" +
+                """"registrationRequired":$registrationRequired,""" +
+                """"sessionScope":${sessionScope?.let { "\"$it\"" } ?: "null"},""" +
+                """"user":{"ownerId":"${OWNER}","email":"$email","role":"USER"}}""",
+        )
 
     private fun error(code: Int, code_: String) = MockResponse()
         .setResponseCode(code)
@@ -137,6 +143,33 @@ class GoogleSsoAccountSourceTest {
             ((result as Outcome.Failure).error as AppError.Validation).rule,
         )
         assertNull(sessions.current())
+    }
+
+    @Test
+    fun `a new google identity opens Daftar`() = runTest {
+        server.enqueue(googleSession(registrationRequired = true, sessionScope = "onboarding"))
+        val result = source().googleSignIn("id-token", "n-1") as Outcome.Success
+
+        assertEquals(true, result.value.needsOnboarding)
+        assertEquals(true, sessions.current()?.needsOnboarding)
+    }
+
+    @Test
+    fun `an onboarding scope marks Daftar even when registrationRequired is false`() = runTest {
+        server.enqueue(googleSession(registrationRequired = false, sessionScope = "onboarding"))
+        val result = source().googleSignIn("id-token", "n-1") as Outcome.Success
+
+        assertEquals(true, result.value.needsOnboarding)
+        assertEquals(true, sessions.current()?.needsOnboarding)
+    }
+
+    @Test
+    fun `an existing google identity skips Daftar`() = runTest {
+        server.enqueue(googleSession(registrationRequired = false, sessionScope = "full"))
+        val result = source().googleSignIn("id-token", "n-1") as Outcome.Success
+
+        assertEquals(false, result.value.needsOnboarding)
+        assertEquals(false, sessions.current()?.needsOnboarding)
     }
 
     @Test

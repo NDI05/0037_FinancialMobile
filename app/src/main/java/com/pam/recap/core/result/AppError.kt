@@ -132,7 +132,17 @@ object AppErrorRules {
     const val GOOGLE_IDENTITY_CONFLICT = "google_identity_conflict"
     const val GOOGLE_ALREADY_LINKED = "google_already_linked"
     const val ACCOUNT_INACTIVE = "account_inactive"
+    /** Google refused the identity for a reason the user can only resolve at Google. */
+    const val GOOGLE_EMAIL_UNVERIFIED = "google_email_unverified"
+    /** A 403 from the Google exchange that is neither an inactive account nor an unverified email. */
+    const val GOOGLE_SIGN_IN_REJECTED = "google_sign_in_rejected"
     /** Device-side: Credential Manager was cancelled or unavailable, not a backend refusal. */
     const val GOOGLE_SIGN_IN_CANCELLED = "google_sign_in_cancelled"
     const val GOOGLE_PLAY_SERVICES_UNAVAILABLE = "google_play_services_unavailable"
+
+    // Daftar (onboarding) refusals. Each one needs a different next step: pick a bank, fix the
+    // selection, or wait out a server-side conflict.
+    const val ONBOARDING_BANK_REQUIRED = "onboarding_bank_required"
+    const val INVALID_BANK_SELECTION = "invalid_bank_selection"
+    const val ONBOARDING_CONFLICT = "onboarding_conflict"
 }

@@ -1,6 +1,7 @@
 package com.pam.recap.data.backend
 
 import com.pam.recap.core.result.AppError
+import com.pam.recap.core.result.AppErrorRules
 import com.pam.recap.core.result.Outcome
 import com.pam.recap.domain.model.OnboardingStatus
 import com.pam.recap.domain.repository.BackendSessionRepository
@@ -54,7 +55,7 @@ class OnboardingRepositoryImpl @Inject constructor(
         when (val result = backendSessions.me(ownerId)) {
             is Outcome.Success -> Outcome.Success(
                 OnboardingStatus(
-                    registrationRequired = result.value.registrationRequired,
+                    registrationRequired = result.value.requiresOnboarding,
                     bankCount = result.value.bankCount,
                 ),
             )
@@ -79,7 +80,9 @@ class OnboardingRepositoryImpl @Inject constructor(
                 is BankSelection.Custom -> {
                     val name = selection.customName.trim()
                     if (name.isEmpty() || name.length > MAX_CUSTOM_BANK_NAME) {
-                        return Outcome.Failure(AppError.Validation("invalid_bank_selection"))
+                        return Outcome.Failure(
+                            AppError.Validation(AppErrorRules.INVALID_BANK_SELECTION),
+                        )
                     }
                     cleaned += BankSelection.Custom(name)
                 }
@@ -87,7 +90,7 @@ class OnboardingRepositoryImpl @Inject constructor(
         }
         val distinct = cleaned.distinct()
         if (distinct.isEmpty()) {
-            return Outcome.Failure(AppError.Validation("onboarding_bank_required"))
+            return Outcome.Failure(AppError.Validation(AppErrorRules.ONBOARDING_BANK_REQUIRED))
         }
         return when (val result = backendSessions.completeOnboarding(ownerId, distinct, gmailChoice)) {
             is Outcome.Success -> {

@@ -1,6 +1,5 @@
 package com.pam.recap.ui.feature.account
 
-import androidx.lifecycle.SavedStateHandle
 import com.pam.recap.core.result.AppError
 import com.pam.recap.core.result.AppErrorRules
 import com.pam.recap.core.result.Outcome
@@ -28,9 +27,9 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Google SSO on the account screen: the button only exists when the build configured a client ID,
- * the nonce comes from the backend, cancellation is idle, and linking Google never disturbs the
- * existing session. The fake gateway records nonces; no Play Services and no token ever appear.
+ * FR-51/FR-72: "Akun" is a signed-in editor only. It never signs anyone in, never renders an email
+ * or password field, and only offers the Google *link* action for a signed-in owner whose account
+ * has no Google identity yet.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountSsoViewModelTest {
@@ -42,7 +41,7 @@ class AccountSsoViewModelTest {
     private lateinit var sessions: FakeSessionRepository
     private lateinit var gateway: FakeGoogleSignInGateway
 
-    private fun session(ownerId: String = "u_owner", googleLinked: Boolean = true) = Session(
+    private fun session(ownerId: String = "u_owner", googleLinked: Boolean = false) = Session(
         ownerId = ownerId,
         displayName = "Andhika",
         mailboxLabel = "andhika@example.com",
@@ -57,6 +56,7 @@ class AccountSsoViewModelTest {
         accounts = FakeAccountRepository(isBackendEnabled = true, googleSsoEnabled = true)
         sessions = FakeSessionRepository()
         gateway = FakeGoogleSignInGateway()
+        accounts.sessionStore = sessions
     }
 
     @After
@@ -64,146 +64,70 @@ class AccountSsoViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(mode: AccountMode = AccountMode.SIGN_IN): AccountViewModel {
-        accounts.sessionStore = sessions
-        return AccountViewModel(
-            accounts,
-            sessions,
-            gateway,
-            SavedStateHandle(mapOf("mode" to mode.name)),
-        )
-    }
+    private fun viewModel() = AccountViewModel(accounts, sessions, gateway)
 
     @Test
-    fun `register mode survives the type-safe navigation argument`() {
-        // Navigation Compose puts the enum itself in SavedStateHandle for type-safe routes.
-        val fromEnum = AccountViewModel(
-            accounts,
-            sessions,
-            gateway,
-            SavedStateHandle(mapOf("mode" to AccountMode.REGISTER)),
-        )
-        assertEquals(AccountMode.REGISTER, fromEnum.state.value.mode)
-
-        val fromName = AccountViewModel(
-            accounts,
-            sessions,
-            gateway,
-            SavedStateHandle(mapOf("mode" to AccountMode.REGISTER.name)),
-        )
-        assertEquals(AccountMode.REGISTER, fromName.state.value.mode)
-    }
-
-    @Test
-    fun `google button only appears when the client id is configured`() {
-        val enabled = viewModel()
-        assertTrue(enabled.state.value.googleSsoEnabled)
-        assertTrue(enabled.state.value.showGoogleSignIn)
-
-        // isAvailable=false is what production reports when the client ID is blank.
-        gateway.isAvailable = false
-        val hidden = AccountViewModel(
-            accounts,
-            sessions,
-            gateway,
-            SavedStateHandle(),
-        )
-        assertFalse(hidden.state.value.googleSsoEnabled)
-        assertFalse(hidden.state.value.showGoogleSignIn)
-    }
-
-    @Test
-    fun `successful google sign in stores the session and googleLinked`() = runTest(dispatcher) {
-        accounts.googleSignInResult = Outcome.Success(session(googleLinked = true))
+    fun `signed out account editor offers no sign in and no form`() = runTest(dispatcher) {
         val vm = viewModel()
+        advanceUntilIdle()
 
-        vm.signInWithGoogle()
+        assertFalse(vm.state.value.isSignedIn)
+        assertFalse(vm.state.value.showGoogleLinkCard)
+        assertNull(vm.state.value.signedInLabel)
+        // There is no sign-in action on this screen at all: it only edits a live session.
+        assertFalse(accounts.calls.any { it.startsWith("googleSignIn") })
+        assertTrue(gateway.nonces.isEmpty())
+    }
+
+    @Test
+    fun `an unlinked signed-in account gets the link card`() = runTest(dispatcher) {
+        sessions.signIn(session(googleLinked = false))
+        val vm = viewModel()
         advanceUntilIdle()
 
         assertTrue(vm.state.value.isSignedIn)
         assertEquals("andhika@example.com", vm.state.value.signedInLabel)
-        assertTrue(vm.state.value.googleLinked)
-        assertNull(vm.state.value.error)
-        assertFalse(vm.state.value.googleBusy)
-        // The nonce the backend issued is the one handed to Credential Manager.
-        assertEquals(listOf("nonce-fake"), gateway.nonces)
-        assertTrue(accounts.calls.contains("googleSignIn:nonce-fake"))
-        assertEquals("u_owner", sessions.current()?.ownerId)
+        assertFalse(vm.state.value.googleLinked)
+        assertTrue(vm.state.value.showGoogleLinkCard)
     }
 
     @Test
-    fun `cancelled google sheet leaves the screen idle without an error`() = runTest(dispatcher) {
-        gateway.result = GoogleSignInResult.Cancelled
+    fun `a linked account shows the linked state instead of the card`() = runTest(dispatcher) {
+        sessions.signIn(session(googleLinked = true))
         val vm = viewModel()
-
-        vm.signInWithGoogle()
-        advanceUntilIdle()
-
-        assertNull(vm.state.value.error)
-        assertFalse(vm.state.value.googleBusy)
-        assertFalse(vm.state.value.isSignedIn)
-        assertFalse(accounts.calls.any { it.startsWith("googleSignIn") })
-    }
-
-    @Test
-    fun `google sign in also serves registration mode`() = runTest(dispatcher) {
-        // /v1/auth/google auto-creates (or auto-links) the account, so the register mode must never
-        // ask the user to link Google from Settings first.
-        accounts.googleSignInResult = Outcome.Success(session(googleLinked = true))
-        val vm = viewModel(mode = AccountMode.REGISTER)
-
-        assertTrue(vm.state.value.showGoogleSignIn)
-        vm.signInWithGoogle()
         advanceUntilIdle()
 
         assertTrue(vm.state.value.isSignedIn)
         assertTrue(vm.state.value.googleLinked)
-        assertNull(vm.state.value.error)
-        assertEquals("u_owner", sessions.current()?.ownerId)
-        assertTrue(accounts.calls.contains("googleSignIn:nonce-fake"))
+        assertFalse(vm.state.value.showGoogleLinkCard)
     }
 
     @Test
-    fun `unlinked identity fallback still explains the blocked sign in`() = runTest(dispatcher) {
-        accounts.googleSignInResult = Outcome.Failure(
-            AppError.Validation(AppErrorRules.GOOGLE_IDENTITY_NOT_LINKED),
-        )
-        val vm = viewModel()
+    fun `the link card needs a backend and a configured google client id`() = runTest(dispatcher) {
+        sessions.signIn(session())
 
-        vm.signInWithGoogle()
+        gateway.isAvailable = false
+        val withoutClient = viewModel()
         advanceUntilIdle()
+        assertFalse(withoutClient.state.value.googleSsoEnabled)
+        assertFalse(withoutClient.state.value.showGoogleLinkCard)
 
-        assertEquals(
-            AppErrorRules.GOOGLE_IDENTITY_NOT_LINKED,
-            (vm.state.value.error as AppError.Validation).rule,
+        gateway.isAvailable = true
+        val offline = AccountViewModel(
+            FakeAccountRepository(isBackendEnabled = false, googleSsoEnabled = true),
+            sessions,
+            gateway,
         )
-        assertFalse(vm.state.value.isSignedIn)
-    }
-
-    @Test
-    fun `inactive account is reported and no session is kept`() = runTest(dispatcher) {
-        accounts.googleSignInResult = Outcome.Failure(
-            AppError.Validation(AppErrorRules.ACCOUNT_INACTIVE),
-        )
-        val vm = viewModel()
-
-        vm.signInWithGoogle()
         advanceUntilIdle()
-
-        assertEquals(
-            AppErrorRules.ACCOUNT_INACTIVE,
-            (vm.state.value.error as AppError.Validation).rule,
-        )
-        assertFalse(vm.state.value.isSignedIn)
+        assertFalse(offline.state.value.showGoogleLinkCard)
     }
 
     @Test
-    fun `linking google marks the account linked without changing the session`() =
+    fun `linking google catches up with the server truth without changing the session`() =
         runTest(dispatcher) {
             sessions.signIn(session(googleLinked = false))
             val vm = viewModel()
             advanceUntilIdle()
-            assertTrue(vm.state.value.isSignedIn)
             assertTrue(vm.state.value.showGoogleLinkCard)
 
             vm.linkGoogle()
@@ -212,8 +136,11 @@ class AccountSsoViewModelTest {
             assertTrue(vm.state.value.googleLinked)
             assertTrue(vm.state.value.googleLinkNotice)
             assertNull(vm.state.value.googleLinkError)
+            assertFalse(vm.state.value.googleBusy)
             assertEquals("u_owner", sessions.current()?.ownerId)
             assertTrue(sessions.googleLinkedOwners.contains("u_owner"))
+            // The nonce comes from the backend and is the one handed to Credential Manager.
+            assertEquals(listOf("nonce-fake"), gateway.nonces)
             assertTrue(accounts.calls.contains("googleLink:nonce-fake"))
         }
 
@@ -235,52 +162,129 @@ class AccountSsoViewModelTest {
         )
         assertFalse(vm.state.value.googleLinked)
         assertFalse(vm.state.value.googleLinkNotice)
+        assertFalse(vm.state.value.googleBusy)
         // The session/owner is untouched by the 409.
         assertTrue(vm.state.value.isSignedIn)
         assertEquals("u_owner", sessions.current()?.ownerId)
     }
 
     @Test
+    fun `a cancelled google sheet leaves the link card idle without an error`() =
+        runTest(dispatcher) {
+            sessions.signIn(session(googleLinked = false))
+            gateway.result = GoogleSignInResult.Cancelled
+            val vm = viewModel()
+            advanceUntilIdle()
+
+            vm.linkGoogle()
+            advanceUntilIdle()
+
+            assertNull(vm.state.value.googleLinkError)
+            assertFalse(vm.state.value.googleBusy)
+            assertFalse(vm.state.value.googleLinked)
+            assertFalse(accounts.calls.any { it.startsWith("googleLink:") })
+            assertTrue(vm.state.value.showGoogleLinkCard)
+        }
+
+    @Test
+    fun `a failed link is retryable without leaving the screen`() = runTest(dispatcher) {
+        sessions.signIn(session(googleLinked = false))
+        accounts.googleLinkResult = Outcome.Failure(AppError.Network("backend_unreachable"))
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.linkGoogle()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.googleLinkError is AppError.Network)
+        assertFalse(vm.state.value.googleBusy)
+        assertTrue(vm.state.value.showGoogleLinkCard)
+
+        accounts.googleLinkResult = Outcome.Success(Unit)
+        vm.clearGoogleLinkError()
+        vm.linkGoogle()
+        advanceUntilIdle()
+
+        assertNull(vm.state.value.googleLinkError)
+        assertTrue(vm.state.value.googleLinked)
+        assertTrue(vm.state.value.googleLinkNotice)
+    }
+
+    @Test
     fun `missing backend nonce stops before credential manager`() = runTest(dispatcher) {
+        sessions.signIn(session(googleLinked = false))
         accounts.googleNonceResult = Outcome.Failure(
             AppError.Configuration(AppErrorRules.GOOGLE_SSO_DISABLED),
         )
         val vm = viewModel()
+        advanceUntilIdle()
 
-        vm.signInWithGoogle()
+        vm.linkGoogle()
         advanceUntilIdle()
 
         assertTrue(gateway.nonces.isEmpty())
         assertFalse(vm.state.value.googleBusy)
         assertEquals(
             AppErrorRules.GOOGLE_SSO_DISABLED,
-            (vm.state.value.error as AppError.Configuration).debugDetail,
+            (vm.state.value.googleLinkError as AppError.Configuration).debugDetail,
         )
     }
 
     @Test
-    fun `signed in account does not offer a second sign in`() = runTest(dispatcher) {
-        sessions.signIn(session(googleLinked = true))
+    fun `a rejected link ends the dead session instead of offering a retry`() =
+        runTest(dispatcher) {
+            sessions.signIn(session(googleLinked = false))
+            accounts.googleLinkResult = Outcome.Failure(AppError.Unauthorized("backend_401"))
+            val vm = viewModel()
+            advanceUntilIdle()
+
+            vm.linkGoogle()
+            advanceUntilIdle()
+
+            assertTrue(vm.state.value.googleLinkError is AppError.Unauthorized)
+            assertFalse(vm.state.value.googleBusy)
+            // The gate observes no session and replaces the editor with Google sign-in.
+            assertEquals(null, sessions.current())
+            assertFalse(vm.state.value.isSignedIn)
+        }
+
+    @Test
+    fun `a rejected profile check ends the editor session`() = runTest(dispatcher) {
+        sessions.signIn(session(googleLinked = false))
+        accounts.googleLinkedResult = Outcome.Failure(AppError.Unauthorized("backend_401"))
         val vm = viewModel()
         advanceUntilIdle()
 
-        assertTrue(vm.state.value.isSignedIn)
-        assertFalse(vm.state.value.showGoogleSignIn)
-        assertFalse(vm.state.value.showGoogleLinkCard)
+        assertEquals(null, sessions.current())
+        assertFalse(vm.state.value.isSignedIn)
+    }
+
+    @Test
+    fun `a stale cached flag is corrected by the server`() = runTest(dispatcher) {
+        // Local cache says "not linked", `/v1/me` says otherwise. The editor follows the server so it
+        // does not keep offering a link that already exists.
+        sessions.signIn(session(googleLinked = false))
+        accounts.googleLinkedResult = Outcome.Success(true)
+
+        val vm = viewModel()
+        advanceUntilIdle()
+
         assertTrue(vm.state.value.googleLinked)
+        assertFalse(vm.state.value.showGoogleLinkCard)
+        assertTrue(sessions.googleLinkedOwners.contains("u_owner"))
     }
 
     @Test
     fun `gateway token flows through unchanged`() = runTest(dispatcher) {
+        sessions.signIn(session(googleLinked = false))
         gateway.result = GoogleSignInResult.Success(GoogleIdToken("token-a"))
         accounts.googleNonceResult = Outcome.Success(GoogleNonce(nonce = "nonce-a"))
-        accounts.googleSignInResult = Outcome.Success(session(googleLinked = true))
         val vm = viewModel()
+        advanceUntilIdle()
 
-        vm.signInWithGoogle()
+        vm.linkGoogle()
         advanceUntilIdle()
 
         assertEquals(listOf("nonce-a"), gateway.nonces)
-        assertTrue(accounts.calls.contains("googleSignIn:nonce-a"))
+        assertTrue(accounts.calls.contains("googleLink:nonce-a"))
     }
 }

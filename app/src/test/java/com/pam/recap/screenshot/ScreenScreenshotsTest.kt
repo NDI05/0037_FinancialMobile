@@ -98,7 +98,6 @@ import com.pam.recap.ui.feature.transactions.TransactionDetailScreen
 import com.pam.recap.ui.feature.transactions.TransactionDetailViewModel
 import com.pam.recap.ui.feature.transactions.TransactionsScreen
 import com.pam.recap.ui.feature.transactions.TransactionsViewModel
-import com.pam.recap.ui.feature.account.AccountMode
 import com.pam.recap.ui.feature.account.AccountScreen
 import com.pam.recap.ui.feature.account.AccountViewModel
 import com.pam.recap.ui.feature.welcome.WelcomeScreen
@@ -535,61 +534,17 @@ class ScreenScreenshotsTest {
     }
 
     @Test
-    fun accountSignIn() {
-        val accounts = FakeAccountRepository(isBackendEnabled = true)
-        val viewModel = AccountViewModel(
-            accounts,
-            FakeSessionRepository(),
-            FakeGoogleSignInGateway(),
-            SavedStateHandle(mapOf("mode" to "SIGN_IN")),
-        )
-
-        shot("09b-account-signin") {
-            AccountScreen(onBack = {}, viewModel = viewModel)
-        }
-    }
-
-    @Test
-    fun accountSignInGoogleEnabled() {
+    fun accountSignedOut() {
+        // The retired password form is gone; a missing session shows this neutral notice for the
+        // single frame before the gate replaces the screen with Google sign-in.
         val accounts = FakeAccountRepository(isBackendEnabled = true, googleSsoEnabled = true)
         val viewModel = AccountViewModel(
             accounts,
             FakeSessionRepository(),
             FakeGoogleSignInGateway(),
-            SavedStateHandle(mapOf("mode" to "SIGN_IN")),
         )
 
-        shot("09b2-account-signin-google") {
-            AccountScreen(onBack = {}, viewModel = viewModel)
-        }
-    }
-
-    @Test
-    fun accountRegister() {
-        val accounts = FakeAccountRepository(isBackendEnabled = true)
-        val viewModel = AccountViewModel(
-            accounts,
-            FakeSessionRepository(),
-            FakeGoogleSignInGateway(),
-            SavedStateHandle(mapOf("mode" to "REGISTER")),
-        )
-
-        shot("09c-account-register") {
-            AccountScreen(onBack = {}, viewModel = viewModel)
-        }
-    }
-
-    @Test
-    fun accountOffline() {
-        val accounts = FakeAccountRepository(isBackendEnabled = false)
-        val viewModel = AccountViewModel(
-            accounts,
-            FakeSessionRepository(),
-            FakeGoogleSignInGateway(),
-            SavedStateHandle(mapOf("mode" to "SIGN_IN")),
-        )
-
-        shot("09d-account-offline") {
+        shot("09b-account-signed-out") {
             AccountScreen(onBack = {}, viewModel = viewModel)
         }
     }
@@ -611,10 +566,33 @@ class ScreenScreenshotsTest {
                 ),
             ),
             FakeGoogleSignInGateway(),
-            SavedStateHandle(),
         )
 
         shot("09e-account-google-link") {
+            AccountScreen(onBack = {}, viewModel = viewModel)
+        }
+    }
+
+    @Test
+    fun accountGoogleLinked() {
+        val owner = ownerId
+        val accounts = FakeAccountRepository(isBackendEnabled = true, googleSsoEnabled = true)
+        val viewModel = AccountViewModel(
+            accounts,
+            FakeSessionRepository(
+                Session(
+                    ownerId = owner,
+                    displayName = "Pengguna Uji",
+                    mailboxLabel = "pengguna.uji@example.test",
+                    signedInAt = now,
+                    isDemo = false,
+                    googleLinked = true,
+                ),
+            ),
+            FakeGoogleSignInGateway(),
+        )
+
+        shot("09f-account-google-linked") {
             AccountScreen(onBack = {}, viewModel = viewModel)
         }
     }
