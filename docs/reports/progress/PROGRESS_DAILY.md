@@ -862,3 +862,15 @@ sebelum pulih). Keputusan pemilik yang masih terbuka: masa simpan cadangan, rute
 di OpenAPI/klien, filter tanggal FR-27, provider widget 4×2 terpisah, arah akun Google baru yang
 memilih tab Masuk, serta copy hero Analisis saat cakupan kategori belum penuh. Rincian:
 [SPRINT5_ANDROID_2026-12-05](../evidence/SPRINT5_ANDROID_2026-12-05.md).
+
+**5 Desember 2026 — lanjutan Sprint 5 Android (gate `c504297`).** Lane auth (`89507ca`), FR-27
+(`59bc153`, `7c27742`, `e0eea64`), dan widget (`e76cd80`) digabung ke `feat/sprint-5-android`;
+perbaikan pasca-merge `055e252`, `cd24fe7`, `c504297`. Gate penuh: **791 tes/0 gagal/0 error/0
+skipped**, lint **0 error/308 warning/1 hint**, APK 51.480.951 B sha256 `4da74611…cb31`. UAT
+Xiaomi: sign out → Daftar/Masuk tanpa kata sandi, Daftar dan Masuk dengan akun terdaftar → Ringkasan
+(tab hanya copy), widget 4×2 Jago/Desember 2026 dengan “Keluar” tanpa `+` dan tap membuka Bank
+Jago/Desember 2026 (pada `cd24fe7`). Cold widget tap pada `c504297` membuka Mandiri dengan route
+`Overview(null, null)`; perbaikan `c504297` belum terbukti karena Xiaomi keluar dari wireless
+debugging. Filter FR-27, hero Analisis, status kategori, onboarding akun baru, FCM, dan hapus akun
+end-to-end **NOT RUN**; rincian dan keputusan pemilik ada di
+[SPRINT5_ANDROID_2026-12-05](../evidence/SPRINT5_ANDROID_2026-12-05.md).
