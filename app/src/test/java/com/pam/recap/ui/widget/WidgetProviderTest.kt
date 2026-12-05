@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -155,8 +156,52 @@ class WidgetProviderTest {
         assertEquals(MainActivity::class.java.name, intent.component?.className)
         assertEquals(WidgetBank.BRI.id, intent.getStringExtra(WidgetIntents.EXTRA_BANK))
         assertEquals("2026-12", intent.getStringExtra(WidgetIntents.EXTRA_MONTH))
+        assertEquals("pam://widget/overview?bank=bri&month=2026-12", intent.dataString)
+        assertEquals(
+            WidgetIntents.Tap(bank = "bri", monthId = "2026-12"),
+            WidgetIntents.readTap(intent),
+        )
         assertTrue(intent.flags and android.content.Intent.FLAG_ACTIVITY_NEW_TASK != 0)
         assertTrue(intent.flags and android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP != 0)
+    }
+
+    @Test
+    fun `tap scope survives a cold launch that lost the extras`() {
+        // A launcher may rebuild a cold intent from the component and keep only the URI.
+        val intent = WidgetIntents.overviewIntent(context, WidgetBank.JAGO, "2026-12").apply {
+            removeExtra(WidgetIntents.EXTRA_BANK)
+            removeExtra(WidgetIntents.EXTRA_MONTH)
+        }
+
+        assertEquals(
+            WidgetIntents.Tap(bank = "jago", monthId = "2026-12"),
+            WidgetIntents.readTap(intent),
+        )
+    }
+
+    @Test
+    fun `a partial extras bundle falls back to the URI for the missing field`() {
+        val intent = WidgetIntents.overviewIntent(context, WidgetBank.MANDIRI, "2026-11").apply {
+            removeExtra(WidgetIntents.EXTRA_MONTH)
+        }
+
+        assertEquals(
+            WidgetIntents.Tap(bank = "mandiri", monthId = "2026-11"),
+            WidgetIntents.readTap(intent),
+        )
+    }
+
+    @Test
+    fun `non-widget intents are not read as widget taps`() {
+        assertNull(WidgetIntents.readTap(null))
+        assertNull(
+            WidgetIntents.readTap(
+                android.content.Intent(context, MainActivity::class.java).apply {
+                    action = android.content.Intent.ACTION_VIEW
+                    data = android.net.Uri.parse("pam://widget/overview?bank=jago&month=2026-12")
+                },
+            ),
+        )
     }
 
     @Test
