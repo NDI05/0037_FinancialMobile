@@ -101,7 +101,7 @@ class RemoteAnalysisEngine @Inject constructor(
             if (!response.isSuccessful) {
                 val code = runCatching {
                     json.decodeFromString(BackendErrorBody.serializer(), response.body?.string().orEmpty())
-                }.getOrNull()?.code
+                }.getOrNull()?.machineCode
                 CallOutcome(
                     unauthorized = response.code == 401,
                     error = backendError(response.code, code),

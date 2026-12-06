@@ -571,7 +571,7 @@
     <string name="update_status_reason_category_failed">Automatic categorisation failed. Transactions stay saved; try again later.</string>
     <string name="update_status_reason_watermark">The server did not provide the last sync position, so the next check repeats the range. Data already saved stays safe.</string>
     <string name="update_status_category_retry">Check category status</string>
-    <string name="update_status_category_retry_hint">This reads the queue and re-queues when needed; the AI round still follows the server schedule. It never runs a Gmail sync.</string>
+    <string name="update_status_category_retry_hint">This reads the queue and re-queues rows without a job. Permanently failed categories are retried from the Transactions screen; AI rounds still follow the server schedule. It never runs a Gmail sync.</string>
     <string name="category_manage_title">Categories</string>
     <string name="category_manage_eyebrow">Transaction categories</string>
     <string name="category_manage_body">Built-in categories stay protected. Your own categories can be edited or deleted without losing transactions.</string>

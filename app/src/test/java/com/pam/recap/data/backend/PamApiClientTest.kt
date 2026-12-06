@@ -131,6 +131,26 @@ class PamApiClientTest {
     }
 
     @Test
+    fun `category enqueue and drain keep cached rows and terminal failures`() = runTest {
+        server.enqueue(json(200, """{"queued":1,"cached":4,"pending":2}"""))
+        server.enqueue(
+            json(
+                200,
+                """{"state":"drained","drained":2,"pending":1,"jobs":[
+                   {"id":"cj_1","transactionId":"tx_1","state":"FAILED",
+                    "reasonCode":"provider_error","errorCode":"category_provider_error"}]}""",
+            ),
+        )
+
+        val enqueued = client.enqueueCategoryJobs("u_1", listOf("tx_1")) as Outcome.Success
+        assertEquals(4, enqueued.value.cached)
+        val drained = client.drainCategoryQueue("u_1") as Outcome.Success
+        val failed = drained.value.jobs.single()
+        assertEquals("FAILED", failed.state)
+        assertEquals("category_provider_error", failed.errorCode)
+    }
+
+    @Test
     fun `transaction search forwards every contract predicate including source`() = runTest {
         server.enqueue(
             json(

@@ -556,7 +556,7 @@
     <string name="update_status_reason_category_failed">Kategorisasi otomatis gagal. Transaksi tetap tersimpan; coba lagi nanti.</string>
     <string name="update_status_reason_watermark">Server tidak memberi posisi sinkron terakhir, jadi pemeriksaan berikutnya mengulang rentang. Data yang sudah masuk tetap aman.</string>
     <string name="update_status_category_retry">Periksa status kategori</string>
-    <string name="update_status_category_retry_hint">Tombol ini membaca antrean dan mengantrekan ulang bila ada; putaran AI tetap mengikuti jadwal server. Sinkron Gmail tidak dijalankan.</string>
+    <string name="update_status_category_retry_hint">Tombol ini membaca antrean dan mengantrekan ulang transaksi yang belum punya job. Kategori yang gagal permanen diulang dari layar Transaksi; putaran AI mengikuti jadwal server. Sinkron Gmail tidak dijalankan.</string>
     <string name="update_status_sync_now">Sinkronkan sekarang</string>
     <string name="update_status_sync_retry">Coba lagi</string>
     <string name="update_status_sync_running">Sedang sinkron</string>

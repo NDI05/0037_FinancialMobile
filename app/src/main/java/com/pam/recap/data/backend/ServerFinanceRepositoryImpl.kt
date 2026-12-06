@@ -117,7 +117,7 @@ class ServerFinanceRepositoryImpl @Inject constructor(
         kind = kind,
         isBuiltin = isBuiltin,
         color = color,
-        attributes = attributes.orEmpty(),
+        attributes = attributes.toStringAttributes(),
         revision = revision,
     )
 
@@ -336,18 +336,27 @@ class ServerFinanceRepositoryImpl @Inject constructor(
         ownerId: String,
         transactionIds: List<String>,
     ): Outcome<CategoryEnqueueResult> = when (val result = api.enqueueCategoryJobs(ownerId, transactionIds)) {
-        is Outcome.Success -> Outcome.Success(CategoryEnqueueResult(result.value.queued, result.value.pending))
+        is Outcome.Success -> Outcome.Success(CategoryEnqueueResult(
+            queued = result.value.queued,
+            pending = result.value.pending,
+            cached = result.value.cached,
+        ))
         is Outcome.Failure -> result
     }
 
     override suspend fun drainCategories(ownerId: String): Outcome<CategoryDrainResult> =
         when (val result = api.drainCategoryQueue(ownerId)) {
-            is Outcome.Success -> Outcome.Success(CategoryDrainResult(
-                state = result.value.state,
-                drained = result.value.drained,
-                pending = result.value.pending,
-                nextDueAt = result.value.nextDueAt?.let { runCatching { Instant.parse(it) }.getOrNull() },
-            ))
+            is Outcome.Success -> {
+                val failed = result.value.jobs.filter { it.state == "FAILED" }
+                Outcome.Success(CategoryDrainResult(
+                    state = result.value.state,
+                    drained = result.value.drained,
+                    pending = result.value.pending,
+                    nextDueAt = result.value.nextDueAt?.let { runCatching { Instant.parse(it) }.getOrNull() },
+                    failed = failed.size,
+                    failureCode = failed.firstOrNull()?.errorCode,
+                ))
+            }
             is Outcome.Failure -> result
         }
 

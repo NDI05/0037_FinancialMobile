@@ -16,6 +16,22 @@ class BackendErrorsCategoryTest {
     }
 
     @Test
+    fun `a budget body error field is the machine code`() {
+        // The drain budget response is `{error, jobs}` rather than the usual `{code, message}`.
+        // Reading only `code` used to downgrade it to a generic rate limit.
+        val parsed = com.pam.recap.core.util.PamJson.decodeFromString(
+            BackendErrorBody.serializer(),
+            """{"error":"budget_exhausted","jobs":[{"id":"cj_1","state":"PENDING"}]}""",
+        )
+
+        assertEquals("budget_exhausted", parsed.machineCode)
+        assertEquals(
+            AppError.RateLimited("budget_exhausted"),
+            backendError(429, parsed.machineCode),
+        )
+    }
+
+    @Test
     fun `other 503 responses keep the generic network mapping`() {
         val error = backendError(503, null)
 

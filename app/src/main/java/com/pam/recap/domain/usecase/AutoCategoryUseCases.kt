@@ -280,10 +280,13 @@ class AutoCategoryUseCase @Inject constructor(
             is Outcome.Failure -> fail(drained.error)
             is Outcome.Success -> {
                 val result = drained.value
-                val phase = when (result.state) {
-                    "budget_exhausted" -> CategoryQueuePhase.PAUSED
-                    "not_due" -> CategoryQueuePhase.WAITING
-                    "empty" -> CategoryQueuePhase.IDLE
+                // A terminal FAILED job is a real failure the owner can act on, not a scheduled
+                // wait. Surface it instead of collapsing the panel back to "nothing pending".
+                val phase = when {
+                    result.failed > 0 -> CategoryQueuePhase.NEEDS_ATTENTION
+                    result.state == "budget_exhausted" -> CategoryQueuePhase.PAUSED
+                    result.state == "not_due" -> CategoryQueuePhase.WAITING
+                    result.state == "empty" -> CategoryQueuePhase.IDLE
                     else -> if (result.pending > 0) CategoryQueuePhase.WAITING else CategoryQueuePhase.IDLE
                 }
                 val snapshot = CategoryQueueSnapshot(
@@ -292,7 +295,11 @@ class AutoCategoryUseCase @Inject constructor(
                     nextDueAt = result.nextDueAt,
                     lastCheckedAt = clock.now(),
                     lastDrained = result.drained,
-                    errorCode = if (result.state == "budget_exhausted") "budget_exhausted" else null,
+                    errorCode = when {
+                        result.failed > 0 -> result.failureCode ?: "category_failed"
+                        result.state == "budget_exhausted" -> "budget_exhausted"
+                        else -> null
+                    },
                 )
                 status.update { snapshot }
                 snapshot

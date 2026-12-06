@@ -62,6 +62,20 @@ class ServerFinanceRepositoryImplTest {
     }
 
     @Test
+    fun `category attributes keep numeric audit fields as text and keep the revision`() = runTest {
+        server.enqueue(
+            json(
+                """{"categories":[{"id":"cat_custom","code":"custom","label":"Kustom","kind":"EXPENSE",
+                   "revision":3,"attributes":{"principalMinor":17500000,"note":"synthetic"}}]}""",
+            ),
+        )
+        val category = (repo.categories("u_1") as Outcome.Success).value.single()
+        assertEquals("17500000", category.attributes["principalMinor"])
+        assertEquals("synthetic", category.attributes["note"])
+        assertEquals(3, category.revision)
+    }
+
+    @Test
     fun `transaction list and detail retain server identity`() = runTest {
         server.enqueue(json("""{"items":[${TRANSACTION}],"nextCursor":null}"""))
         server.enqueue(json(TRANSACTION))

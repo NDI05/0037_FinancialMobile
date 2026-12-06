@@ -96,7 +96,7 @@ data class ManualTransactionDraft(
 )
 
 /** Outcome of a queue enqueue: how many rows this call added and the total still waiting. */
-data class CategoryEnqueueResult(val queued: Int, val pending: Int)
+data class CategoryEnqueueResult(val queued: Int, val pending: Int, val cached: Int = 0)
 
 /** Outcome of one drain attempt: `state` is empty/not_due/drained/budget_exhausted. */
 data class CategoryDrainResult(
@@ -104,6 +104,9 @@ data class CategoryDrainResult(
     val drained: Int,
     val pending: Int,
     val nextDueAt: Instant? = null,
+    /** Jobs the server reported as terminal FAILED in this drain, so the panel can be honest. */
+    val failed: Int = 0,
+    val failureCode: String? = null,
 )
 
 data class ServerTransactionPage(

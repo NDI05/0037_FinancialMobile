@@ -496,7 +496,7 @@ class PamApiClient @Inject constructor(
             }
             if (response.code !in 200..299) {
                 val machine = runCatching {
-                    json.decodeFromString(BackendErrorBody.serializer(), response.body).code
+                    json.decodeFromString(BackendErrorBody.serializer(), response.body).machineCode
                 }.getOrNull()
                 return@withContext Outcome.Failure(mapError(response.code, machine))
             }
@@ -540,7 +540,7 @@ class PamApiClient @Inject constructor(
             }
             if (response.code !in 200..299) {
                 val machine = runCatching {
-                    json.decodeFromString(BackendErrorBody.serializer(), response.body).code
+                    json.decodeFromString(BackendErrorBody.serializer(), response.body).machineCode
                 }.getOrNull()
                 return@withContext Outcome.Failure(
                     mapErrorBody?.invoke(response.code, response.body)
@@ -570,7 +570,7 @@ class PamApiClient @Inject constructor(
         }
         if (response.code !in 200..299) {
             val code = runCatching {
-                json.decodeFromString(BackendErrorBody.serializer(), response.body).code
+                json.decodeFromString(BackendErrorBody.serializer(), response.body).machineCode
             }.getOrNull()
             return Outcome.Failure(backendError(response.code, code))
         }
@@ -648,7 +648,7 @@ data class RemoteCategoryItem(
     val color: String? = null,
     val isBuiltin: Boolean = false,
     /** The server sends an explicit JSON null for categories without attributes. */
-    val attributes: Map<String, String>? = null,
+    val attributes: JsonObject? = null,
 )
 
 @Serializable
@@ -858,7 +858,7 @@ data class RemoteCategoryJob(
 data class RemoteCategoryJobs(val jobs: List<RemoteCategoryJob> = emptyList())
 
 @Serializable
-data class RemoteCategoryEnqueue(val queued: Int = 0, val pending: Int = 0)
+data class RemoteCategoryEnqueue(val queued: Int = 0, val cached: Int = 0, val pending: Int = 0)
 
 @Serializable
 data class RemoteCategoryDrain(
@@ -866,6 +866,7 @@ data class RemoteCategoryDrain(
     val drained: Int = 0,
     val pending: Int = 0,
     val nextDueAt: String? = null,
+    val jobs: List<RemoteCategoryJob> = emptyList(),
 )
 
 /** The drain endpoint takes no arguments but still needs a JSON body to pass the decoder. */

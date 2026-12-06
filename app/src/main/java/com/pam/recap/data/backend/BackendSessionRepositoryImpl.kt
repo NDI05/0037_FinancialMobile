@@ -670,7 +670,7 @@ class BackendSessionRepositoryImpl @Inject constructor(
 
     private fun errorCode(body: String?): String? = body
         ?.let { runCatching { json.decodeFromString(BackendErrorBody.serializer(), it) }.getOrNull() }
-        ?.code
+        ?.machineCode
 
     private fun readCached(): StoredSession? {
         val wrapped = prefs.getString(KEY_SESSION, null) ?: return null

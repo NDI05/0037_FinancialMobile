@@ -157,7 +157,7 @@ class BackendSyncClient @Inject constructor(
                     val payload = it.body?.string().orEmpty()
                     if (it.code != 202) {
                         val code = runCatching {
-                            json.decodeFromString(BackendErrorBody.serializer(), payload).code
+                            json.decodeFromString(BackendErrorBody.serializer(), payload).machineCode
                         }.getOrNull()
                         return@withContext Outcome.Failure(backendError(it.code, code))
                     }
