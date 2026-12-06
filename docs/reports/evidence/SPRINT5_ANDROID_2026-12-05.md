@@ -99,8 +99,8 @@ nyata yang dilakukan. Perangkat dan data pemilik dipertahankan; APK baru dipasan
 | Integrasi backend | `work/sprint5-integration` | `273344b` → `bafb011` | Merge kedua lane; guard `202` untuk sesi/login/klaim job (`2222abd`), schema `Transaction`/`Category` + tes kontrak (`e484bd1`), paket deploy `pam-sweep` (`7b9a336`), dokumentasi residual (`bafb011`). |
 | Android | `feat/sprint-5-android` | `99ef67e` → `d1f918b` | Pemilih tanggal, query `day`, pagination reset, label status kategori jujur; `c5b7003` membersihkan baris hari lama; `d1f918b` memetakan job `FAILED`, `cached`, atribut kategori JSON, dan body budget `{error,jobs}`. |
 
-Remote refs diverifikasi 6 Desember 2026: `origin/feat/sprint-5-android` = `17a6e99`,
-`origin/work/sprint5-integration` = `bafb011`.
+Remote refs diverifikasi 6 Desember 2026: `origin/feat/sprint-5-android` memuat kode `d1f918b`
+(tip dokumen mengikuti commit laporan ini), `origin/work/sprint5-integration` = `bafb011`.
 
 ### Gate remediasi
 
