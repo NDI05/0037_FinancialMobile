@@ -33,7 +33,7 @@ Merge, deploy, sweep host, dan koreksi data nyata menunggu otorisasi pemilik.
 
 Tidak ada perubahan kode Android setelah `3a4bf82` pada baseline ini. Bagian remediasi di bawah
 menambahkan kode setelah baseline; APK gate yang berlaku sekarang adalah `d1f918b` dengan
-SHA-256 `762b58c5…3033`, sedangkan `2f049613…6af1` tetap menjadi bukti APK baseline `3a4bf82`.
+SHA-256 `02c699bd…067c`, sedangkan `2f049613…6af1` tetap menjadi bukti APK baseline `3a4bf82`.
 
 ## Matriks gate
 
@@ -114,13 +114,14 @@ Remote refs diverifikasi 6 Desember 2026: `origin/feat/sprint-5-android` memuat 
 | Sweep host / data nyata | **NOT AUTHORIZED** | Wajib preflight agregat `PENDING` + laporan dampak + otorisasi pemilik. Tidak dijalankan. |
 | FR-27 `day` backend | **PASS (kode/tes)** | Hari WIB half-open `[00:00, 24:00)`, harus di dalam `month`/retensi, masuk `cursorScope`, filter sebelum pagination, `400 invalid_request` untuk input salah. Tes store + handler di `dea2c35`. |
 | FR-27 `day` Android | **PASS (kode/tes)** | `day` dikirim hanya di server mode; perubahan hari membuang cursor, mulai halaman satu, dan mengosongkan baris hari lama; tes 60 baris lintas halaman lengkap tanpa duplikat + tes rentang picker. `99ef67e`, `c5b7003`. |
-| FR-27 live data filter | **PASS** | Koreksi pemeriksaan: host menyajikan `day` sebagai `$ref` `#/components/parameters/Day`, bukan parameter inline; pemeriksaan nama inline sebelumnya salah menyimpulkan parameter tidak ada. Deploy UAT `e7bcf83`/`273344b` konsisten. Pada APK `d1f918b` (SHA `762b58c5…3033`), memilih 4 Des menampilkan hanya grup `Jumat, 4 Des` (6 baris), 3 Des hanya `Kamis, 3 Des` (2 baris), dan tombol hapus chip mengembalikan daftar bulanan. |
+| FR-27 live data filter | **PASS** | Koreksi pemeriksaan: host menyajikan `day` sebagai `$ref` `#/components/parameters/Day`, bukan parameter inline; pemeriksaan nama inline sebelumnya salah menyimpulkan parameter tidak ada. Deploy UAT `e7bcf83`/`273344b` konsisten. Pada APK kode `d1f918b` (build `762b58c5…3033`; build final `02c699bd…067c` hanya mengubah copy retensi, bukan logika FR-27), memilih 4 Des menampilkan hanya grup `Jumat, 4 Des` (6 baris), 3 Des hanya `Kamis, 3 Des` (2 baris), dan tombol hapus chip mengembalikan daftar bulanan. |
 | Date picker UI | **PASS (smoke)** | Picker terbuka, rentang dibatasi bulan/retensi/hari ini, chip `6 Des` terpasang, tombol hapus mengembalikan daftar. Xiaomi `21061119AG`, APK `336a931a…11a2`. |
 | Duplikat 13 Nov | **OPEN (audit selesai)** | Audit read-only ada di `docs/operations/DUPLICATE_IMPORT_AUDIT.md`; belum terbukti defect backend. Kandidat: `sourceRef` tidak dikirim pada impor EMAIL. Koreksi baris nyata menunggu akses record-level dan persetujuan. Tidak ada dedupe tampilan di Android. |
 | Retry kategori | **PASS (label/tes) / keputusan produk terbuka** | Tombol menjadi “Periksa status kategori” + penjelasan bahwa ini membaca/mengantrekan ulang, bukan memaksa provider atau sync Gmail. Tes membuktikan `drain` dipanggil dan `gmail` tidak. Apakah tombol harus memaksa retry tetap keputusan pemilik. |
 | OpenAPI | **PASS (kode/tes)** | `201 POST /v1/accounts` → `AccountCreated`; `aggregatesDeleted` integer; endpoint kategori dan `day` terdokumentasi; rute kata sandi tetap dev-only dan profil rilis 404. `e484bd1` menambahkan field parser/provenance/`deletedAt` dan `TestOpenAPIResourcesCoverEveryHandlerField`. |
 | Android build/test/lint | **PASS** | `838` tes, 0 gagal/error/skipped; `lintDebug` 0 error, 307 warning; `assembleDebug` PASS pada `d1f918b`. |
-| APK terpasang | **PASS** | 51.874.639 B, SHA-256 `762b58c583267dfc0b9ceba7e48d6f96678ea92d1349066d531f9d8a72c83033`; checksum `adb pull` sama; data aplikasi utuh. |
+| APK terpasang | **PASS** | 51.874.667 B, SHA-256 `02c699bddc264be352012f433490e2fdd77c1e85185fd0eec10314223c39067c`; checksum `adb pull` sama; data aplikasi utuh. Build final hanya mengubah copy retensi setelah gate FR-27. |
+| Retensi copy | **PASS** | Teks `deletion_retention` ID/EN diubah dari “24 bulan” menjadi “jendela setahun bergulir” sesuai NFR-15; `BACKEND_CONTRACT` §5.1 dan `SCOPE_TRACEABILITY` diselaraskan; copy `COMPLETED` tetap menyebut cadangan mengikuti masa simpan yang berlaku tanpa angka. Diverifikasi di layar Hapus data pada APK final. |
 | Regresi UI | **PASS (smoke)** | Ringkasan, Transaksi, Analisis, Kategori, Akun/Gmail, dan widget 2×2/4×2 merender pada APK `d1f918b`; sesi pulih tanpa login ulang; widget menampilkan bulan dan angka terbaru. Tidak ada logout/clear data. |
 | FCM `DELTA` → `SENT` | **BLOCKED** | Belum ada email bank baru dan akses DB/SSH; AC11 sintetis tetap menjadi bukti perangkat. Tidak ada transaksi bank yang dibuat. |
 | Onboarding/R-08 live | **BLOCKED** | Belum ada akun Google uji kosong yang boleh dihapus. |
@@ -157,7 +158,8 @@ Remote refs diverifikasi 6 Desember 2026: `origin/feat/sprint-5-android` memuat 
    dan audit record-level duplikat 13 Nov.
 4. **Preflight sweep host:** hitung `PENDING` agregat, laporkan dampak, lalu beri otorisasi tertulis
    sebelum `DELETION_SWEEP_ENABLED=true` atau timer host diaktifkan.
-5. **Kebijakan masa simpan cadangan** dan penyelarasan copy 12/24 bulan.
+5. **Kebijakan masa simpan cadangan.** Copy 12/24 bulan sudah diselaraskan ke jendela setahun;
+   durasi cadangan tetap belum ditetapkan dan tidak boleh dikarang.
 6. **Kebijakan retry kategori:** pertahankan label status atau ubah menjadi retry paksa.
 7. **QA independen:** audit read-only sudah selesai; percobaan QA penuh keempat
    (`ses_db53b3710ffeDEXWDusFOnQTT3`) kembali gagal karena free usage limit. QA perangkat/DB/FCM
@@ -205,7 +207,7 @@ Remote refs diverifikasi 6 Desember 2026: `origin/feat/sprint-5-android` memuat 
 - **Provenance detail.** Kartu “Asal Data” dan “Jejak Audit” sengaja tidak dirender sesuai keputusan
   R-06. Chip sumber tetap tampil. Ini bukan gap baru.
 
-**Pembaruan 6 Desember 2026 (APK `d1f918b`, SHA `762b58c5…3033`).** Filter hari sekarang
+**Pembaruan 6 Desember 2026 (APK kode `d1f918b`; build `762b58c5…3033`, build final `02c699bd…067c`).** Filter hari sekarang
 server-side dan terbukti di perangkat: memilih 4 Des menampilkan hanya grup `Jumat, 4 Des`
 (6 baris), memilih 3 Des menampilkan hanya `Kamis, 3 Des` (2 baris), dan menghapus chip hari
 mengembalikan daftar bulanan dengan grup 4 Des dan 3 Des. Picker membatasi hari setelah hari ini

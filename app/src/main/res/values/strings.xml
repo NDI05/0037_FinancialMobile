@@ -359,7 +359,7 @@
     <string name="deletion_title">Hapus data</string>
     <string name="deletion_eyebrow">Penghapusan data</string>
     <string name="deletion_headline">Hapus semua data lokal PAM.</string>
-    <string name="deletion_retention">Data lokal disimpan paling lama 24 bulan. Menghapus berarti transaksi, ringkasan, analisis, riwayat impor, dan koneksi kotak masuk dihapus segera dari perangkat ini.</string>
+    <string name="deletion_retention">Data keuangan disajikan dalam jendela setahun bergulir. Menghapus berarti transaksi, ringkasan, analisis, riwayat impor, dan koneksi kotak masuk dihapus segera dari perangkat ini.</string>
     <string name="deletion_what_removed">Yang dihapus: transaksi, ringkasan, analisis, riwayat impor, koneksi kotak masuk, dan catatan pribadi.</string>
     <string name="deletion_what_stays">Yang tidak bisa dihapus dari sini: email asli di kotak masuk Anda. PAM tidak pernah menyimpannya, jadi tidak ada yang perlu dihapus di sana.</string>
     <string name="deletion_password_label">Kata sandi akun untuk verifikasi server</string>

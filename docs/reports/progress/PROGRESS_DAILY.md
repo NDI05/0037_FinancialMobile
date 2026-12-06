@@ -934,7 +934,7 @@ kontrak; `7b9a336` membangun/memasang `pam-sweep` bersama `pam-api`; `bafb011` m
 `gofmt` bersih, `go vet ./...`, `go build ./...`, `go test ./... -count=1` PASS. Android `d1f918b`
 memetakan job `FAILED` ke `NEEDS_ATTENTION`, membaca `cached`, mempertahankan atribut JSON dan
 revisi kategori, serta memparse body budget `{error,jobs}`; gate **838 tes/0 gagal/0 error**, lint
-**0 error/307 warning**, APK 51.874.639 B sha256 `762b58c5…3033`, terpasang di Xiaomi
+**0 error/307 warning**, APK 51.874.667 B sha256 `02c699bd…067c`, terpasang di Xiaomi
 `21061119AG` dengan checksum sama dan data utuh. **Koreksi FR-27 live:** host menyajikan `day`
 sebagai `$ref` `#/components/parameters/Day`, bukan parameter inline; APK `d1f918b` membuktikan
 4 Des → 6 baris, 3 Des → 2 baris, hapus chip memulihkan bulan, dan picker menolak hari setelah hari
