@@ -13,6 +13,7 @@ import com.pam.recap.testing.fixedClock
 import com.pam.recap.ui.util.PamDateFormat
 import java.time.LocalDate
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -202,6 +204,54 @@ class TransactionsDayFilterTest {
         }
         assertEquals(LocalDate.of(2025, 11, 19), accepted.selectedDay)
         assertEquals(LocalDate.of(2025, 11, 19), server.searchCalls.last().day)
+    }
+
+    @Test
+    fun `changing the day clears the previous day rows while the new page loads`() = runTest {
+        val dayNineteenRows = (0 until 3).map { testTransaction("tx19_$it") }
+        val dayEighteenRows = (0 until 3).map { index ->
+            testTransaction("tx18_$index").copy(eventAt = Instant.parse("2026-11-18T03:00:00Z"))
+        }
+        val allRows = dayNineteenRows + dayEighteenRows
+        val server = RecordingServerFinanceRepository()
+        server.pageProvider = { call ->
+            val scoped = if (call.day == null) allRows else allRows.filter { dayOf(it) == call.day }
+            paged(scoped, call.cursor)
+        }
+        val gate = CompletableDeferred<Unit>()
+        server.suspendBeforeSearch = { call ->
+            if (call.day == dayEighteen) gate.await()
+        }
+        val vm = viewModel(server)
+        vm.state.first { it.items.size == 6 && !it.isLoading }
+        vm.selectDay(dayNineteen)
+        vm.state.first { it.selectedDay == dayNineteen && it.items.size == 3 && !it.isRefreshing }
+
+        vm.selectDay(dayEighteen)
+        val clearing = vm.state.first { it.selectedDay == dayEighteen && it.isLoading }
+        assertTrue(clearing.items.isEmpty())
+
+        gate.complete(Unit)
+        val loaded = vm.state.first {
+            it.selectedDay == dayEighteen && it.items.size == 3 && !it.isRefreshing
+        }
+        assertEquals(listOf("tx18_0", "tx18_1", "tx18_2"), loaded.items.map { it.id })
+    }
+
+    @Test
+    fun `the picker range is bounded by the displayed month and today`() = runTest {
+        val server = RecordingServerFinanceRepository()
+        server.pageProvider = { call -> paged(emptyList(), call.cursor) }
+        val vm = viewModel(server)
+        vm.state.first { it.month == testMonth && !it.isLoading }
+        assertEquals(LocalDate.of(2026, 11, 1)..today, vm.selectableDayRange())
+
+        val oldest = viewModel(server, month = JakartaMonth(2025, 11))
+        oldest.state.first { it.month == JakartaMonth(2025, 11) && !it.isLoading }
+        assertEquals(
+            LocalDate.of(2025, 11, 19)..LocalDate.of(2025, 11, 30),
+            oldest.selectableDayRange(),
+        )
     }
 
     @Test

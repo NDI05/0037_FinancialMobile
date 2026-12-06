@@ -465,8 +465,12 @@ class TransactionsViewModel @Inject constructor(
         val previous = _state.value
         // An owner switch is a hard reset: the previous owner's rows must never stay on screen.
         val sameOwner = renderedOwnerId == input.ownerId
+        // A day change is a different dataset: keeping the previous day's rows under the new day
+        // chip would display rows the filter says are excluded. Other filter changes keep the old
+        // rows visible while the same month reloads.
         val keepPrevious =
-            sameOwner && previous.month == input.month && previous.items.isNotEmpty()
+            sameOwner && previous.month == input.month && previous.selectedDay == input.day &&
+                previous.items.isNotEmpty()
         renderedOwnerId = input.ownerId
         _state.value = previous.copy(
             isLoading = !keepPrevious,
