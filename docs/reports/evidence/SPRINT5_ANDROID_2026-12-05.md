@@ -2,7 +2,8 @@
 
 **Tanggal:** 5–6 Desember 2026 WIB · **Branch:** `feat/sprint-5-android` · **Worktree:**
 `fm-sprint5-se/pam-app` · **Basis integrasi:** `5d2b5ee` · **Tip kode terverifikasi:**
-`c5b7003` · **Tip dokumen saat verifikasi:** `44b0f40` · **APK final:** `336a931a…11a2`
+`c5b7003` · **Tip dokumen:** ujung branch `feat/sprint-5-android` · **APK final:**
+`336a931a…11a2`
 
 Dokumen ini mencatat implementasi dan UAT Sprint 5 pada branch kerja. Sumber kebutuhan tetap SRS
 Lock, desain Stitch final, dan kontrak Go aktif; angka PASS di bawah hanya berlaku untuk SHA,
