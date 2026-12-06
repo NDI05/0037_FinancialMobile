@@ -905,18 +905,20 @@ akun baru dan R-08 **BLOCKED**. Merge/deploy menunggu otorisasi. Rincian:
 [SPRINT5_ANDROID_2026-12-05](../evidence/SPRINT5_ANDROID_2026-12-05.md).
 
 **6 Desember 2026 — remediasi R-08, FR-27, OpenAPI, dan retry kategori.** Backend lane R-08
-(`work/sprint5-r08` `5c7bbb9`) menutup sweep seluruh tabel owner-bound, guard worker Gmail/
+(`work/sprint5-r08` `6df8929`) menutup sweep seluruh tabel owner-bound, guard worker Gmail/
 notifikasi/kategori, `cmd/sweep --dry-run|--once`, worker terjadwal dengan tick pertama report-only,
 matriks data, runbook, dan tes dua pemilik/replay/rollback/concurrent. Lane API
 (`work/sprint5-api` `dea2c35`) menambahkan `day` WIB + validasi + `cursorScope`, memperbaiki
 OpenAPI `201`/`aggregatesDeleted`/kategori, dan menyelesaikan audit duplikat read-only. Keduanya
-digabung ke `work/sprint5-integration` `34a569b`; `go vet` dan seluruh `go test ./...` PASS.
-Android `feat/sprint-5-android` `99ef67e` menambahkan date picker, query `day`, reset pagination,
-dan label “Periksa status kategori” dengan hint yang jujur. Gate Android: **832 tes/0 gagal**, lint
-**0 error/307 warning/1 hint**, APK 50.084.279 B sha256 `49c481db…14e8`, terpasang di Xiaomi
-`21061119AG` dengan checksum sama dan data utuh. Smoke test: picker/chip tanggal terpasang dan bisa
-dihapus, Analisis/Kategori/Akun-Gmail, widget 2×2/4×2 PASS. **BLOCKED:** FR-27 live (host UAT masih
-API 0.3.0 tanpa `day`; chip terpasang tetapi daftar tidak menyempit), R-08 `COMPLETED`/sweep host
-(tanpa akun uji + otorisasi), FCM `DELTA`→`SENT`, onboarding akun uji, dan QA independen (sub-agent
-kena free usage limit). Rincian dan tindakan pemilik:
+digabung ke `work/sprint5-integration` `273344b`; `go vet` dan seluruh `go test ./...` PASS.
+Android `feat/sprint-5-android` `99ef67e` → `c5b7003` menambahkan date picker, query `day`, reset
+pagination, label “Periksa status kategori” dengan hint yang jujur, dan pembersihan baris hari lama
+saat hari berubah. Gate Android: **834 tes/0 gagal**, lint **0 error/307 warning/1 hint**, APK
+50.354.495 B sha256 `336a931a…11a2`, terpasang di Xiaomi `21061119AG` dengan checksum sama dan data
+utuh. Smoke test: picker/chip tanggal terpasang dan bisa dihapus, Analisis/Kategori/Akun-Gmail,
+widget 2×2/4×2 PASS. **BLOCKED:** FR-27 live (host UAT masih API 0.3.0 tanpa `day`; chip terpasang
+tetapi daftar tidak menyempit), R-08 `COMPLETED`/sweep host (tanpa akun uji + otorisasi), FCM
+`DELTA`→`SENT`, onboarding akun uji. QA independen read-only PASS dan menemukan klaim dua pemilik
+yang belum didukung; tes isolasi ditambahkan di `6df8929`. QA perangkat/DB/FCM NOT RUN (sub-agent
+penuh kena free usage limit). Rincian dan tindakan pemilik:
 [SPRINT5_ANDROID_2026-12-05](../evidence/SPRINT5_ANDROID_2026-12-05.md#remediasi-6-desember-2026-lanjutan).
