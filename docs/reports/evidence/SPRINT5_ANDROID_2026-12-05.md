@@ -99,6 +99,9 @@ nyata yang dilakukan. Perangkat dan data pemilik dipertahankan; APK baru dipasan
 | Integrasi backend | `work/sprint5-integration` | `273344b` → `bafb011` | Merge kedua lane; guard `202` untuk sesi/login/klaim job (`2222abd`), schema `Transaction`/`Category` + tes kontrak (`e484bd1`), paket deploy `pam-sweep` (`7b9a336`), dokumentasi residual (`bafb011`). |
 | Android | `feat/sprint-5-android` | `99ef67e` → `d1f918b` | Pemilih tanggal, query `day`, pagination reset, label status kategori jujur; `c5b7003` membersihkan baris hari lama; `d1f918b` memetakan job `FAILED`, `cached`, atribut kategori JSON, dan body budget `{error,jobs}`. |
 
+Remote refs diverifikasi 6 Desember 2026: `origin/feat/sprint-5-android` = `17a6e99`,
+`origin/work/sprint5-integration` = `bafb011`.
+
 ### Gate remediasi
 
 | Gate | Status | Bukti / catatan |
@@ -144,8 +147,10 @@ nyata yang dilakukan. Perangkat dan data pemilik dipertahankan; APK baru dipasan
 
 ### Tindakan pemilik yang masih diperlukan
 
-1. **Deploy/otorisasi backend integrasi `273344b` ke UAT** agar gate FR-27 live, R-08 live, dan
-   verifikasi OpenAPI dapat dijalankan. Ini deploy, bukan merge `main`.
+1. **Deploy/otorisasi backend integrasi `bafb011` ke UAT.** Host saat ini memakai `273344b`
+   (deploy pemilik `e7bcf83`) dan sudah menerima `day`, tetapi belum memuat guard `202` (`2222abd`),
+   schema OpenAPI terbaru (`e484bd1`), dan paket `pam-sweep` (`7b9a336`). Deploy diperlukan sebelum
+   R-08 live; ini deploy UAT, bukan merge `main`.
 2. **Akun Google uji kosong** yang boleh dihapus untuk onboarding bank pertama, lewati Gmail, dan
    R-08 sampai `COMPLETED` lewat proses terjadwal.
 3. **Akses DB/SSH read-only atau bukti teredaksi** untuk `DELTA`→`notification_deliveries.state='SENT'`
@@ -154,8 +159,10 @@ nyata yang dilakukan. Perangkat dan data pemilik dipertahankan; APK baru dipasan
    sebelum `DELETION_SWEEP_ENABLED=true` atau timer host diaktifkan.
 5. **Kebijakan masa simpan cadangan** dan penyelarasan copy 12/24 bulan.
 6. **Kebijakan retry kategori:** pertahankan label status atau ubah menjadi retry paksa.
-7. **QA independen:** audit read-only sudah selesai; QA perangkat/DB/FCM tetap perlu dijalankan
-   saat kuota dan akses tersedia. Jangan anggap gate acceptance final sebelum itu.
+7. **QA independen:** audit read-only sudah selesai; percobaan QA penuh keempat
+   (`ses_db53b3710ffeDEXWDusFOnQTT3`) kembali gagal karena free usage limit. QA perangkat/DB/FCM
+   tetap perlu dijalankan saat kuota dan akses tersedia. Jangan anggap gate acceptance final
+   sebelum itu.
 
 ## Hasil UAT perangkat
 
