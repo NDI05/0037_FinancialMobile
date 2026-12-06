@@ -31,8 +31,9 @@ Merge, deploy, sweep host, dan koreksi data nyata menunggu otorisasi pemilik.
 | Widget hangat | `b17a013` | Tap hangat memaksa entry baru sehingga bank widget diterapkan ulang setelah pemilik swipe ke bank lain. |
 | Regenerasi Analisis | `3a4bf82` | “Buat ulang analisis” memakai nonce idempotency agar backend tidak memutar ulang laporan lama; retry biasa tetap idempoten. |
 
-Tidak ada perubahan kode Android setelah `3a4bf82`. Commit setelahnya hanya dokumen. APK yang
-diuji karena itu tetap APK gate `3a4bf82`.
+Tidak ada perubahan kode Android setelah `3a4bf82` pada baseline ini. Bagian remediasi di bawah
+menambahkan kode setelah baseline; APK gate yang berlaku sekarang adalah `d1f918b` dengan
+SHA-256 `762b58c5…3033`, sedangkan `2f049613…6af1` tetap menjadi bukti APK baseline `3a4bf82`.
 
 ## Matriks gate
 
@@ -95,8 +96,8 @@ nyata yang dilakukan. Perangkat dan data pemilik dipertahankan; APK baru dipasan
 |---|---|---|---|
 | Backend R-08 | `work/sprint5-r08` | `6df8929` | Sweep seluruh tabel owner-bound, guard worker, `cmd/sweep`, worker terjadwal dengan tick pertama report-only, matriks data, runbook, tes dua pemilik/replay/rollback/concurrent. |
 | Backend API | `work/sprint5-api` | `dea2c35` | `day` WIB + validasi + cursor, OpenAPI `201`/`aggregatesDeleted`/kategori, audit duplikat, tes semantik retry. |
-| Integrasi backend | `work/sprint5-integration` | `273344b` | Merge kedua lane; `go vet` dan seluruh `go test ./...` PASS. |
-| Android | `feat/sprint-5-android` | `99ef67e` → `c5b7003` | Pemilih tanggal, query `day`, pagination reset, label status kategori jujur; `c5b7003` membersihkan baris hari lama saat hari berubah dan menambah tes rentang picker. |
+| Integrasi backend | `work/sprint5-integration` | `273344b` → `bafb011` | Merge kedua lane; guard `202` untuk sesi/login/klaim job (`2222abd`), schema `Transaction`/`Category` + tes kontrak (`e484bd1`), paket deploy `pam-sweep` (`7b9a336`), dokumentasi residual (`bafb011`). |
+| Android | `feat/sprint-5-android` | `99ef67e` → `d1f918b` | Pemilih tanggal, query `day`, pagination reset, label status kategori jujur; `c5b7003` membersihkan baris hari lama; `d1f918b` memetakan job `FAILED`, `cached`, atribut kategori JSON, dan body budget `{error,jobs}`. |
 
 ### Gate remediasi
 
@@ -104,23 +105,23 @@ nyata yang dilakukan. Perangkat dan data pemilik dipertahankan; APK baru dipasan
 |---|---|---|
 | R-08 sweep lengkap | **PASS (kode/tes)** | `TestDeletionTableInventoryCoversEveryOwnerTable` memeriksa inventaris tabel owner; `TestSweepDeletionsClearsEveryOwnerTableAndKeepsMinimumAudit` memastikan seluruh baris owner terhapus, `bank_catalog`/`bank_import_sources` tetap utuh, dan audit minimum dipertahankan. |
 | R-08 dua pemilik + isolasi | **PASS (kode/tes)** | `TestSweepDeletionLeavesOtherOwnerIntact`: hanya owner A dihapus; owner B tetap `ACTIVE` dengan seluruh baris owner-bound dan koneksi Gmail utuh. Job queued/claimed tidak menulis setelah deletion; replay/concurrent/rollback PASS. |
-| R-08 worker guard | **PASS (kode/tes)** | Guard pada klaim Gmail, sebelum provider, saat simpan, due notification, dan `NotifyImported`; tes `internal/gmail/deletion_test.go` + `internal/store/deletion_guard_test.go`. |
+| R-08 worker guard | **PASS (kode/tes)** | Guard pada klaim Gmail, sebelum provider, saat simpan, due notification, dan `NotifyImported`; tes `internal/gmail/deletion_test.go` + `internal/store/deletion_guard_test.go`. `2222abd` menambahkan batas `202`: bearer lama `401`, login/Google/link `403 deletion_pending`, refresh `401`, dan klaim kategori/Gmail berhenti (`TestClaimsStopForClosingOwner`, `TestDeletionPendingBlocksNewSessionsAndRefresh`). |
 | R-08 sweep terjadwal | **PASS (kode/tes)** | `cmd/sweep --dry-run|--once`; worker in-process menjalankan tick pertama report-only lalu sweep setelah interval. Tes `TestDeletionWorkerPreflightOnlyOnStart` dan `TestDeletionWorkerSweepsOnScheduledTick`. |
 | R-08 live `COMPLETED` | **BLOCKED** | Belum ada akun Google uji kosong; host belum memakai branch integrasi. Jangan menghapus akun pemilik. |
 | Sweep host / data nyata | **NOT AUTHORIZED** | Wajib preflight agregat `PENDING` + laporan dampak + otorisasi pemilik. Tidak dijalankan. |
 | FR-27 `day` backend | **PASS (kode/tes)** | Hari WIB half-open `[00:00, 24:00)`, harus di dalam `month`/retensi, masuk `cursorScope`, filter sebelum pagination, `400 invalid_request` untuk input salah. Tes store + handler di `dea2c35`. |
 | FR-27 `day` Android | **PASS (kode/tes)** | `day` dikirim hanya di server mode; perubahan hari membuang cursor, mulai halaman satu, dan mengosongkan baris hari lama; tes 60 baris lintas halaman lengkap tanpa duplikat + tes rentang picker. `99ef67e`, `c5b7003`. |
-| FR-27 live data filter | **BLOCKED** | Host UAT masih OpenAPI `0.3.0` dan tidak punya parameter `day`; pada smoke test chip tanggal terpasang dan bisa dihapus, tetapi daftar tidak menyempit karena server lama mengabaikan `day`. Perlu deploy branch integrasi ke UAT sebelum gate live dinyatakan PASS. |
+| FR-27 live data filter | **PASS** | Koreksi pemeriksaan: host menyajikan `day` sebagai `$ref` `#/components/parameters/Day`, bukan parameter inline; pemeriksaan nama inline sebelumnya salah menyimpulkan parameter tidak ada. Deploy UAT `e7bcf83`/`273344b` konsisten. Pada APK `d1f918b` (SHA `762b58c5…3033`), memilih 4 Des menampilkan hanya grup `Jumat, 4 Des` (6 baris), 3 Des hanya `Kamis, 3 Des` (2 baris), dan tombol hapus chip mengembalikan daftar bulanan. |
 | Date picker UI | **PASS (smoke)** | Picker terbuka, rentang dibatasi bulan/retensi/hari ini, chip `6 Des` terpasang, tombol hapus mengembalikan daftar. Xiaomi `21061119AG`, APK `336a931a…11a2`. |
 | Duplikat 13 Nov | **OPEN (audit selesai)** | Audit read-only ada di `docs/operations/DUPLICATE_IMPORT_AUDIT.md`; belum terbukti defect backend. Kandidat: `sourceRef` tidak dikirim pada impor EMAIL. Koreksi baris nyata menunggu akses record-level dan persetujuan. Tidak ada dedupe tampilan di Android. |
 | Retry kategori | **PASS (label/tes) / keputusan produk terbuka** | Tombol menjadi “Periksa status kategori” + penjelasan bahwa ini membaca/mengantrekan ulang, bukan memaksa provider atau sync Gmail. Tes membuktikan `drain` dipanggil dan `gmail` tidak. Apakah tombol harus memaksa retry tetap keputusan pemilik. |
-| OpenAPI | **PASS (kode/tes)** | `201 POST /v1/accounts` → `AccountCreated`; `aggregatesDeleted` integer; endpoint kategori dan `day` terdokumentasi; rute kata sandi tetap dev-only dan profil rilis 404. Tes kontrak respons aktual PASS. |
-| Android build/test/lint | **PASS** | `834` tes, 0 gagal/error/skipped; `lintDebug` 0 error, 307 warning, 1 hint (warning pre-existing); `assembleDebug` PASS. |
-| APK terpasang | **PASS** | 50.354.495 B, SHA-256 `336a931aaa70502a940771bc1c87a0e7626824566e5708748bac24bdc46b11a2`; checksum `adb pull` sama; data aplikasi utuh. |
-| Regresi UI | **PASS (smoke)** | Ringkasan, Transaksi, Analisis, Kategori (11 item), Akun/Gmail, widget 2×2 dan 4×2 terpasang dan merender. Tidak ada logout/clear data. |
+| OpenAPI | **PASS (kode/tes)** | `201 POST /v1/accounts` → `AccountCreated`; `aggregatesDeleted` integer; endpoint kategori dan `day` terdokumentasi; rute kata sandi tetap dev-only dan profil rilis 404. `e484bd1` menambahkan field parser/provenance/`deletedAt` dan `TestOpenAPIResourcesCoverEveryHandlerField`. |
+| Android build/test/lint | **PASS** | `838` tes, 0 gagal/error/skipped; `lintDebug` 0 error, 307 warning; `assembleDebug` PASS pada `d1f918b`. |
+| APK terpasang | **PASS** | 51.874.639 B, SHA-256 `762b58c583267dfc0b9ceba7e48d6f96678ea92d1349066d531f9d8a72c83033`; checksum `adb pull` sama; data aplikasi utuh. |
+| Regresi UI | **PASS (smoke)** | Ringkasan, Transaksi, Analisis, Kategori, Akun/Gmail, dan widget 2×2/4×2 merender pada APK `d1f918b`; sesi pulih tanpa login ulang; widget menampilkan bulan dan angka terbaru. Tidak ada logout/clear data. |
 | FCM `DELTA` → `SENT` | **BLOCKED** | Belum ada email bank baru dan akses DB/SSH; AC11 sintetis tetap menjadi bukti perangkat. Tidak ada transaksi bank yang dibuat. |
 | Onboarding/R-08 live | **BLOCKED** | Belum ada akun Google uji kosong yang boleh dihapus. |
-| QA independen | **PARTIAL (read-only PASS; device NOT RUN)** | Audit read-only independen selesai dan menemukan klaim dua pemilik yang belum didukung; tes isolasi ditambahkan (`6df8929`). QA perangkat, DB, dan FCM belum dijalankan; sub-agent QA penuh terkena batas gratis. Gate penerimaan independen belum boleh dinyatakan PASS penuh. |
+| QA independen | **PARTIAL (read-only PASS; device NOT RUN)** | Audit read-only independen selesai dan menemukan klaim dua pemilik yang belum didukung; tes isolasi ditambahkan (`6df8929`). Percobaan QA penuh kedua kembali gagal karena batas pemakaian model gratis; QA perangkat, DB, dan FCM belum dijalankan. Gate penerimaan independen belum boleh dinyatakan PASS penuh. |
 
 ### Keputusan Lead yang sudah diambil
 
@@ -197,6 +198,13 @@ nyata yang dilakukan. Perangkat dan data pemilik dipertahankan; APK baru dipasan
 - **Provenance detail.** Kartu “Asal Data” dan “Jejak Audit” sengaja tidak dirender sesuai keputusan
   R-06. Chip sumber tetap tampil. Ini bukan gap baru.
 
+**Pembaruan 6 Desember 2026 (APK `d1f918b`, SHA `762b58c5…3033`).** Filter hari sekarang
+server-side dan terbukti di perangkat: memilih 4 Des menampilkan hanya grup `Jumat, 4 Des`
+(6 baris), memilih 3 Des menampilkan hanya `Kamis, 3 Des` (2 baris), dan menghapus chip hari
+mengembalikan daftar bulanan dengan grup 4 Des dan 3 Des. Picker membatasi hari setelah hari ini
+(`Senin, 7 Desember 2026` `enabled=false`). Detail Transaksi tetap tanpa kartu Asal Data/Jejak
+Audit, kolom Tambahan, dan sakelar transfer.
+
 ### D. Analisis — PASS
 
 - Badge `Kedaluwarsa` bersifat kondisional: tampil hanya saat revisi analisis tersimpan tertinggal
@@ -219,6 +227,12 @@ nyata yang dilakukan. Perangkat dan data pemilik dipertahankan; APK baru dipasan
   terlihat. Retry tidak memicu sync Gmail (benar), tetapi hasil klasifikasi tidak berubah. Akar
   masalah belum bisa dipisahkan antara kegagalan provider/backend dan semantik retry klien.
   **Status: FAIL/OPEN**; perlu log server atau keputusan semantik retry.
+- **Pembaruan 6 Desember 2026 (APK `d1f918b`).** Status pembaruan menampilkan
+  `Kategori — Tidak ada kategori tertunda` dan `Perlu perhatian — Tidak ada masalah yang perlu
+  tindakan`, sehingga tombol retry tidak dirender saat antrean kosong. Ini perilaku yang benar:
+  aksi hanya muncul ketika ada backlog atau job `FAILED`. Jalur `FAILED` kini dipetakan ke
+  `NEEDS_ATTENTION` dengan kode kegagalan dan diuji di unit test; retry paksa tetap menjadi
+  keputusan pemilik.
 
 ### F. Widget — PASS
 
@@ -314,15 +328,19 @@ dan sweep host belum diotorisasi.
 | Android Integration Engineer | `ses_db5c9487cffeacpb2QxRly9FTK` | Implementasi pemilih tanggal, query `day`, reset pagination, dan label status kategori sebelum kena free limit. Lead menyelesaikan tes, build, smoke test, dan commit `99ef67e`; follow-up `c5b7003` membersihkan baris hari lama. |
 | QA Independen (remediasi, read-only) | `ses_db5895779ffeP3ZN44kfaVNrT2` | Audit read-only independen pada kedua worktree: memverifikasi R-08 sweep/guard/worker, FR-27 `day`/cursor/OpenAPI, dan Android date picker/retry. Menemukan klaim dua pemilik yang belum didukung; Lead menambahkan tes `TestSweepDeletionLeavesOtherOwnerIntact` (`6df8929`). Tidak menjalankan perangkat, DB, FCM, atau tes. |
 | QA Independen (remediasi, percobaan penuh) | `ses_db5a01cfcffezrr8FqfIrWhozA` | Percobaan fase 1 untuk matriks acceptance remediasi **gagal karena free usage limit**; QA perangkat/DB/FCM belum dijalankan. |
-| Lead SE | sesi utama | Baseline, pembagian lane, verifikasi worktree, commit/push, integrasi backend `273344b`, build/test Android, smoke test Xiaomi, audit host OpenAPI, dan integrasi laporan. |
+| Backend Privacy & Data (audit R-08) | `ses_db55ef29fffe8bRjOdFKN7AfiH` | Audit read-only seluruh tabel `owner_id`, data retain, guard worker, siklus sweep, dan klaim dokumen. Menemukan login ulang setelah `202`, klaim job tanpa guard, PII di luar cakupan, dan concurrency libSQL belum teruji. Tidak mengedit. |
+| Backend API & Import (audit FR-27/OpenAPI) | `ses_db55ef29effeUhMVaX1lhjkYaX` | Audit read-only `day`/cursor/OpenAPI/retry/duplikat pada `e7bcf83`. Menemukan drift 8 field `Transaction` dan 2 field `Category`, panel tidak melihat job `FAILED`, body 429 tidak diparse, `cached` dibuang. Tidak mengedit. |
+| QA Independen (remediasi, percobaan ketiga) | `ses_db55ef29bffexgbu0KAgzbxwQ2` | Percobaan matriks acceptance penuh **gagal karena free usage limit** sebelum menghasilkan laporan. |
+| Lead SE | sesi utama | Baseline, pembagian lane, verifikasi worktree, implementasi guard `202`, perbaikan OpenAPI/Android, commit/push `2222abd`/`e484bd1`/`7b9a336`/`bafb011`/`d1f918b`, build/test Android `838` tes, UAT FR-27 live + regresi Xiaomi, audit host OpenAPI, dan integrasi laporan. |
 
 ## Keputusan atau akses pemilik yang masih diperlukan
 
-**Status 6 Desember 2026:** butir 3 (FR-27 `day`) sudah diputuskan dan diimplementasikan di
-`dea2c35`/`99ef67e`; butir 5 (retry kategori) sementara memakai label “Periksa status kategori”
-dan keputusan retry paksa tetap terbuka; butir 6 schema OpenAPI sudah diperbaiki dan rute
-kata sandi dev-only dipertahankan; butir 7 R-08 sudah diperbaiki di `6df8929`/`273344b`, tetapi
-bukti live dan sweep host tetap BLOCKED. Butir 1, 2, 4, dan 8 tetap memerlukan pemilik.
+**Status 6 Desember 2026 (putaran kedua):** butir 3 (FR-27 `day`) sudah diimplementasikan dan
+diverifikasi live pada APK `d1f918b`; butir 5 (retry kategori) memakai label “Periksa status
+kategori”, panel kini menampilkan job `FAILED`, dan keputusan retry paksa tetap terbuka; butir 6
+schema OpenAPI diperbaiki di `e484bd1` dan rute kata sandi dev-only dipertahankan; butir 7 R-08
+diperbaiki di `6df8929`/`2222abd` dan paket deploy sweep di `7b9a336`/`bafb011`, tetapi bukti live
+dan sweep host tetap BLOCKED. Butir 1, 2, 4, dan 8 tetap memerlukan pemilik.
 
 1. **FCM backend.** Berikan akses verifikasi read-only (sesi UAT atau SSH) untuk membaca
    `/etc/pam/pam-api.env` (hitung key, tanpa nilai) dan snapshot

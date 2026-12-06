@@ -922,3 +922,23 @@ tetapi daftar tidak menyempit), R-08 `COMPLETED`/sweep host (tanpa akun uji + ot
 yang belum didukung; tes isolasi ditambahkan di `6df8929`. QA perangkat/DB/FCM NOT RUN (sub-agent
 penuh kena free usage limit). Rincian dan tindakan pemilik:
 [SPRINT5_ANDROID_2026-12-05](../evidence/SPRINT5_ANDROID_2026-12-05.md#remediasi-6-desember-2026-lanjutan).
+
+**6 Desember 2026 — penutupan temuan audit dan FR-27 live.** Audit independen R-08 menemukan sesi
+baru masih bisa dibuat setelah `202`, klaim job kategori/Gmail tidak membawa guard owner, dan
+schema OpenAPI tertinggal dari respons handler. Perbaikan di `work/sprint5-integration`:
+`2222abd` menolak bearer lama, login kata sandi/Google/link (`403 deletion_pending`), refresh, dan
+klaim job saat request `PENDING`; `e484bd1` menyelaraskan `Transaction`/`Category` dan menambah tes
+kontrak; `7b9a336` membangun/memasang `pam-sweep` bersama `pam-api`; `bafb011` mencatat residual
+(`admin_invitations`, `login_attempts`, `admin_audit`, grant OAuth/watch Google, concurrency libSQL,
+`--once` memproses semua `PENDING`) dan memperbaiki nama binary di runbook. Verifikasi:
+`gofmt` bersih, `go vet ./...`, `go build ./...`, `go test ./... -count=1` PASS. Android `d1f918b`
+memetakan job `FAILED` ke `NEEDS_ATTENTION`, membaca `cached`, mempertahankan atribut JSON dan
+revisi kategori, serta memparse body budget `{error,jobs}`; gate **838 tes/0 gagal/0 error**, lint
+**0 error/307 warning**, APK 51.874.639 B sha256 `762b58c5…3033`, terpasang di Xiaomi
+`21061119AG` dengan checksum sama dan data utuh. **Koreksi FR-27 live:** host menyajikan `day`
+sebagai `$ref` `#/components/parameters/Day`, bukan parameter inline; APK `d1f918b` membuktikan
+4 Des → 6 baris, 3 Des → 2 baris, hapus chip memulihkan bulan, dan picker menolak hari setelah hari
+ini. Status pembaruan menampilkan kategori tanpa backlog tanpa tombol retry (benar); regresi
+Ringkasan/Transaksi/Analisis/Kategori/Akun-Gmail/widget 2×2+4×2 PASS. **BLOCKED:** R-08
+`COMPLETED`/sweep host, FCM `DELTA`→`SENT`, onboarding akun uji; QA penuh NOT RUN (free usage
+limit). Merge/deploy menunggu otorisasi.
