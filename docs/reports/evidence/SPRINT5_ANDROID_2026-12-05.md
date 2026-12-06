@@ -2,12 +2,18 @@
 
 **Tanggal:** 5–6 Desember 2026 WIB · **Branch:** `feat/sprint-5-android` · **Worktree:**
 `fm-sprint5-se/pam-app` · **Basis integrasi:** `5d2b5ee` · **Tip kode terverifikasi:**
-`3a4bf82` (`origin/feat/sprint-5-android`; dokumen ini di-commit setelah gate kode)
+`3a4bf82` · **Tip dokumen saat verifikasi:** `7e9e2d7`
 
 Dokumen ini mencatat implementasi dan UAT Sprint 5 pada branch kerja. Sumber kebutuhan tetap SRS
 Lock, desain Stitch final, dan kontrak Go aktif; angka PASS di bawah hanya berlaku untuk SHA,
 varian, dan lingkungan yang disebut. Tidak ada email, nominal transaksi, atau kredensial di
 dokumen ini; bukti layar disimpan privat di luar workspace.
+
+**Kesimpulan singkat.** Android Sprint 5 **siap untuk demo teknis dan sign-off terbatas** pada
+jalur yang tercantum PASS. **Belum siap untuk merge/deploy produksi** karena empat hal: gate
+`DELTA` → FCM `SENT` belum terbukti, R-08 belum mencapai `COMPLETED` dan memiliki defect
+resurrection di backend, FR-27 belum punya filter tanggal server-side, dan retry kategori belum
+efektif. Keputusan pemilik/PM diperlukan untuk empat hal tersebut.
 
 ## Commit yang diuji
 
@@ -19,6 +25,9 @@ dokumen ini; bukti layar disimpan privat di luar workspace.
 | Widget hangat | `b17a013` | Tap hangat memaksa entry baru sehingga bank widget diterapkan ulang setelah pemilik swipe ke bank lain. |
 | Regenerasi Analisis | `3a4bf82` | “Buat ulang analisis” memakai nonce idempotency agar backend tidak memutar ulang laporan lama; retry biasa tetap idempoten. |
 
+Tidak ada perubahan kode Android setelah `3a4bf82`. Commit setelahnya hanya dokumen. APK yang
+diuji karena itu tetap APK gate `3a4bf82`.
+
 ## Matriks gate
 
 | Gate | Status | Bukti / catatan |
@@ -27,32 +36,59 @@ dokumen ini; bukti layar disimpan privat di luar workspace.
 | `:app:testDebugUnitTest` | **PASS** | `817` tes, 0 gagal, 0 error, 0 skipped. |
 | `:app:lintDebug` | **PASS** | `0 errors, 307 warnings, 1 hint` (`--rerun-tasks`). |
 | APK debug | **PASS** | 51.480.951 B, SHA-256 `2f0496130a69e08751b94139b6d9f1223ffa40cfd19234b59c7934d1b7af6af1`. |
-| APK terpasang | **PASS** | Checksum hasil `adb pull` sama dengan APK gate; paket `com.pam.recap.debug`, versi `1.0.0-debug`. |
-| UAT UI Xiaomi `21061119AG` | **PASS** | Auth, Ringkasan, Transaksi/FR-27, Analisis, Kategori/Gmail, widget 2×2 & 4×2 dingin/hangat. |
-| FCM perangkat | **PASS** (APK `98b814a3`) | Foreground, background, proses mati, tap → Transaksi (FR-106), opt-out 4→4 record. |
-| FCM backend `DELTA` → `SENT` | **BLOCKED** | Host UAT tidak dapat diakses dari sini (SSH publickey ditolak); `FCM_ENABLED` default mati. Tindakan pemilik. |
-| Onboarding akun Google baru | **NOT RUN** | Picker hanya menawarkan akun pemilik yang sudah terdaftar; tidak ada identitas Google baru. |
-| Hapus akun sampai `COMPLETED` | **BLOCKED** | Guard dan kuitansi sudah diuji; tidak ada akun uji baru dan akun pemilik tidak dihapus. |
-| Merge `main` / deploy | **NOT AUTHORIZED** | Menunggu instruksi pemilik. |
+| APK terpasang | **PASS** | `adb pull` dari Xiaomi menghasilkan checksum yang sama; paket `com.pam.recap.debug`, versi `1.0.0-debug`. |
+| UAT UI Xiaomi `21061119AG` | **PASS dengan catatan** | Auth sesi, Ringkasan, widget, Analisis, Kategori/Gmail, dan pagination FR-27 PASS. Filter tanggal FR-27 **FAIL/gap**; satu pasangan baris identik 13 Nov **OPEN**; siklus keluar/masuk penuh tidak diulang pada APK final (lihat A). |
+| FCM perangkat pada APK final | **PASS (pemicu sintetis)** | Foreground, background, proses mati, opt-out, tap → Transaksi, dan teks generik PASS pada `2f049613`. Bukan bukti gate `DELTA` email asli. |
+| FCM backend `DELTA` → `SENT` | **BLOCKED** | `/readyz` host UAT 200, tetapi akses SSH/DB ditolak. Tidak ada bukti baris `notification_deliveries.state='SENT'`. Notifikasi 11:31:45 tidak dapat diatribusikan pasti ke FCM backend (lihat H). |
+| Onboarding akun Google baru | **BLOCKED** | Tidak ada identitas Google uji baru; picker hanya menawarkan akun pemilik yang sudah terdaftar. |
+| Hapus akun sampai `COMPLETED` | **BLOCKED** | Guard dan kuitansi unit PASS; tidak ada akun uji baru, sweep terjadwal belum terbukti, dan ditemukan defect resurrection backend (lihat G). |
+| Merge `main` / deploy | **NOT AUTHORIZED** | Menunggu keputusan pemilik setelah gate di atas. |
+
+## Verifikasi ulang 6 Desember 2026
+
+Perangkat: Xiaomi `21061119AG`, Android 13/API 33, layar 1080×2400, USB. Serial aktual
+`105397ba0507`; wireless tidak dipakai. APK diverifikasi lebih dulu dengan `pm path` → `adb pull`
+→ `shasum`; checksum cocok. Data aplikasi dipertahankan; tidak ada `pm clear`, logout paksa,
+pencabutan Gmail, atau perubahan data keuangan.
+
+| Skenario | Status | Bukti ringkas | Penguji |
+|---|---|---|---|
+| Checksum APK terpasang | **PASS** | `2f049613…6af1`, 51.480.951 B, paket `com.pam.recap.debug` | Lead + QA Independen |
+| Auth sesi setelah force-stop | **PASS** | Relaunch langsung Ringkasan; toggle notifikasi `Aktif` | Android & Device; QA Independen |
+| Widget 4×2 hangat (id 4) | **PASS** | App di Mandiri, tap widget Jago → Ringkasan Jago/Desember, stabil +10 dtk | QA Independen |
+| Widget 4×2/2×2 dingin | **PASS** | Tap dingin membuka bank/bulan widget dan bertahan 100 dtk | Android & Device |
+| FR-27 siklus sumber | **PASS** | `Semua → Manual → Email Livin → Semua`; empty state Manual benar | QA Independen |
+| FR-27 pagination | **PASS** | 100 baris dimuat, footer berhenti di halaman terakhir; daftar berhenti di 2 Nov; Analisis all-bank mencatat 106 transaksi | QA Independen |
+| FR-27 duplikat | **FAIL/OPEN** | Dua baris 13 Nov dengan signature tampilan identik, dipisahkan satu baris; record-level belum terbukti karena DB terenkripsi | QA Independen |
+| FR-27 filter tanggal | **FAIL/gap** | Baris filter hanya bulan, bank, arah, sumber; tidak ada entry point tanggal/rentang | QA Independen |
+| Analisis November all-bank | **PASS** | Badge `Kedaluwarsa` revisi 41 vs data 47; regenerate menghapus badge dan mengubah insight | QA Independen |
+| Analisis Desember all-bank | **PASS** | Badge `Kedaluwarsa` revisi 7 vs data 14; regenerate menghapus badge dan mengubah insight | QA Independen |
+| Analisis Bank Mandiri November | **PASS (current)** | Tanpa badge; bukan kegagalan, karena revisi sudah sama | QA Independen |
+| Kategori/Gmail | **PASS (tampilan) / FAIL (retry)** | 11 kategori, badge `Bawaan`, pencarian, tambah; Gmail `Terhubung` dan tersinkron. Retry kategori tetap menampilkan error ≥10 dtk tanpa progres | Android & Device; QA Independen |
+| FCM sintetis foreground | **PASS** | Notifikasi id 4201, kanal `pam_transaction_new`, teks generik; tap → Transaksi | Android & Device; QA Independen |
+| FCM sintetis background | **PASS** | Tag `FCM-Notification:*`, muncul 1 dtk | Android & Device |
+| FCM sintetis proses mati | **PASS** | `am kill` (bukan force-stop), tag FCM, proses restart | Android & Device |
+| FCM opt-out | **PASS** | Preferensi OFF → tidak ada record baru; preferensi ON kembali | Android & Device |
+| FCM replay langsung | **PASS (observasi)** | EventId sama menghasilkan notifikasi kedua; ini transport langsung, bukan dedupe backend | Android & Device |
+| DELTA email asli → `SENT` | **BLOCKED** | Tidak ada akses DB/SSH; kandidat email Mandiri ada, tetapi tidak ada bukti event/delivery `SENT` | Backend & Firebase |
+
+Bukti privat berada di `uat-2026-12-05/device-regression-2026-12-06/`,
+`uat-2026-12-05/qa-independent-2026-12-06/`, dan `uat-2026-12-05/fcm-ac11/` di luar workspace.
+Tidak ada file bukti yang di-commit.
 
 ## Hasil UAT perangkat
 
-Perangkat: Xiaomi `21061119AG`, Android 13/API 33, layar 1080×2400, USB (wireless tidak
-terjangkau; pemilik menyetujui USB pada 5 Des 2026). Screenshot dan rekaman disimpan privat di luar
-workspace karena memuat data pemilik.
+### A. Autentikasi dan onboarding — PASS (sesi) / BLOCKED (akun baru)
 
-### A. Autentikasi dan onboarding — PASS (akun terdaftar)
-
-- **Keluar.** Dari Pengaturan → `Keluar`, sesi berakhir dan layar Daftar/Masuk tampil tanpa bottom
-  navigation.
+- **Pemulihan sesi.** Force-stop/relaunch langsung membuka **Ringkasan**; toggle notifikasi tetap
+  `Aktif`; consent `AI_PROCESSING` dan `AI_CATEGORIZATION` tetap ON.
+- **Siklus keluar/masuk.** Siklus penuh `Keluar → Welcome → Google SSO → Ringkasan` tercatat PASS
+  pada build 5 Desember. Pada APK final 6 Desember, siklus penuh **tidak diulang** untuk menghindari
+  risiko sesi; yang diuji ulang adalah pemulihan sesi dan pemulihan preferensi.
 - **Tanpa kata sandi.** Layar hanya memuat tab Daftar/Masuk, satu tombol “Lanjutkan dengan Google”,
   dan tidak ada kolom email/kata sandi.
-- **Daftar/Masuk + akun terdaftar.** Kedua tab memakai alur Google yang sama dan berakhir di
-  **Ringkasan**; identitas server, bukan tab, yang menentukan rute.
-- **Pemulihan sesi.** Force-stop/relaunch mempertahankan sesi. Setelah update APK sesi sempat hilang;
-  masuk ulang lewat Google SSO akun terdaftar berhasil dan `wrapped_backend_session_v1` kembali.
-- **Toggle notifikasi.** Tetap `enabled=true` setelah masuk ulang.
-- **Akun baru → onboarding.** **NOT RUN** — butuh identitas Google baru.
+- **Akun baru → onboarding.** **BLOCKED** — tidak ada identitas Google uji baru. Akun pemilik tidak
+  dipakai untuk skenario ini.
 
 ### B. Ringkasan — PASS
 
@@ -60,65 +96,101 @@ workspace karena memuat data pemilik.
 - Kartu bank dapat digeser; bank aktif tersimpan dan dipulihkan setelah masuk ulang.
 - Angka kartu tidak dicatat di dokumen publik.
 
-### C. Transaksi dan FR-27 — PASS
+### C. Transaksi dan FR-27 — PASS dengan dua celah
 
-- Header hari tampil berurutan: `Jumat, 4 Des`, `Kamis, 3 Des`, `Rabu, 2 Des`, `Selasa, 1 Des`,
-  `Senin, 30 Nov`, dan `Selasa, 3 Nov`.
-- Sumber tiap baris tampil sebagai `Email Livin`; chip bank dan sumber dapat difilter.
-- “Muat lebih banyak” menambah halaman 50 → 100 pada November 2026 dan footer berubah menjadi
-  “100 transaksi dimuat; masih ada halaman berikutnya.”
-- Tidak ada duplikat setelah pagination (`distinctBy { it.id }`).
-- Gap yang tersisa: filter hari masih lokal; pencarian dibatasi 2.000 baris per halaman; provenance
-  detail belum didefinisikan ulang. Keputusan PM diminta di
-  [`FR27_CONTRACT_GAP_2026-12-05.md`](FR27_CONTRACT_GAP_2026-12-05.md).
+- Header hari tampil berurutan; sumber tiap baris tampil sebagai `Email Livin`; chip bank, arah,
+  dan sumber dapat difilter.
+- **Pagination.** “Muat lebih banyak” memuat 100 baris; footer berhenti di halaman terakhir dan
+  daftar berhenti di 2 Nov. Analisis all-bank mencatat 106 transaksi, konsisten dengan 100 baris
+  plus sisa. Tidak ada duplikat ID dari penggabungan halaman (`distinctBy { it.id }`).
+- **Duplikat tampilan 13 Nov.** Dua baris dengan signature tampilan identik ditemukan dalam satu
+  grup tanggal, dipisahkan satu baris lain. Ini bukan duplikat pagination karena klien membuang ID
+  yang sama; kemungkinan besar dua record berbeda dari impor. DB aplikasi terenkripsi, sehingga
+  record-level belum bisa dibuktikan. **Status: OPEN**; perlu audit `source_ref`/fingerprint di
+  backend. Klaim lama “tanpa duplikat” karena itu dipersempit menjadi “tidak ada duplikat ID dari
+  pagination”.
+- **Filter tanggal.** Baris filter hanya memiliki bulan, bank, arah, dan sumber. `dayIso` hanya
+  dibaca dari route dan memfilter halaman yang sudah dimuat; tidak ada entry point tanggal.
+  **Status: FAIL/gap** dan keputusan kontrak terbuka (lihat keputusan 3).
+- **Pencarian.** Batas pindai 2.000 baris adalah perilaku kontrak; UI menampilkan truncation.
+  Keputusan apakah batas ini diterima masih terbuka.
+- **Provenance detail.** Kartu “Asal Data” dan “Jejak Audit” sengaja tidak dirender sesuai keputusan
+  R-06. Chip sumber tetap tampil. Ini bukan gap baru.
 
 ### D. Analisis — PASS
 
-- Analisis tersimpan Desember 2026 Bank Mandiri tampil dengan peringatan `Kedaluwarsa`, insight
-  utama, dan kategori utama.
+- Badge `Kedaluwarsa` bersifat kondisional: tampil hanya saat revisi analisis tersimpan tertinggal
+  dari revisi data. Bank Mandiri November sedang current sehingga tidak berbadge; all-bank
+  November/Desember menunjukkan badge dan nomor revisi.
+- “Buat ulang analisis” pada all-bank November dan Desember menghapus badge dan mengubah teks
+  insight. Ini membuktikan laporan baru, bukan replay idempotency.
 - Gate regenerasi adalah consent `AI_PROCESSING` (toggle **Analisis AI**), bukan tautan Gmail.
-  Setelah consent diaktifkan, “Buat ulang analisis” menjalankan provider lagi: badge `Kedaluwarsa`
-  hilang dan teks insight berubah menjadi analisis baru.
-- “Buat analisis” pertama untuk November 2026 juga berhasil (analisis server baru tampil).
-- Gmail sudah tertaut dan tersinkron (`a***@gmail.com`, sinkron terakhir 5 Des 2026 23:54); izin
-  Gmail dan izin AI tetap terpisah.
+- Gmail sudah tertaut dan tersinkron; izin Gmail dan izin AI tetap terpisah.
+- Tidak ada nominal individual di dokumen ini.
 
-### E. Kategori dan Gmail — PASS
+### E. Kategori dan Gmail — PASS (tampilan) / FAIL (retry)
 
 - Layar Kategori menampilkan **11 kategori** dengan ikon, tipe `Pengeluaran`/`Pemasukan`, badge
   `Bawaan`, kolom pencarian, dan tombol tambah.
 - Layar Akun menampilkan Google tertaut; layar Gmail menampilkan status `Terhubung`, waktu sinkron
   terakhir, dan penjelasan retensi/izin.
+- **Retry kategori.** Tombol “Coba kategorisasi lagi” tidak memulihkan keadaan: pesan
+  `Kategorisasi otomatis gagal` tetap tampil setelah 2 dtk dan 10 dtk, tanpa state progres yang
+  terlihat. Retry tidak memicu sync Gmail (benar), tetapi hasil klasifikasi tidak berubah. Akar
+  masalah belum bisa dipisahkan antara kegagalan provider/backend dan semantik retry klien.
+  **Status: FAIL/OPEN**; perlu log server atau keputusan semantik retry.
 
-### F. Widget dan notifikasi — PASS (widget)
+### F. Widget — PASS
 
-- **4×2 (id 4).** Dingin: tap membuka **Bank Jago/Desember 2026** dan bertahan 100 s. Hangat:
-  aplikasi digeser ke Mandiri, tap widget kembali ke Jago.
-- **2×2 (id 5).** Dingin: tap membuka **Bank Mandiri/Desember 2026** dan bertahan 100 s. Hangat:
-  aplikasi digeser ke Jago, tap widget kembali ke Mandiri.
-- Setiap instance memakai URI unik (`pam://widget/<appWidgetId>/overview?bank=…&month=…`), sehingga
-  PendingIntent tidak saling menimpa.
+- **4×2 (id 4).** Dingin: tap membuka bank/bulan widget dan bertahan 100 dtk. Hangat: aplikasi
+  digeser ke Mandiri, tap widget kembali ke Jago; diverifikasi ulang QA Independen dan stabil
+  +10 dtk.
+- **2×2 (id 5).** Dingin: tap membuka bank/bulan widget dan bertahan 100 dtk. Isi 2×2 hanya nama
+  bank dan arus kas bersih bertanda.
+- Setiap instance memakai URI unik (`pam://widget/<appWidgetId>/overview?bank=…&month=…`).
 - Setelah keluar lalu masuk kembali, widget sempat menampilkan status masuk; membuka Ringkasan
-  memulihkan snapshot kedua widget (2×2 Mandiri, 4×2 Jago). Tidak ada crash.
-- **Notifikasi.** Kanal “Transaksi baru” dan tap aman ke Transaksi ditutup unit test; rantai FCM
-  perangkat diuji pada APK `98b814a3` (lihat H).
+  memulihkan snapshot. Ini transien, bukan blocker.
 
 ### G. Privasi dan hapus akun — BLOCKED
 
-- Layar Hapus data menjelaskan cakupan, meminta ketik `HAPUS`, dan tombol `Verifikasi & Hapus` tetap
-  disabled sampai input benar.
+- Layar Hapus data menjelaskan cakupan, meminta ketik `HAPUS`, dan tombol `Verifikasi & Hapus`
+  tetap disabled sampai input benar.
 - Uji akun baru sampai status `COMPLETED` **BLOCKED** — tidak ada identitas Google uji baru; akun
   pemilik tidak dihapus.
+- **Defect backend R-08.** `deletion_sweep` menghapus transaksi, kategori, job, dan analisis, tetapi
+  **tidak** menghapus `gmail_connections`, `gmail_sync_jobs`, `notification_events`,
+  `notification_deliveries`, `device_registrations`, `user_banks`, atau `bank_import_sources`.
+  Setelah `COMPLETED`, guard deletion berhenti dan worker Gmail masih dapat memilih koneksi
+  `ACTIVE`, lalu mengimpor ulang atau mengirim notifikasi untuk owner `DELETED`. Ini melanggar
+  FR-48/FR-54. **Blocker backend; bukan perubahan Android.**
+- **Sweep terjadwal.** `COMPLETED` hanya tercapai lewat `POST /v1/internal/sweep`; tidak ada
+  scheduler in-repo. Bukti jadwal host belum tersedia.
+- **Kebijakan cadangan.** SRS menuntut pengungkapan masa simpan cadangan; belum ada durasi yang
+  disetujui. Copy aplikasi menyebut 24 bulan, sedangkan NFR-15 menyebut 12 bulan.
 
-### H. FCM — perangkat PASS, backend BLOCKED
+### H. FCM — perangkat PASS (sintetis), backend BLOCKED
 
-- Pada APK `98b814a3`: notifikasi tampil di foreground, background, dan saat proses mati; tap
-  membuka tab Transaksi (FR-106); opt-out menghentikan penerimaan tanpa menghapus 4 record.
-- `DELTA` dari backend belum terbukti: host UAT tidak dapat diakses dari lingkungan ini dan
-  `FCM_ENABLED` default mati. Pemilik perlu mengaktifkan `FCM_ENABLED=true`,
-  `FCM_PROJECT_ID=pam-recap`, serta kredensial/token file di server, lalu memverifikasi
-  `DELTA` → `SENT` → notifikasi.
-- Perubahan sejak `98b814a3` hanya jalur regenerasi Analisis; kode FCM tidak berubah.
+- **Perangkat pada APK final `2f049613`.** Pemicu sintetis langsung ke FCM:
+  - Foreground: notifikasi id 4201, kanal `pam_transaction_new`, teks generik; tap → Transaksi
+    (FR-106). Log FirebaseMessaging menunjukkan pesan diterima pada detik yang sama.
+  - Background: tag `FCM-Notification:*`, muncul 1 dtk.
+  - Proses mati: `am kill` (bukan force-stop, karena OS memblokir FCM untuk app force-stopped),
+    tag FCM, proses restart.
+  - Opt-out: preferensi OFF → tidak ada record baru; preferensi ON kembali.
+  - Teks generik: tidak ada nominal, merchant, email, ID transaksi, atau eventId.
+- **Replay langsung.** Mengirim ulang eventId yang sama lewat skrip menghasilkan notifikasi kedua.
+  Ini diharapkan karena skrip memanggil FCM langsung dan melewati dedupe backend; hasil ini **bukan**
+  bukti AC11 dedupe.
+- **DELTA email asli.** Kandidat email Mandiri tersedia di Gmail, dan Gmail tersinkron. Namun tidak
+  ada bukti baris `notification_events`/`notification_deliveries` dengan `state='SENT'`, `sent_at`,
+  dan `provider_ref`. Notifikasi pukul 11:31:45 memakai copy string lokal Android dan dapat berasal
+  dari planner lokal atau FCM foreground; event spesifiknya tidak dapat dibuktikan ulang. Karena itu
+  gate **BLOCKED**, bukan PASS.
+- **Konfigurasi server.** `/readyz` 200 membuktikan DB reachable, bukan `FCM_ENABLED`. Default
+  `FCM_ENABLED=false`; validasi membutuhkan `FCM_PROJECT_ID` dan tepat satu identitas kredensial.
+  Akses SSH `pam@70.153.86.163` ditolak (`publickey`), sehingga env/DB host tidak bisa dibaca.
+- **Pemicu sintetis bukan gate.** `send-delta.sh` tidak membuat baris event/delivery dan tidak
+  melewati `NotifyImported`; ia hanya membuktikan transport FCM dan token perangkat.
 
 ## Temuan UAT dan perbaikan
 
@@ -128,48 +200,72 @@ workspace karena memuat data pemilik.
 | 2 | Widget berlabel Mandiri memakai agregat semua bank. | `ff95c70` snapshot per bank, resolusi ID bank, migrasi snapshot. | **PASS** |
 | 3 | Copy akun menyebut kata sandi PAM. | Dihapus; UI Google-only. | **PASS** |
 | 4 | Status reauth Gmail menampilkan “Akses email dicabut” saat transisi. | `e0eea64` menyembunyikan error pipeline perangkat yang basi saat proyeksi server aktif. | **PASS (kode/tes)** |
-| 5 | Drain kategori menyimpan “Pembaruan terakhir gagal” tanpa aksi. | `7c27742` mempertahankan rule, copy per scope, dan tombol retry kategori. | **PASS (kode/tes)** |
+| 5 | Drain kategori menyimpan “Pembaruan terakhir gagal” tanpa aksi. | `7c27742` mempertahankan rule, copy per scope, dan tombol retry kategori. | **PASS (kode/tes); FAIL (runtime retry)** |
 | 6 | Hero Analisis memakai pengeluaran terkategori. | `7c27742` memakai gross outflow + chip cakupan. | **PASS (kode/tes)** |
 | 7 | Widget 4×2 belum terbukti di MIUI. | `e76cd80` provider 4×2 terpisah; UAT menampilkan 4 kolom dan tap Jago. | **PASS** |
-| 8 | Cold widget tap kehilangan bank. | `4532e89`, `d85550e`, `b4cc258`, `d0884a7`, `a00765c`; UAT dingin 2×2/4×2 bertahan 100 s. | **PASS** |
-| 9 | Warm widget tap dilewati setelah pemilik swipe ke bank lain. | `b17a013` memaksa entry baru dan menjalankan ulang `applyInitialScope`; UAT hangat 2×2/4×2 kembali ke bank widget. | **PASS** |
-| 10 | “Buat ulang analisis” mengembalikan laporan lama (replay idempotency) dan badge `Kedaluwarsa` tetap. | `3a4bf82` menambahkan nonce pada key untuk regenerate eksplisit; UAT badge hilang dan insight berubah. | **PASS** |
+| 8 | Cold widget tap kehilangan bank. | `4532e89`, `d85550e`, `b4cc258`, `d0884a7`, `a00765c`; UAT dingin 2×2/4×2 bertahan 100 dtk. | **PASS** |
+| 9 | Warm widget tap dilewati setelah pemilik swipe ke bank lain. | `b17a013` memaksa entry baru dan menjalankan ulang `applyInitialScope`; UAT hangat 4×2 kembali ke bank widget. | **PASS** |
+| 10 | “Buat ulang analisis” mengembalikan laporan lama (replay idempotency) dan badge `Kedaluwarsa` tetap. | `3a4bf82` menambahkan nonce pada key untuk regenerate eksplisit; UAT all-bank November/Desember badge hilang dan insight berubah. | **PASS** |
 | 11 | Sesi backend hilang setelah update APK. | Masuk ulang Google SSO memulihkan sesi dan preferensi notifikasi. | **PASS (pemulihan)** |
-| 12 | FCM backend belum mengirim `DELTA`. | Belum diperbaiki; menunggu konfigurasi server. | **BLOCKED** |
+| 12 | FCM backend belum mengirim `DELTA` yang bisa dibuktikan. | Belum diperbaiki; menunggu konfigurasi/akses server. | **BLOCKED** |
+| 13 | Dua baris 13 Nov dengan signature tampilan identik. | Belum diperbaiki; perlu audit record-level dan dedupe impor backend. Jangan menambah dedupe konten di klien karena bisa menyembunyikan transaksi sah. | **OPEN** |
+| 14 | Filter tanggal FR-27 tidak ada di UI dan API. | Belum diterapkan; usul `day=YYYY-MM-DD` masuk `cursorScope`, atau keputusan menerima filter bulan. | **OPEN** |
+| 15 | Retry kategori tidak memulihkan error. | Belum diperbaiki; perlu log server dan penyatuan semantik retry status vs FAB. | **FAIL/OPEN** |
+| 16 | R-08 resurrection setelah `COMPLETED`. | Backend harus menghapus/mencabut Gmail connection, job, device, notification, bank/source, atau memblokir worker untuk owner `DELETED`. | **CRITICAL/BLOCKED** |
+| 17 | Sweep R-08 tidak terjadwal. | Sediakan cron/runbook host dan bukti `COMPLETED` sebelum tenggat. | **BLOCKED** |
+| 18 | Klaim laporan lama tidak cocok dengan artefak. | Dokumen ini mengoreksi: FCM diuji ulang pada APK final; FR-27 50→100 kini berbukti; kuitansi hanya unit; badge Analisis kondisional; tidak ada klaim “tanpa duplikat” penuh. | **CORRECTED** |
 
-## ID sesi sub-agent
+## Kontribusi sub-agent
 
-| Lane | ID sesi | Hasil |
+| Lane | ID sesi | Yang benar-benar dijalankan |
 |---|---|---|
-| Auth/onboarding | `ses_dbba27434ffeXZUQaDKj3hNt1Y` | **completed**; commit `89507ca`; 113 tes terarah + 384 regresi lulus. |
-| FR-27/kategori/Analisis | `ses_dbba27434ffdIA6NiQdpVfa68e` | **error free limit**; pekerjaan diambil alih manual; hasil `7c27742`. |
-| Widget/FCM/privasi | `ses_dbba27430ffefsZr5gq70hwTXK` | **error free limit**; pekerjaan diambil alih manual; hasil `e76cd80`. |
-| Firebase/FCM | — | Konfigurasi privat diambil alih manual setelah sub-agent kena free tier; kredensial tidak masuk Git. |
-| QA Xiaomi independen | — | **tidak di-spawn**; perangkat hanya tersedia via USB dan UAT dijalankan langsung. |
+| Android & Device Engineer | `ses_db666440fffeF6d7dPBl3aDnD7` | Regresi UI pada APK final (auth sesi, FR-27, Analisis, Kategori/Gmail, widget) dan matriks FCM AC11 sintetis (foreground, background, proses mati, opt-out, tap, teks generik). Sempat kena free limit pada spawn pertama; dijalankan ulang dan selesai. Tidak mengedit kode. |
+| Backend & Firebase Engineer | `ses_db666440effe6CGWAOW20zvOzl` | Verifikasi HTTP host UAT, audit konfigurasi FCM/worker/registrasi perangkat dari kode, hitungan kandidat email bank, dan satu pemicu FCM sintetis. Tidak deploy/ubah env. |
+| Contract & Traceability Engineer | `ses_db666440bffe5cTRwuaY5Hb0Vc` | Pencocokan FR-27, retry kategori, rute kata sandi, R-08, dan schema OpenAPI terhadap SRS/handler/OpenAPI. Menemukan defect resurrection R-08 dan mismatch schema. Read-only. |
+| QA Independen | `ses_db666440affe4fylEXSusjpGBM` | Fase 1 audit integritas bukti dan matriks penerimaan; Fase 2 uji ulang independen pada APK final (auth, widget hangat, FR-27, Analisis, FCM sintetis, integritas). Tidak mengimplementasikan perbaikan. |
+| Lead SE | sesi utama | Baseline, pembagian tugas, verifikasi checksum, pemeriksaan DB terenkripsi dan logika cursor/dedupe, verifikasi R-08, integrasi laporan, keputusan, dan commit. |
 
 ## Keputusan atau akses pemilik yang masih diperlukan
 
-1. **FCM backend.** Aktifkan `FCM_ENABLED=true`, `FCM_PROJECT_ID=pam-recap`, dan kredensial/token
-   file di server; verifikasi `DELTA` → `SENT` → notifikasi pada APK final.
-2. **Akun Google baru.** Sediakan identitas uji baru untuk onboarding bank pertama dan R-08 sampai
-   status `COMPLETED`. Jangan gunakan akun pemilik untuk penghapusan.
-3. **FR-27 filter hari.** Pilih `day=YYYY-MM-DD` (rekomendasi) atau `from`/`to` dengan batas 31 hari;
-   tentukan apakah batas pindai pencarian 2.000 baris diterima dan bagaimana provenance detail
-   didefinisikan tanpa melanggar NFR-18.
-4. **Rute kata sandi.** Backend produksi mengembalikan 404 untuk `POST /v1/accounts` dan
-   `POST /v1/sessions`, tetapi OpenAPI masih memuatnya. Putuskan pensiun dari kontrak atau nyatakan
-   khusus profil development.
-5. **Retry kategori.** Putuskan apakah tombol retry boleh memaksa window (`ignoreDue`) atau labelnya
-   menjadi “Periksa status”.
-6. **Retensi dan cadangan.** Konfirmasi masa simpan cadangan setelah penghapusan; aplikasi hanya
-   menampilkan SLA data aktif tujuh hari.
-7. **Merge dan deploy.** Beri otorisasi terpisah setelah gate perangkat dan FCM backend selesai.
+1. **FCM backend.** Berikan akses verifikasi read-only (sesi UAT atau SSH) untuk membaca
+   `/etc/pam/pam-api.env` (hitung key, tanpa nilai) dan snapshot
+   `notification_deliveries.state='SENT'`, `sent_at`, `provider_ref`. Aktifkan
+   `FCM_ENABLED=true`, `FCM_PROJECT_ID=pam-recap`, dan tepat satu identitas kredensial bila belum.
+2. **Akun Google uji baru.** Sediakan identitas yang belum pernah masuk Finance Mobile untuk
+   onboarding bank pertama dan R-08 sampai `COMPLETED`, termasuk kuitansi setelah sesi berakhir.
+3. **FR-27 filter tanggal.** Pilih `day=YYYY-MM-DD` server-side (rekomendasi) atau terima filter
+   bulan dan hapus klaim filter tanggal. Jika memilih `day`, tambahkan ke `cursorScope`, validasi
+   berada dalam `month`/retensi, dan tambahkan pemilih hari di UI. Putuskan juga batas pindai
+   2.000 baris.
+4. **Duplikat 13 Nov.** Izinkan audit `source_ref`/fingerprint di backend atau berikan snapshot
+   record-level. Jangan menutupi dengan dedupe konten di klien.
+5. **Retry kategori.** Putuskan apakah tombol status harus memaksa window (`ignoreDue`) atau
+   berubah menjadi “Periksa status” dengan `nextDue`; satukan jalur status dan FAB.
+6. **Rute kata sandi dan schema OpenAPI.** Putuskan apakah `POST /v1/accounts` dan
+   `POST /v1/sessions` tetap dev-only di OpenAPI atau dikeluarkan dari artefak rilis. Perbaiki
+   schema 201 register (handler mengembalikan objek akun, OpenAPI menjanjikan `AuthSession`) dan
+   tipe `aggregatesDeleted` (handler integer, schema boolean).
+7. **R-08 resurrection dan sweep.** Perbaiki backend agar tidak ada impor/notifikasi setelah
+   `COMPLETED`, sediakan sweep terjadwal, dan tetapkan kebijakan masa simpan cadangan (samakan
+   12/24 bulan). Ini blocker deploy backend.
+8. **Merge dan deploy.** Beri otorisasi terpisah setelah keputusan 1–7. Merge Android tanpa
+   perbaikan backend tetap meninggalkan R-08 dan FCM live sebagai gate terbuka.
+
+## Rekomendasi kesiapan
+
+- **Android UI:** siap untuk demo teknis dan sign-off terbatas pada jalur PASS di atas.
+- **Merge ke `main`:** **belum direkomendasikan** sampai keputusan 1–7 diambil. Tidak ada defect
+  Android baru yang terbukti selain gap FR-27 dan retry kategori; blocker terbesar berada di
+  backend R-08 dan bukti FCM live.
+- **Deploy produksi:** **belum diotorisasi** dan belum aman karena R-08 resurrection serta sweep
+  yang belum terjadwal.
 
 ## Batas
 
-- Gate build, tes, lint, dan APK diukur pada `3a4bf82`; APK terpasang dan diverifikasi checksum.
-- UAT perangkat final mencakup auth, Ringkasan, Transaksi/FR-27, Analisis, Kategori/Gmail, dan widget
-  2×2/4×2 dingin/hangat. FCM perangkat diuji pada `98b814a3`; perubahan berikutnya hanya jalur
-  regenerasi Analisis.
-- Emulator hanya dipakai untuk probe terisolasi; bukti acceptance berasal dari Xiaomi.
-- Merge ke `main` dan deployment belum diotorisasi.
+- Gate build, tes, lint, dan APK diukur pada `3a4bf82`; tidak ada perubahan kode setelahnya.
+- UAT perangkat final dijalankan pada APK `2f049613` di Xiaomi; FCM perangkat memakai pemicu
+  sintetis, bukan email bank asli.
+- Gate `DELTA` → `SENT`, onboarding akun baru, dan R-08 `COMPLETED` tetap BLOCKED.
+- Emulator tidak dipakai untuk acceptance; bukti acceptance berasal dari Xiaomi.
+- Bukti layar dan log disimpan privat di luar workspace; tidak ada PII, token, atau nominal di
+  dokumen ini.

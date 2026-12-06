@@ -1,24 +1,26 @@
 # FR-27 — celah kontrak dan UI Transaksi
 
-**Tanggal:** 5 Desember 2026 WIB · **Branch:** `work/sprint5-fr27` (basis `59bc153`) ·
-**Worktree:** `fm-sprint5-se/pam-app-fr27`
+**Tanggal:** 5 Desember 2026, diperbarui 6 Desember 2026 WIB · **Branch:**
+`feat/sprint-5-android` · **Kode:** `3a4bf82` · **Dokumen:** `7e9e2d7`
 
-Dokumen ini membandingkan FR-27 SRS Lock dengan kontrak backend yang aktif dan perilaku klien.
-Sumber acuan: SRS v0.8 baris 285, `internal/httpapi/openapi.json`, `handlers_data.go`,
-`internal/store/transactions.go`, serta kode Android di worktree ini. Tidak ada perubahan backend
-atau OpenAPI dalam pekerjaan ini.
+Dokumen ini membandingkan FR-27 SRS Lock (4 Desember 2026) dan revisi R-06 dengan kontrak backend
+yang aktif serta perilaku klien. Sumber acuan: SRS Lock halaman FR-27, R-06 pada draf revisi SRS
+kanonis (checkout utama, di luar worktree rilis), `internal/httpapi/openapi.json`,
+`handlers_data.go`, `internal/store/transactions.go`, serta kode Android di worktree ini. Tidak ada
+perubahan backend atau OpenAPI dalam pekerjaan ini.
 
 ## Ringkasan
 
 FR-27 meminta filter bulan/tanggal, bank, kategori, arah, dan sumber, pencarian deskripsi dengan
-cursor stabil, serta tampilan truncation/continuation pada rentang tampil maksimal 31 hari. Detail
-juga harus menampilkan sumber dan provenance.
+cursor stabil, serta tampilan truncation/continuation pada rentang tampil maksimal 31 hari. R-06
+(4 Desember 2026) menghapus kartu “Asal Data” dan “Jejak Audit” dari Detail; chip sumber tetap
+ditampilkan. Provenance karena itu **bukan lagi celah SRS**.
 
 Kontrak aktif sudah mendukung bulan, bank, kategori, arah, sumber, pencarian, cursor, dan
 `search.scanned`/`search.truncated`. **Filter tanggal/hari tidak ada di kontrak**; klien masih
-memfilternya secara lokal di atas halaman yang sudah dimuat. Dua hal yang belum sesuai FR-27 adalah
-filter hari yang belum eksak sampai semua halaman dimuat, dan provenance detail yang tidak
-ditampilkan. Keduanya butuh keputusan PM; tidak ada yang diubah di server.
+memfilternya secara lokal di atas halaman yang sudah dimuat. Yang masih terbuka adalah filter hari
+yang belum eksak sampai semua halaman dimuat, ditambah temuan pasangan baris identik 13 November
+yang perlu audit record-level. Keduanya butuh keputusan PM; tidak ada yang diubah di server.
 
 ## Kontrak yang aktif
 
@@ -47,7 +49,8 @@ ditampilkan. Keduanya butuh keputusan PM; tidak ada yang diubah di server.
 | 9 | Truncation / continuation | `nextCursor` + `truncated` | Footer “hasil mungkin belum lengkap” dan tombol muat lagi (`TransactionsScreen.kt:494-500`, `549-560`) | **SESUAI** |
 | 10 | Rentang tampil ≤ 31 hari | Bulan kalender; retensi 12 bulan | Daftar bulanan; bulan batas retensi ditandai parsial (`UpdateStatusSheet.kt:190-217`) | **SESUAI** |
 | 11 | Detail menampilkan sumber | `source` ada di respons | Chip `Manual`/`Email` di detail (`TransactionDetailScreen.kt:126-141`) | **SESUAI (sebagian)** — hanya label sumber. |
-| 12 | Detail menampilkan provenance | `parserVersion`, `parserConfidence`, `fingerprint`, `categoryOrigin`, `categoryRuleVersion` ada di `transactionJSON` (`handlers_data.go:440-460`) | Tidak dirender; R-06 sengaja menghapus kartu “Asal data”/“Jejak Audit” (`TransactionDetailScreen.kt:87-89`) | **CELAH** — FR-27 meminta provenance, desain R-06 menghapusnya. Perlu keputusan PM: tampilkan provenance ringkas atau revisi FR-27/R-06. |
+| 12 | Detail menampilkan provenance | `parserVersion`, `parserConfidence`, `fingerprint`, `categoryOrigin`, `categoryRuleVersion` ada di `transactionJSON` (`handlers_data.go:440-460`) | Tidak dirender; R-06 sengaja menghapus kartu “Asal data”/“Jejak Audit” (`TransactionDetailScreen.kt:87-89`) | **SESUAI R-06** — kontrak dan penyimpanan tetap ada; UI sengaja tidak menampilkan. Bukan celah baru. |
+| 13 | Tidak ada duplikat transaksi | Tidak ada dedupe konten; dedupe impor memakai identitas sumber | Klien membuang ID yang sama saat pagination (`distinctBy { it.id }`); dua baris 13 Nov dengan signature tampilan identik tetap muncul | **OPEN** — bukan duplikat pagination; perlu audit `source_ref`/fingerprint dan record-level. Jangan menambah dedupe konten di klien. |
 
 ## Usulan kontrak (belum diterapkan)
 
@@ -60,16 +63,17 @@ Hanya relevan bila PM memilih filter hari di server:
 3. Masukkan `day`/`from`/`to` ke `cursorScope` agar cursor tidak dapat dipakai ulang dengan rentang
    berbeda.
 4. Pertahankan `search.scanned`/`search.truncated`; tidak perlu field baru.
-5. Untuk provenance, tidak perlu kontrak baru: field sudah dikirim. Cukup keputusan UI apakah
-   ditampilkan.
+5. Provenance tidak perlu kontrak baru: field sudah dikirim dan R-06 memutuskan UI tidak
+   menampilkannya.
 
 ## Keputusan PM yang dibutuhkan
 
 | ID | Keputusan | Pilihan | Dampak |
 |---|---|---|---|
 | PM-27-1 | Filter hari | (a) tambah `day`/`from`/`to` di kontrak; (b) pertahankan filter lokal dan terima bahwa hasil baru lengkap setelah semua halaman dimuat | (a) perubahan backend + OpenAPI + cursor scope; (b) tanpa perubahan server, tetapi UI harus menjelaskan cakupan halaman. |
-| PM-27-2 | Provenance detail | (a) tampilkan provenance ringkas (parser/version/origin) tanpa nominal; (b) revisi FR-27 agar chip sumber dianggap cukup | (a) perubahan UI + tes; (b) perubahan SRS/desain, bukan kode. |
+| PM-27-2 | Duplikat tampilan 13 Nov | (a) audit `source_ref`/fingerprint dan perbaiki dedupe impor backend; (b) berikan snapshot record-level untuk membuktikan dua transaksi sah | (a) perubahan backend + tes; (b) tanpa perubahan kode, tetapi butuh akses data. Jangan menambah dedupe konten di klien. |
 | PM-27-3 | Batas scan pencarian 2.000 baris | (a) terima sebagai batas kontrak; (b) minta backend menaikkan/mengubah strategi | (a) tidak ada kerja; (b) perubahan backend dan biaya query. |
+| PM-27-4 | Provenance detail | **Ditutup oleh R-06 (4 Des 2026):** kartu “Asal Data”/“Jejak Audit” sengaja dihapus; chip sumber tetap. | Tidak ada kerja kode. Jangan buka kembali tanpa revisi SRS baru. |
 
 ## Yang diimplementasikan di klien
 
@@ -84,10 +88,13 @@ Hanya relevan bila PM memilih filter hari di server:
 |---|---|
 | `:app:testDebugUnitTest --tests 'com.pam.recap.ui.feature.transactions.*' --tests 'com.pam.recap.data.backend.*'` | **PASS** — 234 tes gabungan paket analysis/status/transactions/backend/AutoCategory, 0 gagal. |
 | Bukti kontrak backend | Dibaca dari `0037-Backend-Financial` pada basis yang sama; tidak diubah. |
-| Uji perangkat untuk filter hari | **NOT RUN** — tidak ada tapping UI dalam tugas ini. |
+| Uji perangkat untuk filter hari | **FAIL/gap** — 6 Des 2026: tidak ada entry point tanggal/rentang; chip hanya bulan, bank, arah, sumber. |
+| Uji perangkat pagination | **PASS** — 6 Des 2026: 100 baris dimuat, footer berhenti di halaman terakhir; daftar berhenti di 2 Nov. |
+| Uji perangkat duplikat | **OPEN** — 6 Des 2026: dua baris 13 Nov dengan signature tampilan identik; record-level belum terbukti karena DB terenkripsi. |
 
 ## Kesimpulan
 
 FR-27 **PARTIAL**: filter bulan, bank, kategori, arah, sumber, pencarian, cursor, dan truncation
-sudah sesuai kontrak. Filter hari dan provenance detail masih terbuka dan memerlukan keputusan PM;
-keduanya tidak diselesaikan dengan perubahan server diam-diam.
+sudah sesuai kontrak; provenance detail ditutup oleh R-06. Filter hari masih terbuka dan
+memerlukan keputusan PM. Pasangan baris identik 13 Nov juga terbuka dan memerlukan audit
+record-level, bukan dedupe konten di klien. Tidak ada perubahan server diam-diam.
