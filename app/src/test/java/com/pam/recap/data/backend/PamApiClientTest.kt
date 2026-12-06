@@ -161,6 +161,32 @@ class PamApiClientTest {
     }
 
     @Test
+    fun `transaction search sends the optional day inside the month query`() = runTest {
+        server.enqueue(
+            json(
+                200,
+                """{"items":[],"nextCursor":null,"search":{"scanned":0,"truncated":false}}""",
+            ),
+        )
+
+        client.searchTransactions(
+            ownerId = "u_1",
+            monthId = "2026-11",
+            query = "",
+            categoryId = null,
+            direction = null,
+            limit = 50,
+            cursor = null,
+            dayId = "2026-11-19",
+        ) as Outcome.Success
+
+        assertEquals(
+            "/v1/transactions?month=2026-11&day=2026-11-19&limit=50",
+            server.takeRequest().path,
+        )
+    }
+
+    @Test
     fun `gmail status maps a runtime disabled backend to its own rule`() = runTest {
         server.enqueue(
             json(503, """{"code":"gmail_disabled","message":"Gmail integration is not enabled"}"""),

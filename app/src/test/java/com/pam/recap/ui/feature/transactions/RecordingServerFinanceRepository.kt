@@ -36,6 +36,8 @@ internal data class SearchCall(
     val direction: String?,
     val bankId: String? = null,
     val source: String? = null,
+    /** WIB day predicate sent to the server, or null when the month is not day-scoped. */
+    val day: java.time.LocalDate? = null,
 )
 
 /**
@@ -96,8 +98,9 @@ internal open class RecordingServerFinanceRepository : ServerFinanceRepository {
         cursor: String?,
         bankId: String?,
         source: String?,
+        day: java.time.LocalDate?,
     ): Outcome<ServerTransactionPage> {
-        val call = SearchCall(ownerId, query, month, cursor, limit, categoryId, direction, bankId, source)
+        val call = SearchCall(ownerId, query, month, cursor, limit, categoryId, direction, bankId, source, day)
         searchCalls += call
         suspendBeforeSearch?.invoke(call)
         return pageProvider(call)

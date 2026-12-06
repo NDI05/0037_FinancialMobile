@@ -241,11 +241,17 @@ class PamApiClient @Inject constructor(
         bankId: String? = null,
         /** MANUAL/EMAIL; the contract has carried this predicate since slice 1. */
         source: String? = null,
+        /**
+         * One WIB calendar day (`YYYY-MM-DD`) inside [monthId]. The server filters before paging and
+         * folds the day into its cursor scope, so a day change must always restart at page one.
+         */
+        dayId: String? = null,
     ): Outcome<RemoteTransactionPage> {
         val base = config.endpoint("/v1/transactions")
             ?: return Outcome.Failure(AppError.Configuration("backend_not_configured"))
         val url = base.toHttpUrl().newBuilder()
             .addQueryParameter("month", monthId)
+            .apply { dayId?.takeIf { it.isNotBlank() }?.let { addQueryParameter("day", it) } }
             .addQueryParameter("limit", limit.coerceIn(1, 100).toString())
             .apply {
                 query.trim().takeIf { it.isNotEmpty() }?.let { addQueryParameter("q", it) }

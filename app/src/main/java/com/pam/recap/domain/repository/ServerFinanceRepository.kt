@@ -5,6 +5,7 @@ import com.pam.recap.core.result.Outcome
 import com.pam.recap.core.time.JakartaMonth
 import com.pam.recap.domain.model.MonthlySummary
 import com.pam.recap.domain.model.Transaction
+import java.time.LocalDate
 import kotlin.time.Instant
 
 /** Owner-scoped category identity returned by the v0.4 server. */
@@ -235,7 +236,8 @@ interface ServerFinanceRepository {
      * caller must drop it whenever any filter changes. A non-null [bankId] narrows the rows to one
      * owner bank; the server rejects a bank that does not belong to this owner. [source] is the
      * contract's MANUAL/EMAIL predicate, so a source chip narrows the query instead of only the
-     * already-loaded page.
+     * already-loaded page. [day] is one WIB calendar day inside [month]; the server filters it
+     * before paging and the cursor belongs to the day-filtered query too.
      */
     suspend fun searchMonth(
         ownerId: String,
@@ -247,6 +249,7 @@ interface ServerFinanceRepository {
         cursor: String? = null,
         bankId: String? = null,
         source: String? = null,
+        day: LocalDate? = null,
     ): Outcome<ServerTransactionPage> = listMonth(ownerId, month, limit, cursor)
 
     suspend fun updateTransaction(

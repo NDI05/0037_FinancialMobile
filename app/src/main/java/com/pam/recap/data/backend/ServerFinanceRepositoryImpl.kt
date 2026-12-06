@@ -35,6 +35,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.math.roundToInt
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Instant
@@ -183,9 +184,19 @@ class ServerFinanceRepositoryImpl @Inject constructor(
         cursor: String?,
         bankId: String?,
         source: String?,
+        day: LocalDate?,
     ): Outcome<ServerTransactionPage> = when (
         val result = api.searchTransactions(
-            ownerId, month.id(), query, categoryId, direction, limit, cursor, bankId, source,
+            ownerId,
+            month.id(),
+            query,
+            categoryId,
+            direction,
+            limit,
+            cursor,
+            bankId,
+            source,
+            dayId = day?.toString(),
         )
     ) {
         is Outcome.Success -> wireMap {

@@ -16,6 +16,7 @@ import com.pam.recap.core.time.JakartaMonth
 import com.pam.recap.core.time.RetentionWindow
 import com.pam.recap.ui.components.UpdateStatusPill
 import com.pam.recap.ui.theme.PamTheme
+import com.pam.recap.ui.util.PamDateFormat
 import kotlin.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -202,6 +203,70 @@ class UpdateStatusLabelsTest {
             .assertIsDisplayed()
             .performClick()
         assertEquals(1, retries)
+    }
+
+    @Test
+    fun `the category action is an honest status check with the next due window`() {
+        val due = Instant.parse("2026-11-24T08:00:00Z")
+        compose.setContent {
+            PamTheme {
+                UpdateStatusSheet(
+                    status = UpdateStatusUi(
+                        headline = UpdateHeadline.NEEDS_ATTENTION,
+                        categoryPhase = com.pam.recap.domain.model.CategoryQueuePhase.WAITING,
+                        categoryNextDueAt = due,
+                        attention = listOf(
+                            AttentionItem("budget_exhausted", AttentionItem.Scope.CATEGORIES),
+                        ),
+                    ),
+                    now = Instant.parse("2026-11-24T06:26:59Z"),
+                    onDismiss = {},
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+
+        compose.onNodeWithText(context.getString(R.string.update_status_category_retry))
+            .assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.update_status_category_retry_hint))
+            .assertIsDisplayed()
+        compose.onNodeWithText(
+            context.getString(
+                R.string.update_status_category_next_due,
+                PamDateFormat.time(due),
+            ),
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a past next due is not shown as a scheduled category round`() {
+        val due = Instant.parse("2026-11-24T05:00:00Z")
+        compose.setContent {
+            PamTheme {
+                UpdateStatusSheet(
+                    status = UpdateStatusUi(
+                        headline = UpdateHeadline.NEEDS_ATTENTION,
+                        categoryPhase = com.pam.recap.domain.model.CategoryQueuePhase.NEEDS_ATTENTION,
+                        categoryNextDueAt = due,
+                        attention = listOf(
+                            AttentionItem("network", AttentionItem.Scope.CATEGORIES),
+                        ),
+                    ),
+                    now = Instant.parse("2026-11-24T06:26:59Z"),
+                    onDismiss = {},
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+
+        compose.onNodeWithText(
+            context.getString(
+                R.string.update_status_category_next_due,
+                PamDateFormat.time(due),
+            ),
+        ).assertDoesNotExist()
     }
 
     @Test

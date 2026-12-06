@@ -141,6 +141,11 @@ class UpdateStatusViewModel @Inject constructor(
      * Retries only the category queue. The server still owns the batch, interval and budget; this
      * tap just offers the same candidates again after a failed window. It is deliberately separate
      * from [syncNow] so a category problem never re-runs the Gmail fetch.
+     *
+     * Honest semantics: this is a queue read/re-queue, not a forced provider run. The manual
+     * `classifyAll` sweep (the Transactions FAB) is the only path that bypasses the drain window.
+     * The sheet labels this "Periksa status kategori" so the owner is not promised an instant
+     * retry; whether the owner wants the same reset path here is an open product decision.
      */
     fun retryCategories() {
         if (state.value.categoryPhase == CategoryQueuePhase.RUNNING) return

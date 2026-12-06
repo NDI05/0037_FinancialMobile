@@ -9,6 +9,7 @@ import com.pam.recap.core.time.ClockProvider
 import com.pam.recap.core.time.JakartaMonth
 import com.pam.recap.core.time.RetentionWindow
 import com.pam.recap.core.time.SystemClockProvider
+import com.pam.recap.core.time.toJakartaLocalDate
 import com.pam.recap.domain.model.Category
 import com.pam.recap.domain.model.Direction
 import com.pam.recap.domain.model.Transaction
@@ -30,6 +31,7 @@ import com.pam.recap.ui.selection.ActiveMonthStore
 import com.pam.recap.ui.util.PamDateFormat
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -195,6 +197,8 @@ class TransactionsViewModel @Inject constructor(
         val direction: String?,
         val bankId: String?,
         val source: String?,
+        /** The server folds the day into its cursor scope, so it is part of the key. */
+        val day: LocalDate?,
     )
 
     private data class ScreenFilters(
@@ -321,6 +325,11 @@ class TransactionsViewModel @Inject constructor(
         viewModelScope.launch {
             if (requestedMonth != null) {
                 // A drill-down ("Lihat semua" / category shortcut) carries its own explicit month.
+                // Validate the carried day before publishing the month so the filters combine can
+                // never emit a `month + out-of-month day` query.
+                selectedDay.value = selectedDay.value?.takeIf {
+                    isDayInMonthAndRetention(it, requestedMonth, window(), today())
+                }
                 month.value = requestedMonth
                 return@launch
             }
@@ -328,7 +337,11 @@ class TransactionsViewModel @Inject constructor(
             // (instead of reading a snapshot) removes the cold-start race that left the tab on a
             // null month with an empty list (UAT 24 Nov, S2.P0 nav).
             val ownerId = sessions.observe().filterNotNull().first().ownerId
-            month.value = window().clamp(activeMonth.current(ownerId) ?: resolveInitialMonth(ownerId))
+            val resolved = window().clamp(activeMonth.current(ownerId) ?: resolveInitialMonth(ownerId))
+            selectedDay.value = selectedDay.value?.takeIf {
+                isDayInMonthAndRetention(it, resolved, window(), today())
+            }
+            month.value = resolved
         }
         // One period across tabs: a month chosen on Ringkasan (or below) is followed here, and a
         // month changed in this list is published back for the other screen.
@@ -339,6 +352,8 @@ class TransactionsViewModel @Inject constructor(
                 if (picked.ownerId != ownerId) return@collect
                 val pickedMonth = window().clamp(picked.month)
                 if (month.value != pickedMonth && requestedMonth == null) {
+                    // Drop the old period's day first so no `new month + old day` query is built.
+                    selectedDay.value = selectedDay.value?.takeIf { dayInMonth(it, pickedMonth) }
                     month.value = pickedMonth
                 }
             }
@@ -522,6 +537,7 @@ class TransactionsViewModel @Inject constructor(
             cursor = null,
             bankId = input.bankId,
             source = input.source?.name,
+            day = input.day,
         )
         if (requestGeneration != generation.get()) return
 
@@ -547,6 +563,7 @@ class TransactionsViewModel @Inject constructor(
                     direction = input.direction?.name,
                     bankId = input.bankId,
                     source = input.source?.name,
+                    day = input.day,
                 )
                 serverPageKey = key
                 serverCursor = page.value.nextCursor
@@ -571,6 +588,8 @@ class TransactionsViewModel @Inject constructor(
         val cursor = serverCursor ?: return
         val month = current.month ?: return
         if (key.monthId != month.id()) return
+        // The cursor belongs to the exact day-filtered query; a chip change may have raced it.
+        if (key.day != current.selectedDay) return
         if (!current.isServerMode || !current.hasMore || current.isLoadingMore || current.isLoading) return
         if (current.isRefreshing) return
 
@@ -589,6 +608,7 @@ class TransactionsViewModel @Inject constructor(
                 cursor = cursor,
                 bankId = key.bankId,
                 source = key.source,
+                day = key.day,
             )
             if (requestGeneration != generation.get()) return@launch
             when (page) {
@@ -604,7 +624,7 @@ class TransactionsViewModel @Inject constructor(
                         input = QueryInput(
                             ownerId = key.ownerId,
                             month = current.month ?: return@launch,
-                            day = current.selectedDay,
+                            day = key.day,
                             category = current.category,
                             direction = current.direction,
                             query = current.query,
@@ -658,11 +678,6 @@ class TransactionsViewModel @Inject constructor(
         scanned: Int,
         truncated: Boolean,
     ): TransactionsUiState {
-        val visible = if (input.day == null) {
-            allItems
-        } else {
-            allItems.filter { PamDateFormat.localDateTime(it.eventAt).toLocalDate() == input.day }
-        }
         val days = allItems.groupBy { PamDateFormat.localDateTime(it.eventAt).toLocalDate() }
             .toSortedMap(reverseOrder())
             .map { (date, rows) -> date.toCell(rows.size) }
@@ -678,7 +693,9 @@ class TransactionsViewModel @Inject constructor(
             bankId = input.bankId,
             source = source.value,
             query = input.query,
-            items = visible,
+            // The server already applied `day` before paging, so every returned row belongs to
+            // the picked date and no local filter may shrink a page (that would corrupt paging).
+            items = allItems,
             monthTransactionCount = allItems.size,
             days = days,
             isClassifying = classifier.isRunning,
@@ -814,11 +831,35 @@ class TransactionsViewModel @Inject constructor(
 
     private fun shiftMonth(transform: (JakartaMonth) -> JakartaMonth) {
         val next = month.value?.let(transform) ?: return
+        // Clear a day from the old month before publishing the new period: one valid state change
+        // at a time, instead of briefly building `new month + old day`, which the contract rejects.
+        selectedDay.value = selectedDay.value?.takeIf { dayInMonth(it, next) }
         month.value = next
         viewModelScope.launch { sessions.current()?.ownerId?.let { activeMonth.select(it, next) } }
     }
 
+    /** Today on the owner's Jakarta clock, matching the retention window's own boundary math. */
+    fun today(): LocalDate = clock.now().toJakartaLocalDate()
+
+    /**
+     * The dates the picker may offer: inside the displayed month, inside the rolling retention
+     * window, and never in the future. Null when the month itself has no reachable day.
+     */
+    fun selectableDayRange(): ClosedRange<LocalDate>? {
+        val month = month.value ?: return null
+        val period = YearMonth.of(month.year, month.month)
+        val today = today()
+        val first = maxOf(period.atDay(1), today.minusYears(1))
+        val last = minOf(period.atEndOfMonth(), today)
+        return if (first <= last) first..last else null
+    }
+
     fun selectDay(day: LocalDate?) {
+        if (day != null) {
+            val month = month.value ?: return
+            // Defensive: the picker is already bounded, but a route/restored argument is untrusted.
+            if (!isDayInMonthAndRetention(day, month, window(), today())) return
+        }
         selectedDay.value = if (selectedDay.value == day) null else day
     }
 
@@ -899,6 +940,28 @@ class TransactionsViewModel @Inject constructor(
 
     private fun SavedStateHandle.dayArgument(): LocalDate? =
         get<String>("dayIso")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+}
+
+/** True when [day] belongs to [month]. */
+internal fun dayInMonth(day: LocalDate, month: JakartaMonth): Boolean =
+    day.year == month.year && day.monthValue == month.month
+
+/**
+ * The date contract for FR-27: a day is selectable only inside the displayed month, at or after
+ * the rolling one-year floor (`today - 1 year`, matching [RetentionWindow]) and never in the
+ * future. The server enforces the same rules with `outside_retention`/`day_outside_month`.
+ */
+internal fun isDayInMonthAndRetention(
+    day: LocalDate,
+    month: JakartaMonth,
+    window: RetentionWindow,
+    today: LocalDate,
+): Boolean {
+    if (!dayInMonth(day, month)) return false
+    if (day > today) return false
+    if (day < today.minusYears(1)) return false
+    // The window itself is month-granular; also reject a month it does not serve at all.
+    return window.contains(JakartaMonth(day.year, day.monthValue))
 }
 
 /**

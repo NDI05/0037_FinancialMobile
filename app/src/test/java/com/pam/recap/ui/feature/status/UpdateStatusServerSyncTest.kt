@@ -4,14 +4,18 @@ import com.pam.recap.core.result.AppError
 import com.pam.recap.core.result.AppErrorRules
 import com.pam.recap.core.result.Outcome
 import com.pam.recap.core.time.ClockProvider
+import com.pam.recap.domain.model.CategoryQueuePhase
 import com.pam.recap.domain.model.GmailLinkStatus
 import com.pam.recap.domain.model.GmailSyncProgress
 import com.pam.recap.domain.model.GmailSyncRequest
 import com.pam.recap.domain.model.GmailSyncState
 import com.pam.recap.domain.model.ImportJob
 import com.pam.recap.domain.model.Session
+import com.pam.recap.domain.repository.CategoryDrainResult
 import com.pam.recap.domain.repository.GmailLinkRepository
 import com.pam.recap.domain.repository.NetworkMonitor
+import com.pam.recap.domain.repository.ServerTransactionPage
+import com.pam.recap.domain.usecase.AutoCategoryUseCase
 import com.pam.recap.domain.usecase.CategoryStatusHolder
 import com.pam.recap.domain.usecase.ResolveInitialMonthUseCase
 import com.pam.recap.domain.usecase.SyncSessionCoordinator
@@ -20,6 +24,7 @@ import com.pam.recap.domain.usecase.SyncStatusHolder
 import com.pam.recap.testing.FakeImportRepository
 import com.pam.recap.testing.FakeSessionRepository
 import com.pam.recap.testing.FakeTransactionRepository
+import com.pam.recap.ui.feature.transactions.RecordingServerFinanceRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +44,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -103,9 +109,13 @@ class UpdateStatusServerSyncTest {
             }
         }
 
-    private fun newViewModel(coordinator: SyncSessionCoordinator = this.coordinator) = UpdateStatusViewModel(
+    private fun newViewModel(
+        coordinator: SyncSessionCoordinator = this.coordinator,
+        categoryStatus: CategoryStatusHolder = CategoryStatusHolder(),
+        categories: AutoCategoryUseCase? = null,
+    ) = UpdateStatusViewModel(
         syncStatus = SyncStatusHolder(),
-        categoryStatus = CategoryStatusHolder(),
+        categoryStatus = categoryStatus,
         network = object : NetworkMonitor {
             override fun isOnline(): Boolean = true
             override fun observe(): Flow<Boolean> = flowOf(true)
@@ -115,6 +125,7 @@ class UpdateStatusServerSyncTest {
         resolveInitialMonth = ResolveInitialMonthUseCase(FakeTransactionRepository(), clock),
         coordinator = coordinator,
         gmail = gmail,
+        categories = categories,
     )
 
     @Test
@@ -193,6 +204,46 @@ class UpdateStatusServerSyncTest {
         assertEquals(1, gmail.requestCalls)
         assertEquals(GmailSyncNotice.QUEUED, vm.serverSync.value.notice)
         assertEquals(2, gmail.statusCalls)
+    }
+
+    @Test
+    fun `checking category status queues the drain without any gmail sync`() = runTest(dispatcher) {
+        val holder = CategoryStatusHolder()
+        var drains = 0
+        val nextDue = clock.now() + 2.hours
+        val server = object : RecordingServerFinanceRepository() {
+            override suspend fun listMonth(
+                ownerId: String,
+                month: com.pam.recap.core.time.JakartaMonth,
+                limit: Int,
+                cursor: String?,
+            ): Outcome<ServerTransactionPage> = Outcome.Success(ServerTransactionPage(emptyList()))
+
+            override suspend fun drainCategories(ownerId: String): Outcome<CategoryDrainResult> {
+                drains++
+                return Outcome.Success(CategoryDrainResult("not_due", drained = 0, pending = 0, nextDueAt = nextDue))
+            }
+        }
+        val categories = AutoCategoryUseCase(
+            serverFinance = server,
+            status = holder,
+            clock = clock,
+        )
+        val vm = newViewModel(categoryStatus = holder, categories = categories)
+        try {
+            vm.retryCategories()
+            runCurrent()
+
+            // The queue is read/re-queued; the server window still owns the next run.
+            assertEquals(1, drains)
+            assertEquals(CategoryQueuePhase.WAITING, holder.snapshot.value.phase)
+            assertEquals(nextDue, holder.snapshot.value.nextDueAt)
+            // A category problem must never turn into an email fetch.
+            assertEquals(0, gmail.requestCalls)
+            assertEquals(0, gmail.statusCalls)
+        } finally {
+            vm.onSheetClosed()
+        }
     }
 
     @Test

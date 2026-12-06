@@ -119,6 +119,8 @@ fun TransactionsScreen(
         day = state.selectedDay,
         bankId = state.bankId,
     )
+    // Stable for the whole month; the picker is bounded by month ∩ retention ∩ today.
+    val dayRange = remember(state.month) { viewModel.selectableDayRange() }
     // A drill-down only exists to show the filters it carried. Clearing the last one is not a new
     // query, it is "show me the whole list again" — which is the Ringkasan route's job.
     fun clearOrReturn(afterClear: Set<ActiveTransactionFilter>) {
@@ -191,6 +193,8 @@ fun TransactionsScreen(
                             clearOrReturn(filters - ActiveTransactionFilter.BANK)
                         }
                     },
+                    dayRange = dayRange,
+                    onDaySelected = viewModel::selectDay,
                     modifier = Modifier.padding(top = PamSpacing.xs),
                 )
 

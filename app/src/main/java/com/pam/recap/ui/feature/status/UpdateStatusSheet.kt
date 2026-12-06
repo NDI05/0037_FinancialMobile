@@ -135,9 +135,18 @@ fun UpdateStatusSheet(
                         stringResource(R.string.update_status_category_none)
                     },
                 )
-                status.categoryNextDueAt?.let {
-                    BodyLine(stringResource(R.string.update_status_category_next_due, PamDateFormat.time(it)))
-                }
+                // Only a scheduled wait has a meaningful next round: a past timestamp or a
+                // NEEDS_ATTENTION failure must not masquerade as "it will run at 14:00".
+                status.categoryNextDueAt
+                    ?.takeIf { due ->
+                        due > now && when (status.categoryPhase) {
+                            CategoryQueuePhase.WAITING, CategoryQueuePhase.PAUSED -> true
+                            else -> false
+                        }
+                    }
+                    ?.let {
+                        BodyLine(stringResource(R.string.update_status_category_next_due, PamDateFormat.time(it)))
+                    }
                 if (status.categoryLastDrained > 0) {
                     BodyLine(stringResource(R.string.update_status_category_drained, status.categoryLastDrained))
                 }
@@ -175,6 +184,9 @@ fun UpdateStatusSheet(
                         leadingIcon = if (running) null else Icons.Rounded.Refresh,
                         style = PillButtonStyle.Secondary,
                     )
+                    // The action reads/queues; it does not force a provider run and must never be
+                    // mistaken for a Gmail sync. Say both facts instead of only the button label.
+                    BodyLine(stringResource(R.string.update_status_category_retry_hint))
                 }
             }
 

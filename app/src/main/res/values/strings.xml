@@ -78,6 +78,7 @@
     <string name="action_delete">Hapus</string>
     <string name="action_cancel">Batal</string>
     <string name="action_save">Simpan</string>
+    <string name="action_apply">Terapkan</string>
     <string name="action_next">Berikutnya</string>
     <string name="action_previous">Sebelumnya</string>
     <string name="month_selector_partial">sebagian</string>
@@ -217,6 +218,9 @@
     <string name="transactions_search_placeholder">Cari keterangan atau merchant</string>
     <string name="transactions_filter_all">Semua</string>
     <string name="transactions_filter_all_banks">Semua bank</string>
+    <string name="transactions_filter_date">Tanggal</string>
+    <string name="transactions_filter_date_change">Ubah tanggal</string>
+    <string name="transactions_date_picker_title">Pilih tanggal</string>
     <string name="transactions_empty_eyebrow">Belum ada data</string>
     <string name="transactions_empty_title">Bulan ini masih kosong</string>
     <string name="transactions_empty_body">Jalankan impor untuk mengambil notifikasi Livin bulan ini, atau catat transaksi manual.</string>
@@ -551,7 +555,8 @@
     <string name="update_status_reason_category_configuration">Kategorisasi otomatis belum dikonfigurasi di server. Transaksi tetap bisa dikategorikan manual.</string>
     <string name="update_status_reason_category_failed">Kategorisasi otomatis gagal. Transaksi tetap tersimpan; coba lagi nanti.</string>
     <string name="update_status_reason_watermark">Server tidak memberi posisi sinkron terakhir, jadi pemeriksaan berikutnya mengulang rentang. Data yang sudah masuk tetap aman.</string>
-    <string name="update_status_category_retry">Coba kategorisasi lagi</string>
+    <string name="update_status_category_retry">Periksa status kategori</string>
+    <string name="update_status_category_retry_hint">Tombol ini membaca antrean dan mengantrekan ulang bila ada; putaran AI tetap mengikuti jadwal server. Sinkron Gmail tidak dijalankan.</string>
     <string name="update_status_sync_now">Sinkronkan sekarang</string>
     <string name="update_status_sync_retry">Coba lagi</string>
     <string name="update_status_sync_running">Sedang sinkron</string>

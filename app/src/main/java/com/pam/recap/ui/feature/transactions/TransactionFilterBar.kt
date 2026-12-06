@@ -17,11 +17,17 @@ import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,6 +67,9 @@ import java.util.Locale
  * always required, so it is navigation rather than something the user can remove.
  */
 enum class ActiveTransactionFilter { DIRECTION, SOURCE, CATEGORY, DAY, BANK }
+
+/** Stable handle for the one horizontal filter strip; UI tests scroll it instead of guessing offsets. */
+internal const val TRANSACTIONS_FILTER_STRIP_TAG = "transactions_filter_strip"
 
 /** The filters that actually narrow the list right now, evaluated in one place for chips and tests. */
 internal fun activeTransactionFilters(
@@ -111,13 +121,17 @@ fun TransactionFilterBar(
     banks: List<BankOption> = emptyList(),
     selectedBankId: String? = null,
     onBankChange: (String?) -> Unit = {},
+    /** Dates the picker may offer (month + retention + today); null disables the entry point. */
+    dayRange: ClosedRange<LocalDate>? = null,
+    onDaySelected: (LocalDate) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val filters = activeTransactionFilters(direction, source, category, day, selectedBankId)
     var bankMenuOpen by remember { mutableStateOf(false) }
+    var dayPickerOpen by remember { mutableStateOf(false) }
     val selectedBankName = banks.firstOrNull { it.id == selectedBankId }?.displayName
     LazyRow(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().testTag(TRANSACTIONS_FILTER_STRIP_TAG),
         horizontalArrangement = Arrangement.spacedBy(PamSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -128,6 +142,18 @@ fun TransactionFilterBar(
                 canGoNext = canGoNext,
                 onPrevious = onPreviousMonth,
                 onNext = onNextMonth,
+            )
+        }
+        item(key = "day-picker") {
+            DateFilterChip(
+                label = if (day == null) {
+                    stringResource(R.string.transactions_filter_date)
+                } else {
+                    stringResource(R.string.transactions_filter_date_change)
+                },
+                selected = day != null,
+                enabled = dayRange != null,
+                onClick = { dayPickerOpen = true },
             )
         }
         if (banks.isNotEmpty()) {
@@ -218,6 +244,19 @@ fun TransactionFilterBar(
                 )
             }
         }
+    }
+    if (dayPickerOpen) {
+        TransactionDatePickerDialog(
+            initial = day ?: dayRange?.endInclusive,
+            range = dayRange,
+            onDismiss = { dayPickerOpen = false },
+            onConfirm = { picked ->
+                dayPickerOpen = false
+                // Confirming the day already applied is not a request to remove it: the removable
+                // day chip stays the one clear affordance. `selectDay` toggles for the strip cells.
+                if (picked != day) onDaySelected(picked)
+            },
+        )
     }
 }
 
@@ -347,6 +386,121 @@ private fun FilterChip(
                 maxLines = 1,
             )
         }
+    }
+}
+
+/**
+ * The date entry point. It is a normal chip so it reads as part of the same strip, but it opens the
+ * picker instead of applying a predicate; the active date itself stays visible in the removable day
+ * chip. Disabled when the month has no reachable day (never in practice, but a route could ask).
+ */
+@Composable
+private fun DateFilterChip(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(PamRadius.pill)
+    val contentColor = when {
+        selected -> Ink
+        enabled -> OnInkMuted
+        else -> OnInkFaint.copy(alpha = 0.5f)
+    }
+    Box(
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier
+                .height(36.dp)
+                .clip(shape)
+                .background(if (selected) OnInk else Surface)
+                .border(1.dp, if (selected) Color.Transparent else GlassBorder, shape)
+                .padding(horizontal = PamSpacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(PamSpacing.xxs),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.CalendarToday,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = label,
+                style = LabelL,
+                color = contentColor,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** Material date cells are UTC day indices; epoch-day arithmetic keeps the selected WIB day stable. */
+private const val MILLIS_PER_DAY = 86_400_000L
+
+private fun Long.toLocalDate(): LocalDate = LocalDate.ofEpochDay(Math.floorDiv(this, MILLIS_PER_DAY))
+
+private fun LocalDate.toUtcMillis(): Long = toEpochDay() * MILLIS_PER_DAY
+
+/**
+ * One-day picker for FR-27. [range] is the month ∩ retention ∩ "not after today" window computed
+ * by the view model; every date outside it stays unselectable, so the client never builds a query
+ * the server would reject. The day the owner confirms always restarts pagination at page one.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TransactionDatePickerDialog(
+    initial: LocalDate?,
+    range: ClosedRange<LocalDate>?,
+    onDismiss: () -> Unit,
+    onConfirm: (LocalDate) -> Unit,
+) {
+    val selectable = remember(range) {
+        object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                range == null || utcTimeMillis.toLocalDate() in range
+
+            override fun isSelectableYear(year: Int): Boolean =
+                range == null || year in range.start.year..range.endInclusive.year
+        }
+    }
+    val initialDate = initial ?: range?.endInclusive
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = initialDate?.toUtcMillis(),
+        selectableDates = selectable,
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                enabled = state.selectedDateMillis != null,
+                onClick = {
+                    state.selectedDateMillis?.let { onConfirm(it.toLocalDate()) }
+                },
+            ) {
+                Text(stringResource(R.string.action_apply))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    ) {
+        DatePicker(
+            state = state,
+            showModeToggle = false,
+            title = {
+                Text(
+                    text = stringResource(R.string.transactions_date_picker_title),
+                    modifier = Modifier.padding(start = PamSpacing.lg, top = PamSpacing.md),
+                )
+            },
+        )
     }
 }
 
