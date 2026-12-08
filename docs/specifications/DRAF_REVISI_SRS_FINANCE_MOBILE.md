@@ -2184,8 +2184,8 @@ tetap menunggu persetujuan pemilik/PM.** Catatan ini merangkum temuan verifikasi
 Android `d1f918b` (pemilih tanggal `99ef67e`, pembersihan hari `c5b7003`), backend
 `work/sprint5-r08` `6df8929`, `work/sprint5-api` `dea2c35`, dan integrasi
 `work/sprint5-integration` `bafb011` (`2222abd`, `e484bd1`, `7b9a336`). Verifikasi 8 Desember 2026
-menambahkan integrasi `10fca93` (release pair + pembatalan privacy), APK `02c699bd…`, dan bukti
-perangkat FR-27 `672eac3`. Tidak ada merge ke `main`, deploy baru, sweep host, atau perubahan data
+menambahkan integrasi `33962f9` (release pair + privacy + Gmail recovery), APK `02c699bd…`, dan
+bukti perangkat FR-27 `672eac3`. Tidak ada merge ke `main`, deploy baru, sweep host, atau perubahan data
 nyata yang dilakukan.
 
 ### R-09a · FR-27 filter hari
@@ -2332,10 +2332,15 @@ nyata yang dilakukan.
 - **Usulan bahan:** bedakan 404 `history.list` dari 404 satu pesan; pulihkan dari timestamp sukses
   terakhir yang benar-benar berhasil; lewati pesan hilang dengan kode; replay tanpa duplikat;
   pertahankan batas retensi, filter bank aktif, dan semantik FCM recovery.
-- **Status 8 Desember 2026 — diagnosis BLOCKED, belum ada perubahan kode.** Lane Gmail tertahan
-  kuota model gratis; live import juga tertahan request `PENDING` dan akses host. Tidak ada data
-  atau email yang diubah. Gate live hanya boleh dijalankan setelah pembatalan disetujui dan host
-  tersedia.
+- **Status 8 Desember 2026 — perbaikan kode dan tes PASS; live BLOCKED.** Root cause: semua 404
+  dipetakan sebagai kursor kedaluwarsa, sehingga 404 satu pesan menghentikan halaman dan checkpoint
+  tidak maju; status juga sempat menstempel sukses untuk pekerjaan yang tidak memverifikasi kursor.
+  Perbaikan memisahkan `history.list`/`messages.get`/`users.stop`, mencatat skip `message_missing`,
+  dan memakai penyelesaian DELTA bersih minus satu detik (atau `connected_at`) sebagai anchor.
+  Lima belas tes recovery, `go vet`, seluruh tes Go, dan race subset PASS. Live import tetap
+  **BLOCKED** oleh request `PENDING`, persetujuan tindakan data, dan akses host. Kandidat read-only
+  `[2026-12-05, 2026-12-09)`: Mandiri 10 pada halaman (`has_more=true`, batas bawah) dan Jago 4;
+  angka ini bukan total dan bukan bukti kelayakan parser. Tidak ada email/data yang diubah.
 
 ### Dampak pada keputusan yang sudah final
 
