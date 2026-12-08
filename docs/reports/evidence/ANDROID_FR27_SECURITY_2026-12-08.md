@@ -20,8 +20,9 @@ isi pesan di dokumen ini; tangkapan layar mentah diredaksi dan dump mentah dihap
 
 **Diff sumber.** Orphan berisi 99 berkas reguler: 98 berkas tracked byte-identik dengan `697428b`
 dan 1 berkas unik `local.properties`; ditambah 1 symlink tracked `.claude/skills/excalidraw-diagram`
-yang juga identik. Tidak ada berkas tracked yang berubah. Sebanyak 1133 path tracked tidak ada di
-working tree orphan (checkout parsial, bukan divergensi); seluruhnya dapat dipulihkan dari commit.
+yang juga identik. Tidak ada berkas tracked yang berubah. Sebanyak 1.132 path tracked tidak ada di
+working tree orphan dan 1 path dokumentasi sedang dimodifikasi (checkout parsial, bukan divergensi);
+seluruhnya dapat dipulihkan dari commit.
 `rsync -ainc --delete` (tanpa `build/`, `.gradle*`, `.kotlin/`, `.robolectric-deps/`) tidak menemukan
 perbedaan isi selain `local.properties`.
 
@@ -34,12 +35,17 @@ dengan commit.
 
 **Perbaikan registrasi.** Berkas `.git` orphan hilang. Berkas itu dibuat ulang berisi
 `gitdir: …/pam-app/.git/worktrees/pam-app`; validasi: `git rev-parse HEAD` = `697428b`, branch
-`feat/sprint-5-android`, dan `git status` hanya menunjukkan 1133 tracked deletion dari checkout
-parsial (0 perubahan isi). Tidak ada prune global, penghapusan, atau reset. Worktree tidak di-restore
-agar keadaan bukti QA tetap apa adanya; build dan uji dijalankan di worktree bersih.
+`feat/sprint-5-android`, dan `git status` menunjukkan 1.132 tracked deletion serta 1 modifikasi
+dokumentasi dari checkout parsial (0 perubahan isi source). Tidak ada prune global, penghapusan, atau
+reset. Worktree tidak di-restore saat pemeriksaan agar keadaan bukti QA tetap apa adanya; build dan
+uji dijalankan di worktree bersih.
 
-**Status: PASS.** Catatan: jangan menjalankan `git add -A` di worktree orphan sebelum
-`git checkout -- .`, karena deletion parsial itu akan ikut ter-stage.
+**Pembaruan 8 Des 2026.** Setelah pemeriksaan di atas, worktree kanonis di-restore penuh dengan
+`git restore --worktree -- .` pada basis docs `3d8a9e6`. Status kini bersih dan seluruh 1.234 berkas
+tracked tersedia; isi source tidak berubah karena restore hanya mengambil HEAD. Peringatan
+`git add -A` di bawah tidak lagi berlaku.
+
+**Status: PASS.**
 
 ## 2. Identitas APK terpasang
 
