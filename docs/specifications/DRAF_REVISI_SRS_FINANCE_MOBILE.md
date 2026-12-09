@@ -2188,8 +2188,10 @@ menambahkan integrasi `33962f9` (release pair + privacy + Gmail recovery), APK `
 bukti perangkat FR-27 `672eac3`. Verifikasi 9 Desember 2026 menambahkan Android `012ad6c` (kuitansi
 `CANCELLED`, APK `25323359…`), backend kode `7a574f6` (rilis tiga binary, harness 18/133), docs
 `821cb3d`/`73bc085`, dan QA independen yang memverifikasi hash binary, tes privacy/migrasi 036,
-serta perangkat Xiaomi. Tidak ada merge ke `main`, deploy baru, sweep host, atau perubahan data
-nyata yang dilakukan.
+serta perangkat Xiaomi. Deploy kandidat 9 Desember 2026 dijalankan setelah persetujuan pemilik
+(run `48252147904`, release `73bc085…-48252147904-1`); tidak ada sweep host atau perubahan data
+nyata selain migrasi yang dipicu deploy. Verifikasi schema 36 eksplisit, `audit`/`cancel --dry-run`,
+dan `cancel --apply` masih menunggu operator/persetujuan.
 
 ### R-09a · FR-27 filter hari
 
@@ -2305,8 +2307,10 @@ nyata yang dilakukan.
   mengulang tes targeted privacy (4 CLI + 3 store), membuktikan `schemaReady=false/true` pada schema
   35/36, dry-run tidak menulis, apply sintetis menghasilkan satu `CANCELLED` + satu `admin_audit`,
   replay idempoten, dan migrasi 036 menyalin tiga baris lama verbatim termasuk `completed_at`.
-  Temuan rendah dicatat di `PRIVACY_CANCEL_2026-12-08.md` §7.1. Deploy + migrasi 036 dan
-  `cancel --apply` akun utama tetap **AWAITING OWNER**; sweep OFF; tidak ada data nyata berubah.
+  Temuan rendah dicatat di `PRIVACY_CANCEL_2026-12-08.md` §7.1. Deploy + migrasi 036 sudah
+  dijalankan 9 Des (run `48252147904`); verifikasi schema 36 eksplisit dan `audit`/`cancel --dry-run`
+  menunggu operator, sedangkan `cancel --apply` akun utama tetap **AWAITING OWNER**. Sweep OFF;
+  tidak ada data nyata berubah selain migrasi yang dipicu deploy.
 
 ### R-09e · Rute kata sandi dan schema OpenAPI
 
@@ -2357,8 +2361,8 @@ nyata yang dilakukan.
   disimpan sebelum replay (hanya kursor maju yang menunggu), dan "satu delivery" berarti per device
   aktif. Risiko live: query `after:<epoch>` belum divalidasi ke Gmail nyata; bila `seen=0` padahal
   kandidat ada, run harus dihentikan, bukan dianggap sukses. Residual kode: replay untuk bulan di
-  luar retensi dapat menahan job. Live tetap **BLOCKED** oleh request `PENDING`, persetujuan
-  tindakan data, dan akses host.
+  luar retensi dapat menahan job. Binary sudah ter-deploy 9 Des (run `48252147904`), tetapi live
+  tetap **BLOCKED** oleh request `PENDING`, persetujuan tindakan data, dan akses host.
 
 ### Dampak pada keputusan yang sudah final
 
