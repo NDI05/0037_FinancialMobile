@@ -323,6 +323,8 @@
     <string name="settings_consent_ai">AI analysis</string>
     <string name="settings_delete">Delete all data</string>
     <string name="settings_delete_body">Remove local data after re-verification.</string>
+    <string name="settings_deletion_status">Deletion status</string>
+    <string name="settings_deletion_status_body">View the status of the last request stored on this device.</string>
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_sign_out_body">Clears the financial cache on this device.</string>
     <string name="settings_footer">PAM shows no balance and moves no money. Every figure comes from email.</string>

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.pam.recap.core.result.AppError
 import com.pam.recap.core.result.Outcome
 import com.pam.recap.data.push.PushRegistrationCoordinator
+import com.pam.recap.data.security.DeletionReceiptStore
 import com.pam.recap.domain.model.Consent
 import com.pam.recap.domain.model.ConsentDecision
 import com.pam.recap.domain.model.ConsentPurpose
@@ -49,6 +50,14 @@ data class SettingsUiState(
     val confirmingPurge: Boolean = false,
     val purgeResult: DemoPurge? = null,
     val purgeBusy: Boolean = false,
+    /**
+     * R-08 follow-up: a receipt for this owner's last deletion is wrapped on this device, so
+     * Settings can offer to re-read its status without opening a new request. Only the presence is
+     * exposed — the bearer token stays in [DeletionReceiptStore].
+     */
+    val hasDeletionReceipt: Boolean = false,
+    /** Owner whose receipt the Settings shortcut may open; kept off the route as a bare id. */
+    val ownerId: String = "",
 )
 
 /**
@@ -69,6 +78,8 @@ class SettingsViewModel @Inject constructor(
     private val recordConsent: RecordConsentUseCase? = null,
     /** Optional so legacy tests keep compiling; the app binds the coordinator. */
     private val pushRegistration: PushRegistrationCoordinator? = null,
+    /** Optional so legacy tests keep compiling; the app binds the Keystore-backed store. */
+    private val receipts: DeletionReceiptStore? = null,
 ) : ViewModel() {
 
     private val actions = MutableStateFlow(ActionState())
@@ -94,6 +105,11 @@ class SettingsViewModel @Inject constructor(
         .filterNotNull()
         .flatMapLatest { session ->
             demo.update { it.copy(rowCount = runCatching { demoData.countDemoRows(session.ownerId) }.getOrDefault(0)) }
+            // Read once per session and keyed by the session owner: `readLast()` would surface a
+            // receipt that belongs to a different account on the same device. Unwrapping touches
+            // the Keystore, and a failure there must not break Settings — the shortcut just hides.
+            val hasStoredReceipt = runCatching { receipts?.read(session.ownerId) != null }
+                .getOrDefault(false)
             val consentFlow = combine(
                 consents.observeLatest(session.ownerId, ConsentPurpose.GMAIL_READ),
                 consents.observeLatest(session.ownerId, ConsentPurpose.AI_PROCESSING),
@@ -119,6 +135,8 @@ class SettingsViewModel @Inject constructor(
                     confirmingPurge = demoState.confirming,
                     purgeResult = demoState.result,
                     purgeBusy = demoState.busy,
+                    hasDeletionReceipt = hasStoredReceipt,
+                    ownerId = session.ownerId,
                 )
             }
         }

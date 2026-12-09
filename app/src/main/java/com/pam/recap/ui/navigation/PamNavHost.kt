@@ -349,6 +349,11 @@ fun PamNavHost(
                         onOpenCategories = { navController.navigate(PamDestination.CategoryManagement) },
                         onOpenDeletion = { navController.navigate(PamDestination.DataDeletion) },
                         onOpenAccount = { navController.navigate(PamDestination.AccountSettings) },
+                        // R-08 follow-up: no receipt argument, so the view model reads the wrapped
+                        // receipt for this owner. Read-only — no new request is sent.
+                        onOpenDeletionStatus = { ownerId ->
+                            navController.navigate(PamDestination.DeletionStatus(ownerId = ownerId))
+                        },
                         onSignedOut = { navController.replaceWith(PamDestination.Welcome) },
                     )
                 }
@@ -376,7 +381,14 @@ fun PamNavHost(
 
                 composable<PamDestination.DeletionStatus> {
                     DeletionStatusScreen(
-                        onBackToSignIn = { navController.replaceWith(PamDestination.Welcome) },
+                        // The 202 path replaces the whole stack, so there is nothing to pop and it
+                        // still lands on Welcome. Re-entered from Settings, back returns to Settings
+                        // instead of looking like a sign-out the owner never asked for.
+                        onBackToSignIn = {
+                            if (!navController.popBackStack()) {
+                                navController.replaceWith(PamDestination.Welcome)
+                            }
+                        },
                     )
                 }
             }
