@@ -55,11 +55,13 @@ class DeletionStatusViewModel @Inject constructor(
 
     fun refresh() {
         // Settings re-entry names its owner, so another account's newer receipt on the same device
-        // must not be opened. The 202 route carries the receipt itself; the signed-out fallback
-        // still uses the device-wide "last" pointer the receipt screen is designed around.
-        val receipt = routeReceipt?.takeIf { it.isNotBlank() }
-            ?: routeOwnerId?.takeIf { it.isNotBlank() }?.let { ownerId -> receipts.read(ownerId) }
-            ?: receipts.readLast()
+        // must not be opened. The 202 route carries the receipt itself; only the signed-out path
+        // may use the device-wide "last" pointer the receipt screen is designed around.
+        val receipt = when {
+            !routeReceipt.isNullOrBlank() -> routeReceipt
+            !routeOwnerId.isNullOrBlank() -> receipts.read(routeOwnerId)
+            else -> receipts.readLast()
+        }
         if (receipt.isNullOrBlank()) {
             _state.update {
                 it.copy(loading = false, error = AppError.NotFound("deletion_receipt"))

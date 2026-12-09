@@ -161,6 +161,25 @@ class DeletionReceiptReentryTest {
     }
 
     @Test
+    fun `owner-scoped route with no receipt never falls back to another account`() = runTest {
+        val store = receiptStore()
+        store.save(otherOwner, "receipt-other-owner")
+
+        val backend = RecordingDeletionStatus(state = "CANCELLED")
+        val viewModel = DeletionStatusViewModel(
+            backendDeletion = backend,
+            receipts = store,
+            savedStateHandle = SavedStateHandle(mapOf("ownerId" to owner)),
+        )
+
+        val state = viewModel.state.value
+        assertEquals(AppError.NotFound("deletion_receipt"), state.error)
+        assertFalse(state.loading)
+        assertEquals(null, backend.lastReceipt)
+        assertTrue("read-only path must never call request()", backend.requests.isEmpty())
+    }
+
+    @Test
     fun `owner-scoped status route reads that owner, not the last receipt on the device`() = runTest {
         val store = receiptStore()
         store.save(owner, "receipt-current-owner")
@@ -191,7 +210,7 @@ class DeletionReceiptReentryTest {
         store.save(owner, "receipt-stored-0001")
         val backend = RecordingDeletionStatus(state = "CANCELLED")
 
-        // The Settings entry navigates with DeletionStatus() — no receipt in the route.
+        // A signed-out re-entry has neither a receipt nor an owner in the route.
         val viewModel = DeletionStatusViewModel(
             backendDeletion = backend,
             receipts = store,

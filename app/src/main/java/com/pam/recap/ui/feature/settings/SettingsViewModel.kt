@@ -56,7 +56,7 @@ data class SettingsUiState(
      * exposed — the bearer token stays in [DeletionReceiptStore].
      */
     val hasDeletionReceipt: Boolean = false,
-    /** Owner whose receipt the Settings shortcut may open; kept off the route as a bare id. */
+    /** Owner whose receipt the Settings shortcut may open; carried as the status route argument. */
     val ownerId: String = "",
 )
 
