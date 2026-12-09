@@ -2188,10 +2188,15 @@ menambahkan integrasi `33962f9` (release pair + privacy + Gmail recovery), APK `
 bukti perangkat FR-27 `672eac3`. Verifikasi 9 Desember 2026 menambahkan Android `012ad6c` (kuitansi
 `CANCELLED`, APK `25323359…`), backend kode `7a574f6` (rilis tiga binary, harness 18/133), docs
 `821cb3d`/`73bc085`, dan QA independen yang memverifikasi hash binary, tes privacy/migrasi 036,
-serta perangkat Xiaomi. Deploy kandidat 9 Desember 2026 dijalankan setelah persetujuan pemilik
-(run `48252147904`, release `73bc085…-48252147904-1`); tidak ada sweep host atau perubahan data
-nyata selain migrasi yang dipicu deploy. Verifikasi schema 36 eksplisit, `audit`/`cancel --dry-run`,
-dan `cancel --apply` masih menunggu operator/persetujuan.
+serta perangkat Xiaomi. Penutupan malam 9 Desember 2026 menambahkan Android `ddd9908`+`89bba97`
+(kartu Settings per-owner dan akses ulang CANCELLED di Xiaomi; 857 tes/0; APK `17a6ceb3…`),
+docs backend `5e7421b`, verifikasi live schema 36/checksum/sweep, `cancel --apply` yang sudah
+dijalankan (request `CANCELLED`, `pending=0`, satu audit), recovery 26 transaksi pasca-4 Des
+(7 + 19), dan tiga email bank alami baru dengan event/delivery `SENT`. Deploy kandidat 9 Desember
+2026 dijalankan setelah persetujuan pemilik (run `48252147904`, release
+`73bc085…-48252147904-1`); tidak ada sweep host atau perubahan data nyata selain migrasi yang
+dipicu deploy. Tampilan visual/tap notifikasi FCM dan uji `COMPLETED` dengan akun uji kosong tetap
+terbuka.
 
 ### R-09a · FR-27 filter hari
 
@@ -2240,6 +2245,13 @@ dan `cancel --apply` masih menunggu operator/persetujuan.
   belum dapat dibaca. Bukti yang ada menyebut kedua baris sebagai entri `MANUAL` `UAT-nav-C` tanpa
   identitas Gmail, sehingga dedupe impor tidak berlaku. Tidak ada koreksi data yang dilakukan;
   koreksi nyata memerlukan persetujuan terpisah.
+- **Status 9 Desember 2026 — audit live selesai; bukan duplikasi impor.** Database host UAT
+  (schema 36) menyimpan 8 baris `EMAIL` pada 13 November dan 0 baris `MANUAL`; pasangan manual
+  historis tidak lagi ada. Satu kelompok duplikat menit yang tersisa berisi dua baris `EMAIL`
+  dengan dua fingerprint dan dua `source_ref_hash` berbeda, keduanya dibuat pada batch yang sama.
+  Tidak ada bukti replay; tidak ada baris yang dikoreksi atau dihapus. Hasil lengkap ada di
+  `docs/operations/DUPLICATE_IMPORT_AUDIT.md` repo backend. Keputusan wajib-`sourceRef` untuk klien
+  lama tetap menunggu Lead.
 
 ### R-09c · Semantik retry kategori
 
@@ -2311,6 +2323,18 @@ dan `cancel --apply` masih menunggu operator/persetujuan.
   dijalankan 9 Des (run `48252147904`); verifikasi schema 36 eksplisit dan `audit`/`cancel --dry-run`
   menunggu operator, sedangkan `cancel --apply` akun utama tetap **AWAITING OWNER**. Sweep OFF;
   tidak ada data nyata berubah selain migrasi yang dipicu deploy.
+- **Status 9 Desember 2026 malam — pembatalan live PASS; akses ulang kuitansi PASS perangkat.**
+  `pam-privacy schema --require 36` mengembalikan `schemaVersion=36`, `migration036Applied=true`;
+  `audit` menunjukkan owner `ACTIVE`, `pendingRequestCount=0`, satu request `CANCELLED`
+  (`cancelledAt` 15.45.41 WIB, `completedAt=null`), satu audit `deletion.request.cancel`. Tiga
+  checksum binary host cocok dan sweep tetap OFF. Android `ddd9908` menambahkan kartu baca-saja
+  **Status penghapusan** di Settings; `89bba97` menutup fallback lintas-owner sehingga route yang
+  menyebut owner tidak pernah membuka kuitansi akun lain. Di Xiaomi, kartu tampil, layar
+  **Penghapusan dibatalkan** terbuka, **Periksa Status** tetap CANCELLED, dan kembali mengarah ke
+  Settings; hash kuitansi tidak berubah dan DB tetap satu request tanpa permintaan baru. Jalur
+  signed-out murni masih memakai `readLast()` tanpa pintu UI; copy tombol kembali perlu
+  diselaraskan. Uji `COMPLETED` live tetap **BLOCKED** (akun uji kosong, DB terisolasi, preflight,
+  otorisasi sweep).
 
 ### R-09e · Rute kata sandi dan schema OpenAPI
 
@@ -2363,6 +2387,16 @@ dan `cancel --apply` masih menunggu operator/persetujuan.
   kandidat ada, run harus dihentikan, bukan dianggap sukses. Residual kode: replay untuk bulan di
   luar retensi dapat menahan job. Binary sudah ter-deploy 9 Des (run `48252147904`), tetapi live
   tetap **BLOCKED** oleh request `PENDING`, persetujuan tindakan data, dan akses host.
+- **Status 9 Desember 2026 malam — recovery live PASS; FCM tampilan BLOCKED.** Setelah request
+  `CANCELLED` dan guard Gmail terbuka, job DELTA panjang menyelesaikan `seen=261`, `imported=17`,
+  `duplicate=0`, `skipped=244`, `attempts=2579`; backfill 13 bulan menambahkan 43 baris. Ledger
+  pasca-4 Des menjadi 7 baris pada 4 Des + 16 baris pada 5–9 Des, lalu bertambah tiga email bank
+  alami baru (19.19/19.37/20.30 WIB) sehingga total 26 (7 + 19: 3/3/2/6/5). Cursor maju, 0 job
+  terbuka, 0 kelompok fingerprint duplikat, dan alasan skip tercatat. Server FCM membentuk 13
+  event/13 delivery `SENT`; 26/26 transaksi tepat satu event. Service FCM perangkat berjalan
+  20.44.23 dan notifikasi tercatat dibuat, tetapi APK final dipasang 20.46.56 sehingga notifikasi
+  terhapus sebelum screenshot/tap. Karena itu gate tampilan visual dan tap notifikasi tetap
+  **BLOCKED**; yang terbukti adalah rantai server sampai service perangkat.
 
 ### Dampak pada keputusan yang sudah final
 
