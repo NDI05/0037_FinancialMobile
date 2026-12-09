@@ -356,8 +356,10 @@
     <string name="deletion_status_received">Request accepted</string>
     <string name="deletion_status_pending">Processing</string>
     <string name="deletion_status_completed">Deletion complete</string>
+    <string name="deletion_status_cancelled">Deletion cancelled</string>
     <string name="deletion_status_body_pending">Active data is blocked and will be removed within %1$d days.</string>
     <string name="deletion_status_body_completed">Active data is removed. Backups follow the applicable retention window.</string>
+    <string name="deletion_status_body_cancelled">The deletion request was withdrawn. Your account and data stay active. To delete again, you must submit a new request.</string>
     <string name="deletion_status_receipt">Receipt</string>
     <string name="deletion_status_save">Save receipt</string>
     <string name="deletion_status_copied">Receipt copied.</string>

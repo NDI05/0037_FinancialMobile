@@ -15,7 +15,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** R-08 status screen: PENDING while active rows are being removed, COMPLETED when done. */
+/**
+ * R-08 status screen: PENDING while active rows are being removed, COMPLETED when done, and
+ * CANCELLED when the owner withdrew the request before the sweep ran.
+ */
 data class DeletionStatusUiState(
     val loading: Boolean = true,
     val state: String? = null,
@@ -23,8 +26,8 @@ data class DeletionStatusUiState(
     val receipt: String = "",
     val error: AppError? = null,
 ) {
-    val isCompleted: Boolean get() = state == "COMPLETED"
-    val isPending: Boolean get() = state == "PENDING"
+    /** Single source of mapping for the three receipt states and their copy. */
+    val phase: DeletionStatusPhase get() = DeletionStatusPhase.from(state)
 }
 
 /**

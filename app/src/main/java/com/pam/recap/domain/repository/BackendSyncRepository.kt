@@ -81,7 +81,10 @@ data class BackendDeletionAck(
     val receiptToken: String?,
 )
 
-/** `PENDING` → still processing, `COMPLETED` → every active row is gone. */
+/**
+ * `PENDING` → still processing, `COMPLETED` → every active row is gone, `CANCELLED` → the owner
+ * withdrew the request before the sweep ran and the account stays active.
+ */
 data class BackendDeletionStatus(
     val state: String,
     val requestedAt: String? = null,

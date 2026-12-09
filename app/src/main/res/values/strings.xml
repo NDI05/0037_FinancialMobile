@@ -379,8 +379,10 @@
     <string name="deletion_status_received">Permintaan diterima</string>
     <string name="deletion_status_pending">Sedang diproses</string>
     <string name="deletion_status_completed">Penghapusan selesai</string>
+    <string name="deletion_status_cancelled">Penghapusan dibatalkan</string>
     <string name="deletion_status_body_pending">Data aktif sudah diblokir dan akan dihapus dalam ≤ %1$d hari.</string>
     <string name="deletion_status_body_completed">Data aktif sudah dihapus. Cadangan mengikuti masa simpan yang berlaku.</string>
+    <string name="deletion_status_body_cancelled">Permintaan penghapusan ditarik. Akun dan data tetap aktif. Untuk menghapus lagi, Anda harus mengajukan permintaan baru.</string>
     <string name="deletion_status_receipt">Kuitansi</string>
     <string name="deletion_status_save">Simpan kuitansi</string>
     <string name="deletion_status_copied">Kuitansi disalin.</string>

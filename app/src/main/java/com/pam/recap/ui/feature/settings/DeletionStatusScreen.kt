@@ -46,8 +46,9 @@ import com.pam.recap.ui.util.appErrorRes
 
 /**
  * R-08: the separate Status Penghapusan surface. It is deliberately session-free — the 202 revoked
- * the tokens — and reads progress with the receipt only. PENDING maps to "Sedang diproses" and
- * COMPLETED to "Penghapusan selesai"; a failed read keeps the retry visible instead of guessing.
+ * the tokens — and reads progress with the receipt only. PENDING maps to "Sedang diproses",
+ * COMPLETED to "Penghapusan selesai", and CANCELLED to "Penghapusan dibatalkan"; a failed read keeps
+ * the retry visible instead of guessing.
  */
 @Composable
 fun DeletionStatusScreen(
@@ -90,26 +91,13 @@ fun DeletionStatusScreen(
                 EyebrowText(text = stringResource(R.string.deletion_status_title))
                 Spacer(modifier = Modifier.height(PamSpacing.xs))
                 Text(
-                    text = stringResource(
-                        if (state.isCompleted) {
-                            R.string.deletion_status_completed
-                        } else {
-                            R.string.deletion_status_pending
-                        },
-                    ),
+                    text = stringResource(state.phase.titleRes),
                     style = TitleL,
                     color = OnInk,
                 )
                 Spacer(modifier = Modifier.height(PamSpacing.xxs))
                 Text(
-                    text = stringResource(
-                        if (state.isCompleted) {
-                            R.string.deletion_status_body_completed
-                        } else {
-                            R.string.deletion_status_body_pending
-                        },
-                        state.slaDays,
-                    ),
+                    text = stringResource(state.phase.bodyRes, state.slaDays),
                     style = BodyM,
                     color = OnInkMuted,
                 )
