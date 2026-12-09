@@ -2190,7 +2190,7 @@ bukti perangkat FR-27 `672eac3`. Verifikasi 9 Desember 2026 menambahkan Android 
 `821cb3d`/`73bc085`, dan QA independen yang memverifikasi hash binary, tes privacy/migrasi 036,
 serta perangkat Xiaomi. Penutupan malam 9 Desember 2026 menambahkan Android `ddd9908`+`89bba97`
 (kartu Settings per-owner dan akses ulang CANCELLED di Xiaomi; 857 tes/0; APK `17a6ceb3…`),
-docs backend `5e7421b`, verifikasi live schema 36/checksum/sweep, `cancel --apply` yang sudah
+docs backend `8e5a0b5`, verifikasi live schema 36/checksum/sweep, `cancel --apply` yang sudah
 dijalankan (request `CANCELLED`, `pending=0`, satu audit), recovery 26 transaksi pasca-4 Des
 (7 + 19), dan tiga email bank alami baru dengan event/delivery `SENT`. Deploy kandidat 9 Desember
 2026 dijalankan setelah persetujuan pemilik (run `48252147904`, release

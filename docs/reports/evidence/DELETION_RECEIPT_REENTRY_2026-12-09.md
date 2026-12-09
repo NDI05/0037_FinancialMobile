@@ -11,7 +11,7 @@ dicatat di sini; tangkapan layar mentah disimpan di direktori bukti privat di lu
 | --- | --- |
 | Android fitur | `ddd9908` (`feat/sprint-5-android`) |
 | Android final | `89bba97` (menutup fallback lintas-owner) |
-| Backend kode | `7a574f6`; dokumen `5e7421b` (`work/sprint5-integration`) |
+| Backend kode | `7a574f6`; dokumen `8e5a0b5` (`work/sprint5-integration`) |
 | Host UAT | rilis `73bc085…-48252147904-1`; schema 36; sweep OFF |
 | APK final terpasang | `17a6ceb306c53792a849ca3bbb60fc9950f7b4e18641a2328c4d2dbfceab5610` |
 | Ukuran APK | 51.607.891 byte |
