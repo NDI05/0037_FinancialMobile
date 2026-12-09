@@ -2185,7 +2185,10 @@ Android `d1f918b` (pemilih tanggal `99ef67e`, pembersihan hari `c5b7003`), backe
 `work/sprint5-r08` `6df8929`, `work/sprint5-api` `dea2c35`, dan integrasi
 `work/sprint5-integration` `bafb011` (`2222abd`, `e484bd1`, `7b9a336`). Verifikasi 8 Desember 2026
 menambahkan integrasi `33962f9` (release pair + privacy + Gmail recovery), APK `02c699bd…`, dan
-bukti perangkat FR-27 `672eac3`. Tidak ada merge ke `main`, deploy baru, sweep host, atau perubahan data
+bukti perangkat FR-27 `672eac3`. Verifikasi 9 Desember 2026 menambahkan Android `012ad6c` (kuitansi
+`CANCELLED`, APK `25323359…`), backend kode `7a574f6` (rilis tiga binary, harness 18/133), docs
+`821cb3d`/`73bc085`, dan QA independen yang memverifikasi hash binary, tes privacy/migrasi 036,
+serta perangkat Xiaomi. Tidak ada merge ke `main`, deploy baru, sweep host, atau perubahan data
 nyata yang dilakukan.
 
 ### R-09a · FR-27 filter hari
@@ -2298,6 +2301,12 @@ nyata yang dilakukan.
   isolasi membuktikan replay idempoten, owner lain tetap `PENDING`, transaksi/Gmail utuh, dan guard
   Gmail terbuka kembali. UAT execution **AWAITING OWNER APPROVAL**; preflight antrean `PENDING`
   agregat dan `COMPLETED` live tetap **BLOCKED** tanpa host. Durasi cadangan belum ditetapkan.
+- **Status 9 Desember 2026 — verifikasi independen PASS; eksekusi UAT tetap menunggu.** QA independen
+  mengulang tes targeted privacy (4 CLI + 3 store), membuktikan `schemaReady=false/true` pada schema
+  35/36, dry-run tidak menulis, apply sintetis menghasilkan satu `CANCELLED` + satu `admin_audit`,
+  replay idempoten, dan migrasi 036 menyalin tiga baris lama verbatim termasuk `completed_at`.
+  Temuan rendah dicatat di `PRIVACY_CANCEL_2026-12-08.md` §7.1. Deploy + migrasi 036 dan
+  `cancel --apply` akun utama tetap **AWAITING OWNER**; sweep OFF; tidak ada data nyata berubah.
 
 ### R-09e · Rute kata sandi dan schema OpenAPI
 
@@ -2341,6 +2350,15 @@ nyata yang dilakukan.
   **BLOCKED** oleh request `PENDING`, persetujuan tindakan data, dan akses host. Kandidat read-only
   `[2026-12-05, 2026-12-09)`: Mandiri 10 pada halaman (`has_more=true`, batas bawah) dan Jago 4;
   angka ini bukan total dan bukan bukti kelayakan parser. Tidak ada email/data yang diubah.
+- **Status 9 Desember 2026 — verifikasi ulang PASS; live tetap BLOCKED.** Worktree `75204de`
+  (merge `33962f9`): 15/15 tes recovery, `internal/gmail` 133 PASS/0 FAIL/1 skip, `-race` paket
+  gmail PASS, `gofmt`/`vet` bersih. Enam perilaku inti terverifikasi. Koreksi dokumen: jalur gagal
+  menulis `last_sync_at` (hanya `last_success_at` yang dijamin tidak maju), baseline `historyId`
+  disimpan sebelum replay (hanya kursor maju yang menunggu), dan "satu delivery" berarti per device
+  aktif. Risiko live: query `after:<epoch>` belum divalidasi ke Gmail nyata; bila `seen=0` padahal
+  kandidat ada, run harus dihentikan, bukan dianggap sukses. Residual kode: replay untuk bulan di
+  luar retensi dapat menahan job. Live tetap **BLOCKED** oleh request `PENDING`, persetujuan
+  tindakan data, dan akses host.
 
 ### Dampak pada keputusan yang sudah final
 
