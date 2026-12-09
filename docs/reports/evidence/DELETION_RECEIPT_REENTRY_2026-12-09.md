@@ -55,7 +55,8 @@ ada permintaan penghapusan baru.
 Bukti privat: `evidence-2026-12-09-android/receipt-reentry/`
 (`16-settings-status-card.png`, `17-final-status-cancelled-redacted.png`,
 `17-final-status-cancelled.xml`, `19-final-status-refresh-redacted.png`). Area kuitansi diblok
-hitam pada gambar dan diredaksi pada XML.
+hitam pada gambar dan diredaksi pada XML; notifikasi pihak ketiga yang sempat tertangkap di
+screenshot kartu Settings juga sudah diblok hitam.
 
 ## 4. Rekonsiliasi setelah tiga email alami baru
 
@@ -89,8 +90,20 @@ Karena itu:
 - **BLOCKED:** tampilan visual notifikasi di shade dan tap notifikasi membuka Transaksi. Tidak
   ada klaim PASS tanpa tangkapan layar.
 
-## 6. Residual
+## 6. Verifikasi independen
 
+QA delta independen (DeepSeek V4.1 Flash Free, reasoning max) memeriksa `89bba97` dan APK
+`17a6ceb3…` pada 9 Desember 2026 malam: **PASS** untuk diff, 857 tes/0, 10 tes re-entry, lint,
+`assembleDebug`, identitas APK perangkat, bukti visual Settings/CANCELLED pasca-install, dan data
+live (1 `CANCELLED`, 0 `PENDING`, 1 audit, 26 transaksi, 13/13 `SENT`, 9 `CANCELLED`, 26/26 tepat
+satu event). QA tidak mengklaim byte-identity build vs terpasang. Temuan XML yang belum ada dan
+screenshot yang belum diredaksi sudah ditutup; banner dan copy dicatat sebagai residual.
+
+## 7. Residual
+
+- Banner “Permintaan diterima” masih tampil di atas layar **Penghapusan dibatalkan**; secara
+  informasi tidak salah, tetapi dapat disalahartikan sebagai status aktif. Perlu diselaraskan pada
+  rilis berikutnya.
 - Tombol bawah layar status masih berlabel “Kembali ke layar masuk” meskipun dari Settings
   kembali ke Settings. Perilaku benar; copy perlu diselaraskan pada rilis berikutnya.
 - Jalur signed-out murni (tanpa route receipt/owner) tetap memakai `readLast()` dan belum punya
@@ -99,7 +112,7 @@ Karena itu:
 - APK build lokal tidak selalu byte-identik dengan APK terpasang; provenance dibuktikan lewat
   commit, string baru, dan hash perangkat, bukan kesetaraan byte build.
 
-## 7. Model dan lingkungan
+## 8. Model dan lingkungan
 
 Lane Android dijalankan dengan DeepSeek V4.1 Flash Free, reasoning max, tanpa pergantian model.
 Tes: 857 tes/0 gagal, lint 0 error/307 warning/1 hint, `assembleDebug` sukses. Verifikasi
