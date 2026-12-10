@@ -10,6 +10,8 @@
     <string name="auth_tab_masuk">Sign in</string>
     <string name="auth_continue_google">Continue with Google</string>
     <string name="auth_google_unavailable">Google sign-in is not configured in this build. Install a build with Google SSO configuration to continue.</string>
+    <string name="auth_deletion_status_action">View deletion status</string>
+    <string name="auth_deletion_status_body">Check the deletion request status for the account last used on this device.</string>
 
     <string name="onboarding_step_one">Step 1 of 2</string>
     <string name="onboarding_step_two">Step 2 of 2</string>

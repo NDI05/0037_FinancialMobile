@@ -218,7 +218,14 @@ fun PamNavHost(
                 }
 
                 composable<PamDestination.Welcome> {
-                    AuthScreen()
+                    // R-08: the status route carries no receipt and no owner. The view model
+                    // re-checks the stored receipt's provenance when the screen opens, so a route
+                    // restored later cannot expose another account's status. Back returns here.
+                    AuthScreen(
+                        onOpenDeletionStatus = {
+                            navController.navigate(PamDestination.DeletionStatus())
+                        },
+                    )
                 }
 
                 // Signed-in account editor from Settings. There is no pre-session account route:

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pam.recap.core.result.AppError
 import com.pam.recap.core.result.Outcome
+import com.pam.recap.data.security.DeletionReceiptStore
 import com.pam.recap.domain.model.Session
 import com.pam.recap.domain.repository.BackendSessionRepository
 import com.pam.recap.domain.repository.SessionRepository
@@ -40,6 +41,11 @@ sealed interface GateState {
 class SessionGateViewModel @Inject constructor(
     private val sessions: SessionRepository,
     private val backendSessions: BackendSessionRepository,
+    /**
+     * Owner provenance for the signed-out deletion receipt. Optional so the pure gate tests stay
+     * free of Android storage; the app binds the Keystore-backed store.
+     */
+    private val deletionReceipts: DeletionReceiptStore? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<GateState>(GateState.Loading)
@@ -48,6 +54,10 @@ class SessionGateViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             sessions.observe().collect { session ->
+                // Recorded before `resolve` can suspend on `GET /v1/me`: while a returning account
+                // waits on the network the sign-in screen is still on top, and a CTA left over from
+                // the previous owner must not be usable with the new account's device session.
+                if (session != null) deletionReceipts?.markActiveOwner(session.ownerId)
                 _state.value = resolve(session)
             }
         }

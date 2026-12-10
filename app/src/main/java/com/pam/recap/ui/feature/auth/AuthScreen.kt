@@ -53,6 +53,8 @@ import com.pam.recap.R
 import com.pam.recap.ui.components.MoneyTone
 import com.pam.recap.ui.components.NoticeBanner
 import com.pam.recap.ui.components.PamScaffold
+import com.pam.recap.ui.components.PillButton
+import com.pam.recap.ui.components.PillButtonStyle
 import com.pam.recap.ui.theme.Accent
 import com.pam.recap.ui.theme.BodyM
 import com.pam.recap.ui.theme.DisplayL
@@ -84,6 +86,11 @@ object AuthTestTags {
 @Composable
 fun AuthScreen(
     modifier: Modifier = Modifier,
+    /**
+     * R-08: opens the read-only deletion status for the receipt of the account that last used this
+     * device. Null keeps the surface hidden (tests and previews that have no receipt).
+     */
+    onOpenDeletionStatus: (() -> Unit)? = null,
     viewModel: AuthViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -170,6 +177,27 @@ fun AuthScreen(
                     } else {
                         GoogleUnavailableNotice()
                     }
+                }
+
+                // R-08: the receipt survives the session a 202 revoked, so the owner can come back
+                // here after a restart. The callback is only wired when the receipt's provenance
+                // matches the account that last used this device.
+                val openDeletionStatus = onOpenDeletionStatus
+                if (state.hasSignedOutDeletionStatus && openDeletionStatus != null) {
+                    Spacer(modifier = Modifier.height(PamSpacing.md))
+                    Text(
+                        text = stringResource(R.string.auth_deletion_status_body),
+                        style = BodyM,
+                        color = OnInkMuted,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(modifier = Modifier.height(PamSpacing.xs))
+                    PillButton(
+                        text = stringResource(R.string.auth_deletion_status_action),
+                        onClick = openDeletionStatus,
+                        style = PillButtonStyle.Ghost,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }

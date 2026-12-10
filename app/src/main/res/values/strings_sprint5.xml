@@ -10,6 +10,8 @@
     <string name="auth_tab_masuk">Masuk</string>
     <string name="auth_continue_google">Lanjutkan dengan Google</string>
     <string name="auth_google_unavailable">Masuk dengan Google belum dikonfigurasi di build ini. Pasang build dengan konfigurasi Google SSO untuk melanjutkan.</string>
+    <string name="auth_deletion_status_action">Lihat status penghapusan</string>
+    <string name="auth_deletion_status_body">Periksa status permintaan penghapusan akun yang terakhir dipakai di perangkat ini.</string>
 
     <string name="onboarding_step_one">Langkah 1 dari 2</string>
     <string name="onboarding_step_two">Langkah 2 dari 2</string>

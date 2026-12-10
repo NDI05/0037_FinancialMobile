@@ -33,8 +33,8 @@ data class DeletionStatusUiState(
 /**
  * Reads `GET /v1/deletion-receipts/{token}` without a session: the receipt is the capability, so
  * this screen still works after the deletion request revoked the access and refresh tokens (R-08).
- * The receipt comes from the route when the 202 just happened, or from the Keystore-wrapped store
- * when the app was restarted or the owner returned from the sign-in screen.
+ * The receipt comes from the route when the 202 just happened, from the owner-keyed store when
+ * Settings re-enters, or from the provenance-gated signed-out pointer behind the sign-in screen.
  */
 @HiltViewModel
 class DeletionStatusViewModel @Inject constructor(
@@ -55,16 +55,22 @@ class DeletionStatusViewModel @Inject constructor(
 
     fun refresh() {
         // Settings re-entry names its owner, so another account's newer receipt on the same device
-        // must not be opened. The 202 route carries the receipt itself; only the signed-out path
-        // may use the device-wide "last" pointer the receipt screen is designed around.
+        // must not be opened. The 202 route carries the receipt itself; the signed-out entry has no
+        // route argument and may only read the last receipt while it belongs to the account that
+        // last used this install — otherwise no status is opened.
         val receipt = when {
             !routeReceipt.isNullOrBlank() -> routeReceipt
             !routeOwnerId.isNullOrBlank() -> receipts.read(routeOwnerId)
-            else -> receipts.readLast()
+            else -> receipts.readSignedOut()
         }
         if (receipt.isNullOrBlank()) {
             _state.update {
-                it.copy(loading = false, error = AppError.NotFound("deletion_receipt"))
+                it.copy(
+                    loading = false,
+                    state = null,
+                    receipt = "",
+                    error = AppError.NotFound("deletion_receipt"),
+                )
             }
             return
         }

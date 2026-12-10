@@ -59,8 +59,9 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * R-08 follow-up: Settings may re-open the last deletion receipt it already holds. The shortcut is
  * strictly read-only and strictly per-owner — a receipt saved by another account on the same device
- * must not light it up, because [DeletionReceiptStore.readLast] is a device-wide "most recent"
- * pointer that the signed-out 202 screen needs but Settings must never use for gating.
+ * must not light it up, because the device-wide "most recent" pointer is only released to the
+ * signed-out surface when its owner is the account that last used the install. Settings must never
+ * gate on either pointer.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -201,13 +202,16 @@ class DeletionReceiptReentryTest {
     }
 
     // ---------------------------------------------------------------------------------------
-    // Status route fallback (unchanged 202 / signed-out behaviour)
+    // Status route fallback (202 / signed-out behaviour)
     // ---------------------------------------------------------------------------------------
 
     @Test
-    fun `status route without an argument falls back to the stored receipt`() = runTest {
+    fun `status route without an argument reads the stored receipt of the device owner`() = runTest {
         val store = receiptStore()
         store.save(owner, "receipt-stored-0001")
+        // The sign-in surface only releases the receipt while its owner is the account that last
+        // used this install; the late-202 route passes the token explicitly and is tested elsewhere.
+        store.markActiveOwner(owner)
         val backend = RecordingDeletionStatus(state = "CANCELLED")
 
         // A signed-out re-entry has neither a receipt nor an owner in the route.
