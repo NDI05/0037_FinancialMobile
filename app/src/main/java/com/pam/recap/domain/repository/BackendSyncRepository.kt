@@ -42,7 +42,7 @@ interface BackendSummarySync {
     suspend fun push(request: AnalysisRequest): Outcome<Unit>
 }
 
-/** FR-47/FR-48: creates the server-side deletion request and returns the acknowledged SLA. */
+/** FR-47/FR-48: creates the server-side deletion request and reads its public receipt. */
 interface BackendDeletionSync {
     /** True when a v0.4 server is configured; local-only deletion is a different action. */
     val isEnabled: Boolean get() = false
@@ -51,16 +51,27 @@ interface BackendDeletionSync {
     suspend fun request(ownerId: String): Outcome<Int>
 
     /**
-     * Server-side deletion requires the account password and literal confirmation. Implementations
-     * that do not support it fall back to [request] so test doubles stay source-compatible.
+     * Server-side deletion requires a recent re-authentication and the literal confirmation.
+     * R-08: a Google-linked account proves itself with a fresh ID token + nonce; the password is
+     * only the legacy fallback for accounts without Google (and for builds without SSO).
+     * Implementations that do not support it fall back to [request] so doubles stay compatible.
      */
     suspend fun request(
         ownerId: String,
         password: String,
         confirmation: String = "DELETE_WORKSPACE",
+        googleIdToken: String? = null,
+        googleNonce: String? = null,
     ): Outcome<BackendDeletionAck> = request(ownerId).map {
         BackendDeletionAck("", "UNKNOWN", it, null)
     }
+
+    /**
+     * `GET /v1/deletion-receipts/{token}` is public on purpose: the session is revoked when the
+     * request is accepted, so the receipt is the only way to check progress afterwards (R-08).
+     */
+    suspend fun status(receipt: String): Outcome<BackendDeletionStatus> =
+        Outcome.Failure(AppError.Configuration("backend_not_configured"))
 }
 
 data class BackendDeletionAck(
@@ -68,4 +79,15 @@ data class BackendDeletionAck(
     val state: String,
     val slaDays: Int,
     val receiptToken: String?,
+)
+
+/**
+ * `PENDING` → still processing, `COMPLETED` → every active row is gone, `CANCELLED` → the owner
+ * withdrew the request before the sweep ran and the account stays active.
+ */
+data class BackendDeletionStatus(
+    val state: String,
+    val requestedAt: String? = null,
+    val completedAt: String? = null,
+    val slaDays: Int = 7,
 )

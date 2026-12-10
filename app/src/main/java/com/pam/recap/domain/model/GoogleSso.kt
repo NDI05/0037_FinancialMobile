@@ -32,7 +32,19 @@ data class GoogleSignInSession(
     val registrationRequired: Boolean = false,
     /** `onboarding` or `full`; kept for diagnostics and to explain a restricted session. */
     val sessionScope: String? = null,
-)
+) {
+    /**
+     * FR-81: the Daftar decision belongs to the server. `registrationRequired` is the contract's
+     * primary flag and `sessionScope` is the same decision in scope form; accepting either keeps a
+     * partial response from sending a new identity into the full-scope screens.
+     */
+    val requiresOnboarding: Boolean
+        get() = registrationRequired || sessionScope.equals(SCOPE_ONBOARDING, ignoreCase = true)
+
+    private companion object {
+        const val SCOPE_ONBOARDING = "onboarding"
+    }
+}
 
 /** One ID token returned by Credential Manager. */
 data class GoogleIdToken(val value: String)

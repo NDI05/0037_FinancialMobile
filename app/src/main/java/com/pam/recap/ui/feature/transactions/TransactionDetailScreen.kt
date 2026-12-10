@@ -46,16 +46,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pam.recap.R
 import com.pam.recap.domain.model.Category
 import com.pam.recap.domain.model.Direction
-import com.pam.recap.domain.model.Transaction
 import com.pam.recap.ui.components.CategoryChip
-import com.pam.recap.ui.components.ConfidenceBar
-import com.pam.recap.ui.components.ConsentSwitchRow
-import com.pam.recap.ui.components.DynamicFieldsEditor
 import com.pam.recap.ui.components.EyebrowText
 import com.pam.recap.ui.components.GlassCard
 import com.pam.recap.ui.components.GlassTopBar
 import com.pam.recap.ui.components.GroupedListCard
-import com.pam.recap.ui.components.KeyValueRow
 import com.pam.recap.ui.components.LabelledField
 import com.pam.recap.ui.components.LoadingShimmer
 import com.pam.recap.ui.components.MoneyTone
@@ -67,9 +62,7 @@ import com.pam.recap.ui.components.SheetScaffold
 import com.pam.recap.ui.components.StatusChip
 import com.pam.recap.ui.components.StatusChipKind
 import com.pam.recap.ui.components.amountLabel
-import com.pam.recap.ui.components.dynamicFieldRuleRes
 import com.pam.recap.ui.theme.BodyM
-import com.pam.recap.ui.theme.BodyS
 import com.pam.recap.ui.theme.DisplayL
 import com.pam.recap.ui.theme.LabelEyebrow
 import com.pam.recap.ui.theme.LabelL
@@ -90,12 +83,12 @@ import com.pam.recap.ui.util.appErrorRes
 import com.pam.recap.ui.util.categoryLabelRes
 
 /**
- * §8 Transaction detail, restyled to the Stitch reference (2026-11-25): a 32 dp amount hero card
- * with the source chip above and the provenance caption below, then a grouped attribute card with
- * Tanggal / Kategori (correction pill) / Catatan. The read-only imported fields stay untouched: the
- * amount, direction and event time are never editable and the provenance/audit cards below still
- * expose them. Only category, transfer, refund, note and — in server mode — description/merchant
- * plus delete are mutable (FR-17/FR-25).
+ * §8 Transaction detail, trimmed to R-06 (owner decision, 4 Dec 2026): a 32 dp amount hero card
+ * with the source chip, then a grouped attribute card with Tanggal / Kategori (correction pill) /
+ * Catatan. The Asal data card, Jejak Audit card, Tambahan editor, server-mode banner and the
+ * self-transfer switch are deliberately absent; provenance, attributes and audit stay stored on the
+ * server. Only category, refund, note and — in server mode — description/merchant plus delete are
+ * mutable (FR-27/FR-61/AC06).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -148,11 +141,6 @@ fun TransactionDetailScreen(
                 sourceLabel = sourceLabel,
                 amount = amountLabel(transaction.amount, transaction.currency),
                 title = transaction.description,
-                provenance = if (transaction.isManual) {
-                    stringResource(R.string.transactions_source_chip, stringResource(R.string.status_manual))
-                } else {
-                    stringResource(R.string.detail_readonly_livin_note)
-                },
                 chips = {
                     if (!transaction.isIdr) StatusChip(kind = StatusChipKind.Unavailable)
                     if (transaction.hasUnconfirmedSuggestion) {
@@ -184,67 +172,6 @@ fun TransactionDetailScreen(
                     tone = MoneyTone.Expense,
                 )
             }
-            if (!state.actionsEnabled) {
-                NoticeBanner(text = stringResource(R.string.detail_actions_server_partial))
-            }
-
-            GlassCard(modifier = Modifier.fillMaxWidth(), radius = PamRadius.xl) {
-                EyebrowText(text = stringResource(R.string.detail_provenance_eyebrow))
-                Spacer(modifier = Modifier.height(PamSpacing.xs))
-                KeyValueRow(
-                    label = stringResource(R.string.detail_source),
-                    value = if (transaction.isManual) {
-                        stringResource(R.string.status_manual)
-                    } else {
-                        stringResource(R.string.detail_source_email)
-                    },
-                )
-                KeyValueRow(
-                    label = stringResource(R.string.detail_parser_version),
-                    value = transaction.parserVersion,
-                )
-                KeyValueRow(
-                    label = stringResource(R.string.detail_fingerprint),
-                    value = transaction.fingerprint.take(FINGERPRINT_PREVIEW),
-                )
-                KeyValueRow(
-                    label = stringResource(R.string.detail_event_time),
-                    value = PamDateFormat.dateTime(transaction.eventAt),
-                )
-                transaction.receivedAt?.let { receivedAt ->
-                    KeyValueRow(
-                        label = stringResource(R.string.detail_received_time),
-                        value = PamDateFormat.dateTime(receivedAt),
-                    )
-                }
-                KeyValueRow(
-                    label = stringResource(R.string.detail_category_origin),
-                    value = stringResource(originLabelRes(transaction)),
-                )
-                Spacer(modifier = Modifier.height(PamSpacing.xs))
-                Text(
-                    text = stringResource(R.string.detail_confidence),
-                    style = LabelM,
-                    color = OnInkMuted,
-                )
-                ConfidenceBar(
-                    confidence = transaction.categoryConfidence ?: transaction.parserConfidence,
-                    modifier = Modifier.padding(top = PamSpacing.xxs),
-                )
-                Spacer(modifier = Modifier.height(PamSpacing.xxs))
-                Text(
-                    text = stringResource(R.string.detail_confidence_hint),
-                    style = LabelM,
-                    color = OnInkMuted,
-                )
-            }
-
-            ConsentSwitchRow(
-                title = stringResource(R.string.detail_transfer_title),
-                body = stringResource(R.string.detail_transfer_body),
-                checked = transaction.isInternalTransfer,
-                onCheckedChange = viewModel::setInternalTransfer,
-            )
 
             if (transaction.direction == Direction.CREDIT) {
                 GlassCard(modifier = Modifier.fillMaxWidth(), radius = PamRadius.xl) {
@@ -293,16 +220,6 @@ fun TransactionDetailScreen(
                     state.fieldError?.let { error ->
                         Spacer(modifier = Modifier.height(PamSpacing.xs))
                         NoticeBanner(text = stringResource(fieldErrorRes(error)))
-                    }
-                    Spacer(modifier = Modifier.height(PamSpacing.xs))
-                    DynamicFieldsEditor(
-                        fields = state.attributeFields,
-                        onFieldsChange = viewModel::setAttributeFields,
-                        enabled = !state.isBusy,
-                    )
-                    state.attributeRule?.let { rule ->
-                        Spacer(modifier = Modifier.height(PamSpacing.xs))
-                        NoticeBanner(text = stringResource(dynamicFieldRuleRes(rule)))
                     }
                     if (state.hasUnsavedChanges) {
                         Spacer(modifier = Modifier.height(PamSpacing.xs))
@@ -353,28 +270,6 @@ fun TransactionDetailScreen(
                     style = PillButtonStyle.Secondary,
                     loading = state.isBusy,
                     modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            GlassCard(modifier = Modifier.fillMaxWidth(), radius = PamRadius.xl) {
-                EyebrowText(text = stringResource(R.string.detail_audit_eyebrow))
-                Spacer(modifier = Modifier.height(PamSpacing.xs))
-                KeyValueRow(
-                    label = stringResource(R.string.detail_created_at),
-                    value = PamDateFormat.dateTime(transaction.createdAt),
-                )
-                KeyValueRow(
-                    label = stringResource(R.string.detail_updated_at),
-                    value = PamDateFormat.dateTime(transaction.updatedAt),
-                )
-                KeyValueRow(
-                    label = stringResource(R.string.detail_revision),
-                    value = transaction.revision.toString(),
-                )
-                KeyValueRow(
-                    label = stringResource(R.string.detail_category_updated),
-                    value = transaction.categoryUpdatedAt?.let { PamDateFormat.dateTime(it) }
-                        ?: stringResource(R.string.detail_never_edited),
                 )
             }
         }
@@ -475,9 +370,8 @@ fun TransactionDetailScreen(
 }
 
 /**
- * Stitch amount hero: white 24 dp card, source chip, 32/700 tabular amount, 18/700 title and the
- * small provenance caption. Extra status chips wrap under the source chip without moving the
- * amount baseline.
+ * Stitch amount hero: white 24 dp card, source chip, 32/700 tabular amount and 18/700 title.
+ * Extra status chips wrap under the source chip without moving the amount baseline.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -485,7 +379,6 @@ private fun AmountHeroCard(
     sourceLabel: String,
     amount: String,
     title: String,
-    provenance: String,
     chips: @Composable () -> Unit,
 ) {
     GlassCard(
@@ -512,12 +405,6 @@ private fun AmountHeroCard(
             text = title,
             style = TitleL,
             color = OnInk,
-        )
-        Spacer(modifier = Modifier.height(PamSpacing.xxs))
-        Text(
-            text = provenance,
-            style = BodyS,
-            color = OnInkMuted,
         )
     }
 }
@@ -684,12 +571,3 @@ private fun fieldErrorRes(error: TransactionFieldError): Int = when (error) {
     TransactionFieldError.MERCHANT_TOO_LONG -> R.string.detail_merchant_too_long
     TransactionFieldError.NOTE_TOO_LONG -> R.string.detail_note_too_long
 }
-
-private fun originLabelRes(transaction: Transaction): Int = when {
-    transaction.isManual -> R.string.status_manual
-    transaction.categoryOrigin == com.pam.recap.domain.model.CategoryOrigin.USER -> R.string.origin_user
-    transaction.categoryOrigin == com.pam.recap.domain.model.CategoryOrigin.LLM -> R.string.origin_llm
-    else -> R.string.origin_rule
-}
-
-private const val FINGERPRINT_PREVIEW = 10

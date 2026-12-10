@@ -168,6 +168,8 @@ class AccountLifecycleCancellationTest {
             ownerId: String,
             password: String,
             confirmation: String,
+            googleIdToken: String?,
+            googleNonce: String?,
         ): Outcome<BackendDeletionAck> = Outcome.Failure(AppError.Configuration("unsupported"))
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -46,11 +47,17 @@ import com.pam.recap.ui.theme.PamSpacing
 @Composable
 fun DataDeletionScreen(
     onBack: () -> Unit,
-    onDeleted: () -> Unit,
+    /** R-08: a server receipt opens the public Status Penghapusan screen; null is device-only. */
+    onDeleted: (String?) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DataDeletionViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    // A 202 revokes the session, so the receipt — not the old screen — is the next surface.
+    LaunchedEffect(state.receipt) {
+        state.receipt?.let(onDeleted)
+    }
 
     PamScaffold(
         modifier = modifier,
@@ -111,23 +118,54 @@ fun DataDeletionScreen(
                 }
 
                 DeletionStep.Confirm -> {
+                    GlassCard(modifier = Modifier.fillMaxWidth()) {
+                        EyebrowText(text = stringResource(R.string.deletion_permanent_title))
+                        Spacer(modifier = Modifier.height(PamSpacing.xxs))
+                        Text(
+                            text = stringResource(R.string.deletion_permanent_body),
+                            style = BodyM,
+                            color = OnInkMuted,
+                        )
+                    }
                     Text(
-                        text = stringResource(R.string.deletion_reauth_done),
+                        text = stringResource(R.string.deletion_type_prompt),
                         style = BodyM,
                         color = OnInkMuted,
                     )
                     OutlinedTextField(
-                        value = state.serverPassword,
-                        onValueChange = viewModel::onServerPasswordChange,
-                        label = { Text(stringResource(R.string.deletion_password_label)) },
-                        visualTransformation = PasswordVisualTransformation(),
+                        value = state.confirmationInput,
+                        onValueChange = viewModel::onConfirmationChange,
+                        label = { Text(stringResource(R.string.deletion_type_label)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (state.reauthWithGoogle) {
+                        Text(
+                            text = stringResource(R.string.deletion_google_reauth),
+                            style = BodyM,
+                            color = OnInkMuted,
+                        )
+                    } else {
+                        OutlinedTextField(
+                            value = state.serverPassword,
+                            onValueChange = viewModel::onServerPasswordChange,
+                            label = { Text(stringResource(R.string.deletion_password_label)) },
+                            visualTransformation = PasswordVisualTransformation(),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                     PillButton(
-                        text = stringResource(R.string.deletion_confirm),
+                        text = stringResource(
+                            if (state.reauthWithGoogle) {
+                                R.string.deletion_confirm_google
+                            } else {
+                                R.string.deletion_confirm
+                            },
+                        ),
                         onClick = viewModel::confirmDeletion,
-                        enabled = state.serverPassword.isNotBlank(),
+                        enabled = state.confirmationMatches &&
+                            (state.reauthWithGoogle || state.serverPassword.isNotBlank()),
                         loading = state.isBusy,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -141,7 +179,13 @@ fun DataDeletionScreen(
 
                 DeletionStep.Done -> {
                     NoticeBanner(
-                        text = stringResource(R.string.deletion_done),
+                        text = stringResource(
+                            if (state.deviceOnly) {
+                                R.string.deletion_done
+                            } else {
+                                R.string.deletion_requested
+                            },
+                        ),
                         tone = MoneyTone.Income,
                         icon = Icons.Rounded.CheckCircle,
                     )
@@ -155,8 +199,10 @@ fun DataDeletionScreen(
                         )
                     }
                     PillButton(
-                        text = stringResource(R.string.action_close),
-                        onClick = onDeleted,
+                        text = stringResource(
+                            if (state.receipt != null) R.string.deletion_open_status else R.string.action_close,
+                        ),
+                        onClick = { onDeleted(state.receipt) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

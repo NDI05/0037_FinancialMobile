@@ -166,13 +166,13 @@ class MainActivity : ComponentActivity() {
      * are exposed through [PamPendingNavigation] for the Lead to collect in `PamNavHost`.
      */
     private fun readSurfaceIntent(intent: Intent?) {
+        // The widget scope rides both in extras and in the intent data URI; readTap prefers the
+        // extras and falls back to the URI, so a rebuilt cold-launch intent keeps its bank/month.
+        val widgetTap = WidgetIntents.readTap(intent)
         val action = intent?.action ?: return
-        val widgetAction = action == WidgetIntents.ACTION_OPEN_OVERVIEW
         val singleAction = action == TransactionNotificationIntents.ACTION_OPEN_TRANSACTION
         val groupAction = action == TransactionNotificationIntents.ACTION_OPEN_TRANSACTIONS
-        if (!widgetAction && !singleAction && !groupAction) return
-        val bank = intent.getStringExtra(WidgetIntents.EXTRA_BANK)
-        val monthId = intent.getStringExtra(WidgetIntents.EXTRA_MONTH)
+        if (widgetTap == null && !singleAction && !groupAction) return
         val transactionId = intent.getStringExtra(TransactionNotificationIntents.EXTRA_TRANSACTION_ID)
         val transactionIds = intent
             .getStringExtra(TransactionNotificationIntents.EXTRA_TRANSACTION_IDS)
@@ -183,15 +183,24 @@ class MainActivity : ComponentActivity() {
         intent.action = null
 
         lifecycleScope.launch {
+            // A widget target reads no owner data, so it can be parked before the session is
+            // restored. PamNavHost holds it until the gate is Ready and clears it on a definitive
+            // signed-out state, which is exactly the owner-scope guard a cold launch needs.
+            if (widgetTap != null) {
+                PamPendingNavigation.emit(
+                    PamPendingTarget.Overview(
+                        bank = widgetTap.bank,
+                        monthId = widgetTap.monthId,
+                    ),
+                )
+                return@launch
+            }
             val session = sessions.current()
             if (session == null) {
                 PamPendingNavigation.emit(PamPendingTarget.SignIn)
                 return@launch
             }
             when {
-                widgetAction -> PamPendingNavigation.emit(
-                    PamPendingTarget.Overview(bank = bank, monthId = monthId),
-                )
                 groupAction -> PamPendingNavigation.emit(
                     PamPendingTarget.Transactions(transactionIds),
                 )

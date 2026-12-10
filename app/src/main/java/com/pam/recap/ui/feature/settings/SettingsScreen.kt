@@ -29,9 +29,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Label
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -91,13 +91,12 @@ import com.pam.recap.ui.util.appErrorRes
 
 /**
  * §8 Settings, Stitch "Pengaturan" layout: centered title, labelled sections in flat white cards.
- * Every control keeps its real behaviour — Gmail disconnect/link, AI consent visibility (decisions
- * are recorded on the consent surface, reachable from here), notification permission handling,
- * category navigation, widget pinning, privacy actions and sign out. No toggle is decorative.
+ * Every control keeps its real behaviour — Gmail disconnect/link, AI consent switches (R-05 removed
+ * the separate consent-history route from navigation), notification permission handling, category
+ * navigation, widget pinning, privacy actions and sign out. No toggle is decorative.
  */
 @Composable
 fun SettingsScreen(
-    onOpenConsentHistory: () -> Unit,
     onOpenCategories: () -> Unit,
     onOpenDeletion: () -> Unit,
     onSignedOut: () -> Unit,
@@ -105,6 +104,8 @@ fun SettingsScreen(
     onOpenBanks: () -> Unit = {},
     /** Opens the signed-in "Akun" editor (Google link state + Gmail shortcut). */
     onOpenAccount: () -> Unit = {},
+    /** R-08 follow-up: re-reads the stored deletion receipt without opening a new request. */
+    onOpenDeletionStatus: (ownerId: String) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -286,13 +287,6 @@ fun SettingsScreen(
                             viewModel.setConsent(ConsentPurpose.AI_PROCESSING, it)
                         },
                     )
-                    SectionDivider()
-                    LinkRow(
-                        icon = Icons.Rounded.Shield,
-                        title = stringResource(R.string.settings_consent_history),
-                        body = stringResource(R.string.settings_access_history_body),
-                        onClick = onOpenConsentHistory,
-                    )
                 }
             }
 
@@ -422,6 +416,38 @@ fun SettingsScreen(
                                 )
                             }
                             Chevron()
+                        }
+                    }
+
+                    if (state.hasDeletionReceipt) {
+                        // R-08 follow-up: read-only re-entry to the status screen that the 202 flow
+                        // used to make unreachable once the request finished or was withdrawn.
+                        SettingsCard(onClick = { onOpenDeletionStatus(state.ownerId) }) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.History,
+                                    contentDescription = null,
+                                    tint = OnInkMuted,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                                Spacer(Modifier.width(PamSpacing.sm))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.settings_deletion_status),
+                                        style = TitleM,
+                                        color = OnInk,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_deletion_status_body),
+                                        style = BodyS,
+                                        color = OnInkMuted,
+                                    )
+                                }
+                                Chevron()
+                            }
                         }
                     }
 

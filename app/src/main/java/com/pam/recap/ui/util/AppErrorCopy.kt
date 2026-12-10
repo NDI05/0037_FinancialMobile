@@ -55,6 +55,16 @@ fun appErrorRes(error: AppError): Int = when (error) {
             R.string.error_google_already_linked
         com.pam.recap.core.result.AppErrorRules.ACCOUNT_INACTIVE ->
             R.string.error_account_inactive
+        com.pam.recap.core.result.AppErrorRules.GOOGLE_EMAIL_UNVERIFIED ->
+            R.string.error_google_email_unverified
+        com.pam.recap.core.result.AppErrorRules.GOOGLE_SIGN_IN_REJECTED ->
+            R.string.error_google_sign_in_rejected
+        com.pam.recap.core.result.AppErrorRules.ONBOARDING_BANK_REQUIRED ->
+            R.string.error_onboarding_bank_required
+        com.pam.recap.core.result.AppErrorRules.INVALID_BANK_SELECTION ->
+            R.string.error_invalid_bank_selection
+        com.pam.recap.core.result.AppErrorRules.ONBOARDING_CONFLICT ->
+            R.string.error_onboarding_conflict
         else -> R.string.error_validation
     }
 

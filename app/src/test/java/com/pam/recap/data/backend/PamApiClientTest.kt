@@ -131,6 +131,82 @@ class PamApiClientTest {
     }
 
     @Test
+    fun `category enqueue and drain keep cached rows and terminal failures`() = runTest {
+        server.enqueue(json(200, """{"queued":1,"cached":4,"pending":2}"""))
+        server.enqueue(
+            json(
+                200,
+                """{"state":"drained","drained":2,"pending":1,"jobs":[
+                   {"id":"cj_1","transactionId":"tx_1","state":"FAILED",
+                    "reasonCode":"provider_error","errorCode":"category_provider_error"}]}""",
+            ),
+        )
+
+        val enqueued = client.enqueueCategoryJobs("u_1", listOf("tx_1")) as Outcome.Success
+        assertEquals(4, enqueued.value.cached)
+        val drained = client.drainCategoryQueue("u_1") as Outcome.Success
+        val failed = drained.value.jobs.single()
+        assertEquals("FAILED", failed.state)
+        assertEquals("category_provider_error", failed.errorCode)
+    }
+
+    @Test
+    fun `transaction search forwards every contract predicate including source`() = runTest {
+        server.enqueue(
+            json(
+                200,
+                """{"items":[],"nextCursor":null,"search":{"scanned":0,"truncated":false}}""",
+            ),
+        )
+
+        val result = client.searchTransactions(
+            ownerId = "u_1",
+            monthId = "2026-11",
+            query = "kopi",
+            categoryId = "cat_food",
+            direction = "DEBIT",
+            limit = 50,
+            cursor = null,
+            bankId = "b_mandiri",
+            source = "EMAIL",
+        ) as Outcome.Success
+
+        val request = server.takeRequest()
+        assertEquals(
+            "/v1/transactions?month=2026-11&limit=50&q=kopi&categoryId=cat_food&direction=DEBIT" +
+                "&bankId=b_mandiri&source=EMAIL",
+            request.path,
+        )
+        assertEquals(0, result.value.search?.scanned)
+    }
+
+    @Test
+    fun `transaction search sends the optional day inside the month query`() = runTest {
+        server.enqueue(
+            json(
+                200,
+                """{"items":[],"nextCursor":null,"search":{"scanned":0,"truncated":false}}""",
+            ),
+        )
+
+        client.searchTransactions(
+            ownerId = "u_1",
+            monthId = "2026-11",
+            query = "",
+            categoryId = null,
+            direction = null,
+            limit = 50,
+            cursor = null,
+            dayId = "2026-11-19",
+        ) as Outcome.Success
+
+        assertEquals(
+            "/v1/transactions?month=2026-11&day=2026-11-19&limit=50",
+            server.takeRequest().path,
+        )
+    }
+
+    @Test
     fun `gmail status maps a runtime disabled backend to its own rule`() = runTest {
         server.enqueue(
             json(503, """{"code":"gmail_disabled","message":"Gmail integration is not enabled"}"""),

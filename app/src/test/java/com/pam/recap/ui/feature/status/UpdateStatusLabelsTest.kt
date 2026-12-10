@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import com.pam.recap.R
@@ -15,7 +16,9 @@ import com.pam.recap.core.time.JakartaMonth
 import com.pam.recap.core.time.RetentionWindow
 import com.pam.recap.ui.components.UpdateStatusPill
 import com.pam.recap.ui.theme.PamTheme
+import com.pam.recap.ui.util.PamDateFormat
 import kotlin.time.Instant
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -104,6 +107,44 @@ class UpdateStatusLabelsTest {
     }
 
     @Test
+    fun `a hosted build hides the stale legacy failure from the pill`() {
+        val legacy = UpdateStatusUi(
+            headline = UpdateHeadline.NEEDS_ATTENTION,
+            attention = listOf(
+                AttentionItem("watermark_unavailable", AttentionItem.Scope.TRANSACTIONS),
+            ),
+            syncError = AppError.Network("io"),
+        )
+
+        setPill(legacy.forHostedGmail(hosted = true))
+
+        compose.onNodeWithContentDescription(spoken(R.string.update_status_indicator_idle))
+            .assertExists()
+        compose.onNodeWithContentDescription(
+            context.getString(R.string.update_status_indicator_attention),
+            substring = true,
+        ).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a hosted build still surfaces a real category failure in the pill`() {
+        val legacy = UpdateStatusUi(
+            headline = UpdateHeadline.NEEDS_ATTENTION,
+            attention = listOf(
+                AttentionItem("watermark_unavailable", AttentionItem.Scope.TRANSACTIONS),
+                AttentionItem("category_unavailable", AttentionItem.Scope.CATEGORIES),
+            ),
+        )
+
+        setPill(legacy.forHostedGmail(hosted = true))
+
+        compose.onNodeWithContentDescription(
+            spoken(R.string.update_status_indicator_attention),
+            substring = true,
+        ).assertExists()
+    }
+
+    @Test
     fun `the status sheet has one retry action for a failed run`() {
         compose.setContent {
             PamTheme {
@@ -122,6 +163,133 @@ class UpdateStatusLabelsTest {
 
         compose.onNodeWithText(context.getString(R.string.update_status_sync_retry))
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun `a failed category drain shows category copy and a dedicated retry, not a gmail failure`() {
+        var retries = 0
+        compose.setContent {
+            PamTheme {
+                UpdateStatusSheet(
+                    status = UpdateStatusUi(
+                        headline = UpdateHeadline.NEEDS_ATTENTION,
+                        categoryPhase = com.pam.recap.domain.model.CategoryQueuePhase.NEEDS_ATTENTION,
+                        attention = listOf(
+                            AttentionItem("permission_required", AttentionItem.Scope.CATEGORIES),
+                        ),
+                    ),
+                    now = Instant.parse("2026-11-24T06:26:59Z"),
+                    onDismiss = {},
+                    onRetryCategories = { retries++ },
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+
+        val categoryLine = context.getString(
+            R.string.update_status_attention_categories,
+            context.getString(R.string.update_status_reason_category_permission),
+        )
+        compose.onNodeWithText(categoryLine).assertIsDisplayed()
+        compose.onNodeWithText(
+            context.getString(
+                R.string.update_status_attention_categories,
+                context.getString(R.string.update_status_reason_permission),
+            ),
+        ).assertDoesNotExist()
+
+        compose.onNodeWithText(context.getString(R.string.update_status_category_retry))
+            .assertIsDisplayed()
+            .performClick()
+        assertEquals(1, retries)
+    }
+
+    @Test
+    fun `the category action is an honest status check with the next due window`() {
+        val due = Instant.parse("2026-11-24T08:00:00Z")
+        compose.setContent {
+            PamTheme {
+                UpdateStatusSheet(
+                    status = UpdateStatusUi(
+                        headline = UpdateHeadline.NEEDS_ATTENTION,
+                        categoryPhase = com.pam.recap.domain.model.CategoryQueuePhase.WAITING,
+                        categoryNextDueAt = due,
+                        attention = listOf(
+                            AttentionItem("budget_exhausted", AttentionItem.Scope.CATEGORIES),
+                        ),
+                    ),
+                    now = Instant.parse("2026-11-24T06:26:59Z"),
+                    onDismiss = {},
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+
+        compose.onNodeWithText(context.getString(R.string.update_status_category_retry))
+            .assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.update_status_category_retry_hint))
+            .assertIsDisplayed()
+        compose.onNodeWithText(
+            context.getString(
+                R.string.update_status_category_next_due,
+                PamDateFormat.time(due),
+            ),
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a past next due is not shown as a scheduled category round`() {
+        val due = Instant.parse("2026-11-24T05:00:00Z")
+        compose.setContent {
+            PamTheme {
+                UpdateStatusSheet(
+                    status = UpdateStatusUi(
+                        headline = UpdateHeadline.NEEDS_ATTENTION,
+                        categoryPhase = com.pam.recap.domain.model.CategoryQueuePhase.NEEDS_ATTENTION,
+                        categoryNextDueAt = due,
+                        attention = listOf(
+                            AttentionItem("network", AttentionItem.Scope.CATEGORIES),
+                        ),
+                    ),
+                    now = Instant.parse("2026-11-24T06:26:59Z"),
+                    onDismiss = {},
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+
+        compose.onNodeWithText(
+            context.getString(
+                R.string.update_status_category_next_due,
+                PamDateFormat.time(due),
+            ),
+        ).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a transaction failure does not offer the category retry`() {
+        compose.setContent {
+            PamTheme {
+                UpdateStatusSheet(
+                    status = UpdateStatusUi(
+                        headline = UpdateHeadline.NEEDS_ATTENTION,
+                        attention = listOf(
+                            AttentionItem("permission_required", AttentionItem.Scope.TRANSACTIONS),
+                        ),
+                    ),
+                    now = Instant.parse("2026-11-24T06:26:59Z"),
+                    onDismiss = {},
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+
+        compose.onNodeWithText(context.getString(R.string.update_status_category_retry))
+            .assertDoesNotExist()
     }
 
     @Test

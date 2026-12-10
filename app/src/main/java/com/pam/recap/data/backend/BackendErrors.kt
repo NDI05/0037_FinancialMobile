@@ -12,7 +12,15 @@ import kotlinx.serialization.Serializable
 internal data class BackendErrorBody(
     val code: String? = null,
     val message: String? = null,
-)
+    /**
+     * Category budget exhaustion uses the contract's `{error, jobs}` body instead of the standard
+     * `{code, message}` envelope. Treating it as a missing code downgraded it to generic
+     * `rate_limited`, which hid the budget message from the user.
+     */
+    val error: String? = null,
+) {
+    val machineCode: String? get() = code ?: error
+}
 
 internal object BackendErrorCodes {
     const val CONSENT_REQUIRED = "consent_required"

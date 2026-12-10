@@ -62,6 +62,20 @@ class ServerFinanceRepositoryImplTest {
     }
 
     @Test
+    fun `category attributes keep numeric audit fields as text and keep the revision`() = runTest {
+        server.enqueue(
+            json(
+                """{"categories":[{"id":"cat_custom","code":"custom","label":"Kustom","kind":"EXPENSE",
+                   "revision":3,"attributes":{"principalMinor":17500000,"note":"synthetic"}}]}""",
+            ),
+        )
+        val category = (repo.categories("u_1") as Outcome.Success).value.single()
+        assertEquals("17500000", category.attributes["principalMinor"])
+        assertEquals("synthetic", category.attributes["note"])
+        assertEquals(3, category.revision)
+    }
+
+    @Test
     fun `transaction list and detail retain server identity`() = runTest {
         server.enqueue(json("""{"items":[${TRANSACTION}],"nextCursor":null}"""))
         server.enqueue(json(TRANSACTION))
@@ -177,7 +191,24 @@ class ServerFinanceRepositoryImplTest {
     }
 
     @Test
-    fun `a non-string transaction attribute is a protocol failure, not a silent drop`() = runTest {
+    fun `numeric Gmail audit attributes are preserved as text`() = runTest {
+        server.enqueue(
+            json(
+                withAttributes(
+                    TRANSACTION,
+                    """{"amountBasis":"TOTAL","principalMinor":17500000,"feeMinor":2500,"totalMinor":17502500}""",
+                ),
+            ),
+        )
+        val transaction = (repo.get("u_1", "tx_1") as Outcome.Success).value
+        assertEquals("TOTAL", transaction.attributes["amountBasis"])
+        assertEquals("17500000", transaction.attributes["principalMinor"])
+        assertEquals("2500", transaction.attributes["feeMinor"])
+        assertEquals("17502500", transaction.attributes["totalMinor"])
+    }
+
+    @Test
+    fun `a nested transaction attribute is a protocol failure, not a silent drop`() = runTest {
         server.enqueue(json(withAttributes(TRANSACTION, """{"tags":["makan"]}""")))
         val result = repo.get("u_1", "tx_1")
         assertTrue(result is Outcome.Failure)

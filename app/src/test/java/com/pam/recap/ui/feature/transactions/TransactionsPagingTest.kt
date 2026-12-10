@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.pam.recap.core.result.AppError
 import com.pam.recap.core.result.Outcome
 import com.pam.recap.core.time.JakartaMonth
+import com.pam.recap.domain.model.Category
 import com.pam.recap.domain.repository.ServerTransactionPage
 import com.pam.recap.domain.usecase.ResolveInitialMonthUseCase
 import com.pam.recap.testing.FakeSessionRepository
@@ -314,6 +315,35 @@ class TransactionsPagingTest {
         assertEquals("u_other", server.searchCalls.last().ownerId)
         // The old cursor belonged to the previous owner and must not be reused.
         assertEquals(null, server.searchCalls.last().cursor)
+    }
+
+    @Test
+    fun `a category list failure surfaces the network error instead of not found`() = runTest {
+        val server = RecordingServerFinanceRepository()
+        server.pageProvider = { page(pageOne, null) }
+        server.categoriesOutcome = Outcome.Failure(AppError.Network("backend_unreachable"))
+        val vm = viewModel(server)
+        vm.state.first { it.items.size == 50 }
+
+        vm.selectCategory(Category.FOOD)
+
+        val failed = vm.state.first { it.category == Category.FOOD && it.error != null }
+        assertEquals(AppError.Network("backend_unreachable"), failed.error)
+        // The filter must not turn into a server query with a guessed id.
+        assertEquals(1, server.searchCalls.size)
+    }
+
+    @Test
+    fun `a category missing from the server list still says the filter is unavailable`() = runTest {
+        val server = RecordingServerFinanceRepository()
+        server.pageProvider = { page(pageOne, null) }
+        val vm = viewModel(server)
+        vm.state.first { it.items.size == 50 }
+
+        vm.selectCategory(Category.HEALTH)
+
+        val failed = vm.state.first { it.category == Category.HEALTH && it.error != null }
+        assertEquals(AppError.NotFound("server_category_filter_unavailable"), failed.error)
     }
 
     @Test

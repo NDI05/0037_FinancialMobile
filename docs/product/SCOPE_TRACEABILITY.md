@@ -141,7 +141,7 @@ sitasi metrik). Tambahan operasional: amount `> 0` dan `≤ 1e15` minor; IDR-onl
 | NFR-06/07 | Target performa diukur pada dataset cloud yang ditentukan; angka dikunci sebelum test |
 | NFR-10/11 | Tidak ada pergerakan uang; zero≠empty≠partial≠failed |
 | NFR-13/19 | Teks provider/email = data; allowlist payload di backend |
-| NFR-15/16 | Retensi 24 bulan; AES-GCM payload + field sensitif; Keystore untuk token/file key |
+| NFR-15/16 | Retensi jendela setahun bergulir; AES-GCM payload + field sensitif; Keystore untuk token/file key |
 | NFR-17 | Setiap query memfilter owner; diuji dua akun |
 | NFR-18 | Log tanpa body/email/nominal/merchant/token/path |
 | NFR-21 | Impor atomik/idempoten per batch |

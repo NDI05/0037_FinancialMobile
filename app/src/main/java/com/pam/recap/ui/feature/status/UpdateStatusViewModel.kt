@@ -8,11 +8,13 @@ import com.pam.recap.core.result.Outcome
 import com.pam.recap.core.time.ClockProvider
 import com.pam.recap.core.time.JakartaMonth
 import com.pam.recap.core.time.RetentionWindow
+import com.pam.recap.domain.model.CategoryQueuePhase
 import com.pam.recap.domain.model.GmailLinkStatus
 import com.pam.recap.domain.model.GmailSyncState
 import com.pam.recap.domain.repository.GmailLinkRepository
 import com.pam.recap.domain.repository.NetworkMonitor
 import com.pam.recap.domain.repository.SessionRepository
+import com.pam.recap.domain.usecase.AutoCategoryUseCase
 import com.pam.recap.domain.usecase.CategoryStatusHolder
 import com.pam.recap.domain.usecase.ResolveInitialMonthUseCase
 import com.pam.recap.domain.usecase.SyncSessionCoordinator
@@ -55,6 +57,8 @@ class UpdateStatusViewModel @Inject constructor(
     resolveInitialMonth: ResolveInitialMonthUseCase,
     private val coordinator: SyncSessionCoordinator,
     private val gmail: GmailLinkRepository,
+    /** Optional so legacy status tests keep constructing the view model without a backend. */
+    private val categories: AutoCategoryUseCase? = null,
 ) : ViewModel() {
 
     /**
@@ -72,12 +76,23 @@ class UpdateStatusViewModel @Inject constructor(
     private var pollJob: Job? = null
     private var refreshing = false
 
+    /**
+     * True when the backend owns Gmail (contract §9). The legacy device pipeline is cancelled in
+     * that mode, so its persisted cursor errors are historical and must not drive the top-bar pill.
+     */
+    val hostedGmail: Boolean get() = gmail.isEnabled
+
     init {
         viewModelScope.launch {
+            var firstSession = true
+            var previousOwner: String? = null
             sessions.observe()
                 .map { it?.ownerId }
                 .distinctUntilChanged()
                 .collect { ownerId ->
+                    val ownerChanged = !firstSession && ownerId != previousOwner
+                    firstSession = false
+                    previousOwner = ownerId
                     month.value = if (ownerId == null) null else {
                         // Never offer a period outside the rolling year the server serves; a stale
                         // local month would only come back as `outside_retention`.
@@ -85,6 +100,15 @@ class UpdateStatusViewModel @Inject constructor(
                             runCatching { resolveInitialMonth(ownerId) }
                                 .getOrElse { clock.currentMonth() },
                         )
+                    }
+                    // The shell outlives the login screen: a session restored (or replaced) after
+                    // mount must load the server projection instead of leaving the legacy view.
+                    if (ownerChanged) {
+                        if (ownerId == null) {
+                            _serverSync.value = GmailServerSyncUi.Hidden
+                        } else {
+                            refreshServerSync()
+                        }
                     }
                 }
         }
@@ -111,6 +135,25 @@ class UpdateStatusViewModel @Inject constructor(
         if (last != null && now - last < MANUAL_REQUEST_GAP) return
         lastManualRequestAt = now
         coordinator.requestSync(month.value)
+    }
+
+    /**
+     * Retries only the category queue. The server still owns the batch, interval and budget; this
+     * tap just offers the same candidates again after a failed window. It is deliberately separate
+     * from [syncNow] so a category problem never re-runs the Gmail fetch.
+     *
+     * Honest semantics: this is a queue read/re-queue, not a forced provider run. The manual
+     * `classifyAll` sweep (the Transactions FAB) is the only path that bypasses the drain window.
+     * The sheet labels this "Periksa status kategori" so the owner is not promised an instant
+     * retry; whether the owner wants the same reset path here is an open product decision.
+     */
+    fun retryCategories() {
+        if (state.value.categoryPhase == CategoryQueuePhase.RUNNING) return
+        viewModelScope.launch {
+            val ownerId = sessions.current()?.ownerId ?: return@launch
+            // The holder owns the outcome; a thrown provider error must not crash the sheet.
+            runCatching { categories?.runIfConnected(ownerId) }
+        }
     }
 
     /**

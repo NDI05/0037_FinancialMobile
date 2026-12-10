@@ -14,6 +14,7 @@ import com.pam.recap.core.security.WrappedSecretStore
 import com.pam.recap.core.time.ClockProvider
 import com.pam.recap.domain.model.GoogleNonce
 import com.pam.recap.domain.model.GoogleSignInSession
+import com.pam.recap.domain.model.SessionProfile
 import com.pam.recap.domain.repository.BackendSessionRepository
 import com.pam.recap.domain.repository.BankSelection
 import com.pam.recap.domain.repository.SessionRepository
@@ -316,7 +317,7 @@ class BackendSessionRepositoryImpl @Inject constructor(
                         json.decodeFromString(GoogleNonceResponse.serializer(), call.payload)
                     }.getOrNull()
                     if (body == null || body.nonce.isBlank()) {
-                        Outcome.Failure(AppError.Network("backend_invalid_response"))
+                        Outcome.Failure(AppError.Parsing("backend_invalid_response"))
                     } else {
                         Outcome.Success(
                             GoogleNonce(
@@ -327,6 +328,7 @@ class BackendSessionRepositoryImpl @Inject constructor(
                         )
                     }
                 }
+                429 -> Outcome.Failure(AppError.RateLimited(call.errorCode))
                 503 -> Outcome.Failure(AppError.Configuration(AppErrorRules.GOOGLE_SSO_DISABLED))
                 else -> Outcome.Failure(AppError.Network("backend_${call.code}"))
             }
@@ -356,7 +358,7 @@ class BackendSessionRepositoryImpl @Inject constructor(
                     }.getOrNull()
                     val email = session?.user?.email?.trim()?.takeIf { it.isNotEmpty() }
                     if (session == null || email == null) {
-                        Outcome.Failure(AppError.Network("backend_invalid_response"))
+                        Outcome.Failure(AppError.Parsing("backend_invalid_response"))
                     } else if (!commitLogin(
                             attemptGeneration,
                             StoredSession(
@@ -387,17 +389,31 @@ class BackendSessionRepositoryImpl @Inject constructor(
                         )
                     }
                 }
-                401 -> Outcome.Failure(
-                    if (call.errorCode == AppErrorRules.GOOGLE_INVALID_TOKEN) {
-                        AppError.Validation(AppErrorRules.GOOGLE_INVALID_TOKEN)
-                    } else {
-                        AppError.Unauthorized("backend_401")
-                    },
+                // The auth endpoint answers 401 with google_invalid_token. Any other 401 on this
+                // anonymous exchange is still a rejected Google proof, not an expired PAM session,
+                // so the entry screen must offer "try again", never "reconnect Gmail".
+                400, 401 -> Outcome.Failure(
+                    AppError.Validation(AppErrorRules.GOOGLE_INVALID_TOKEN),
+                )
+                403 -> Outcome.Failure(
+                    AppError.Validation(
+                        when (call.errorCode) {
+                            AppErrorRules.ACCOUNT_INACTIVE -> AppErrorRules.ACCOUNT_INACTIVE
+                            AppErrorRules.GOOGLE_EMAIL_UNVERIFIED ->
+                                AppErrorRules.GOOGLE_EMAIL_UNVERIFIED
+                            else -> AppErrorRules.GOOGLE_SIGN_IN_REJECTED
+                        },
+                    ),
                 )
                 409 -> Outcome.Failure(
-                    AppError.Validation(AppErrorRules.GOOGLE_IDENTITY_NOT_LINKED),
+                    AppError.Validation(
+                        when (call.errorCode) {
+                            AppErrorRules.GOOGLE_IDENTITY_CONFLICT ->
+                                AppErrorRules.GOOGLE_IDENTITY_CONFLICT
+                            else -> AppErrorRules.GOOGLE_IDENTITY_NOT_LINKED
+                        },
+                    ),
                 )
-                403 -> Outcome.Failure(AppError.Validation(AppErrorRules.ACCOUNT_INACTIVE))
                 429 -> Outcome.Failure(AppError.RateLimited(call.errorCode))
                 503 -> Outcome.Failure(AppError.Configuration(AppErrorRules.GOOGLE_SSO_DISABLED))
                 else -> Outcome.Failure(AppError.Network("backend_${call.code}"))
@@ -408,9 +424,10 @@ class BackendSessionRepositoryImpl @Inject constructor(
     override suspend fun completeOnboarding(
         ownerId: String,
         selections: List<BankSelection>,
+        gmailChoice: String?,
     ): Outcome<Unit> {
         if (selections.isEmpty()) {
-            return Outcome.Failure(AppError.Validation("onboarding_bank_required"))
+            return Outcome.Failure(AppError.Validation(AppErrorRules.ONBOARDING_BANK_REQUIRED))
         }
         val endpoint = config.endpoint("/v1/onboarding/complete")
             ?: return Outcome.Failure(AppError.Configuration(BACKEND_NOT_CONFIGURED))
@@ -427,6 +444,7 @@ class BackendSessionRepositoryImpl @Inject constructor(
                         is BankSelection.Custom -> OnboardingBankBody(customName = selection.customName)
                     }
                 },
+                gmailChoice = gmailChoice,
             ),
         )
         val attemptGeneration = generation.get()
@@ -461,10 +479,22 @@ class BackendSessionRepositoryImpl @Inject constructor(
                     }
                 }
                 400 -> Outcome.Failure(
-                    AppError.Validation(call.errorCode ?: "invalid_bank_selection"),
+                    AppError.Validation(
+                        when (call.errorCode) {
+                            AppErrorRules.ONBOARDING_BANK_REQUIRED ->
+                                AppErrorRules.ONBOARDING_BANK_REQUIRED
+                            else -> AppErrorRules.INVALID_BANK_SELECTION
+                        },
+                    ),
                 )
                 401 -> Outcome.Failure(AppError.Unauthorized("backend_401"))
-                409 -> Outcome.Failure(AppError.Validation("onboarding_conflict"))
+                403 -> Outcome.Failure(AppError.Unauthorized("backend_403"))
+                // The server answers 404 when the onboarding session no longer exists. Retrying
+                // Daftar on it can never succeed, so it is treated like a dead session.
+                404 -> Outcome.Failure(AppError.Unauthorized("backend_404"))
+                409 -> Outcome.Failure(
+                    AppError.Validation(AppErrorRules.ONBOARDING_CONFLICT),
+                )
                 429 -> Outcome.Failure(AppError.RateLimited(call.errorCode))
                 else -> Outcome.Failure(AppError.Network("backend_${call.code}"))
             }
@@ -539,6 +569,46 @@ class BackendSessionRepositoryImpl @Inject constructor(
     }
 
     /**
+     * `GET /v1/me`: the splash gate's authority on scope and Daftar state (FR-01/FR-81/FR-82).
+     * A 401/403/404 is a dead session and is surfaced as `Unauthorized` so the gate can sign out;
+     * transport failures stay `Network` and must keep the cached session usable offline.
+     */
+    override suspend fun me(ownerId: String): Outcome<SessionProfile> {
+        val endpoint = config.endpoint("/v1/me")
+            ?: return Outcome.Failure(AppError.Configuration(BACKEND_NOT_CONFIGURED))
+        val bearer = when (val tokenResult = token(ownerId)) {
+            is Outcome.Failure -> return tokenResult
+            is Outcome.Success -> tokenResult.value
+        }
+        return withContext(ioDispatcher) {
+            val call = call("GET", endpoint, null, bearer)
+                ?: return@withContext Outcome.Failure(AppError.Network("backend_unreachable"))
+            when (call.code) {
+                200 -> {
+                    val body = runCatching {
+                        json.decodeFromString(MeResponse.serializer(), call.payload)
+                    }.getOrNull()
+                    if (body == null) {
+                        Outcome.Failure(AppError.Network("backend_invalid_response"))
+                    } else {
+                        Outcome.Success(
+                            SessionProfile(
+                                sessionScope = body.sessionScope,
+                                registrationRequired = body.registrationRequired ?: false,
+                                googleLinked = body.googleLinked ?: false,
+                                bankCount = body.bankCount ?: 0,
+                                deletionInProgress = body.deletionInProgress ?: false,
+                            ),
+                        )
+                    }
+                }
+                401, 403, 404 -> Outcome.Failure(AppError.Unauthorized("backend_${call.code}"))
+                else -> Outcome.Failure(AppError.Network("backend_${call.code}"))
+            }
+        }
+    }
+
+    /**
      * One request with an optional bearer token. The response is reduced to a status plus an
      * optional machine code; bodies are never logged.
      */
@@ -600,7 +670,7 @@ class BackendSessionRepositoryImpl @Inject constructor(
 
     private fun errorCode(body: String?): String? = body
         ?.let { runCatching { json.decodeFromString(BackendErrorBody.serializer(), it) }.getOrNull() }
-        ?.code
+        ?.machineCode
 
     private fun readCached(): StoredSession? {
         val wrapped = prefs.getString(KEY_SESSION, null) ?: return null
@@ -689,7 +759,10 @@ class BackendSessionRepositoryImpl @Inject constructor(
     )
 
     @Serializable
-    private data class OnboardingCompleteBody(val banks: List<OnboardingBankBody>)
+    private data class OnboardingCompleteBody(
+        val banks: List<OnboardingBankBody>,
+        val gmailChoice: String? = null,
+    )
 
     @Serializable
     private data class OnboardingCompleteResponse(
@@ -710,6 +783,15 @@ class BackendSessionRepositoryImpl @Inject constructor(
     @Serializable
     private data class MeGoogleFlag(
         @SerialName("googleLinked") val googleLinked: Boolean? = null,
+    )
+
+    @Serializable
+    private data class MeResponse(
+        val sessionScope: String? = null,
+        val registrationRequired: Boolean? = null,
+        val googleLinked: Boolean? = null,
+        val bankCount: Int? = null,
+        val deletionInProgress: Boolean? = null,
     )
 
     @Serializable

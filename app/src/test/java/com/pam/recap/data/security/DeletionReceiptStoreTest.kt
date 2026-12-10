@@ -7,7 +7,6 @@ import com.pam.recap.core.security.WrappedSecretStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,7 +35,15 @@ class DeletionReceiptStoreTest {
         assertEquals("receipt-canary-123", restarted.read("u_1"))
         restarted.clear("u_1")
         assertNull(restarted.read("u_1"))
-        assertTrue(prefs.all.isEmpty())
+        // R-08: the last receipt survives owner-scoped cleanup so the public status screen can be
+        // reopened after the session is revoked; only clearLast() removes it.
+        assertEquals("receipt-canary-123", restarted.readLast())
+        restarted.clearLast()
+        assertNull(restarted.readLast())
+        assertNull(restarted.readLastOwner())
+        // The account-last-used marker is device provenance recorded by the session gate, not by
+        // saving a receipt; this store alone must not invent one.
+        assertNull(restarted.readActiveOwner())
     }
 
     private class XorStore : WrappedSecretStore {

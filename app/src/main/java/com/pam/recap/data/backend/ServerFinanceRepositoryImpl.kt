@@ -35,6 +35,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.math.roundToInt
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Instant
@@ -116,7 +117,7 @@ class ServerFinanceRepositoryImpl @Inject constructor(
         kind = kind,
         isBuiltin = isBuiltin,
         color = color,
-        attributes = attributes.orEmpty(),
+        attributes = attributes.toStringAttributes(),
         revision = revision,
     )
 
@@ -182,9 +183,20 @@ class ServerFinanceRepositoryImpl @Inject constructor(
         limit: Int,
         cursor: String?,
         bankId: String?,
+        source: String?,
+        day: LocalDate?,
     ): Outcome<ServerTransactionPage> = when (
         val result = api.searchTransactions(
-            ownerId, month.id(), query, categoryId, direction, limit, cursor, bankId,
+            ownerId,
+            month.id(),
+            query,
+            categoryId,
+            direction,
+            limit,
+            cursor,
+            bankId,
+            source,
+            dayId = day?.toString(),
         )
     ) {
         is Outcome.Success -> wireMap {
@@ -324,18 +336,27 @@ class ServerFinanceRepositoryImpl @Inject constructor(
         ownerId: String,
         transactionIds: List<String>,
     ): Outcome<CategoryEnqueueResult> = when (val result = api.enqueueCategoryJobs(ownerId, transactionIds)) {
-        is Outcome.Success -> Outcome.Success(CategoryEnqueueResult(result.value.queued, result.value.pending))
+        is Outcome.Success -> Outcome.Success(CategoryEnqueueResult(
+            queued = result.value.queued,
+            pending = result.value.pending,
+            cached = result.value.cached,
+        ))
         is Outcome.Failure -> result
     }
 
     override suspend fun drainCategories(ownerId: String): Outcome<CategoryDrainResult> =
         when (val result = api.drainCategoryQueue(ownerId)) {
-            is Outcome.Success -> Outcome.Success(CategoryDrainResult(
-                state = result.value.state,
-                drained = result.value.drained,
-                pending = result.value.pending,
-                nextDueAt = result.value.nextDueAt?.let { runCatching { Instant.parse(it) }.getOrNull() },
-            ))
+            is Outcome.Success -> {
+                val failed = result.value.jobs.filter { it.state == "FAILED" }
+                Outcome.Success(CategoryDrainResult(
+                    state = result.value.state,
+                    drained = result.value.drained,
+                    pending = result.value.pending,
+                    nextDueAt = result.value.nextDueAt?.let { runCatching { Instant.parse(it) }.getOrNull() },
+                    failed = failed.size,
+                    failureCode = failed.firstOrNull()?.errorCode,
+                ))
+            }
             is Outcome.Failure -> result
         }
 
@@ -448,16 +469,18 @@ class ServerFinanceRepositoryImpl @Inject constructor(
 
     /**
      * S3 attributes are a flat string map on the Android side, while the server stores a generic
-     * JSON object. A non-string value cannot be edited by the dynamic-field editor, so it is a
-     * protocol failure for this client rather than being silently dropped: the row is surfaced as
-     * `backend_invalid_response` and never written back with the unknown value erased.
+     * JSON object. The Gmail importer legitimately writes numeric audit fields (`principalMinor`,
+     * `feeMinor`, `totalMinor`) next to strings, so every JSON primitive is preserved as its
+     * literal text. A nested object/array still cannot be edited by the dynamic-field editor; that
+     * remains a protocol failure for this client rather than being silently dropped, and the row is
+     * surfaced as `backend_invalid_response` instead of being written back with the value erased.
      */
     private fun JsonObject?.toStringAttributes(): Map<String, String> {
         if (this == null) return emptyMap()
         return entries.associate { (key, value) ->
-            val text = value as? JsonPrimitive
-            require(text != null && text.isString) { "attribute $key is not a string" }
-            key to text.content
+            val primitive = value as? JsonPrimitive
+            require(primitive != null) { "attribute $key is not a primitive" }
+            key to primitive.content
         }
     }
 

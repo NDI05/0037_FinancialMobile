@@ -1,7 +1,7 @@
-# Progres harian PAM
+# Progres harian Finance Mobile
 
-Pembaruan dokumentasi: **30 November 2026** · Zona waktu: **Asia/Jakarta (WIB)**.
-Branch aktif: `main` · lihat [indeks sprint](../sprints/README.md) untuk status dan langkah aktif.
+Pembaruan dokumentasi: **10 Desember 2026** · Zona waktu: **Asia/Jakarta (WIB)**.
+Penutupan Sprint 5 dicatat pada `main`. Lihat [indeks sprint](../sprints/README.md) untuk bukti dan tindak lanjut.
 Snapshot historis 27 November yang menjadi konteks entri lama: `feat/c2-android` pada `3b8a038`; [review PM ce56d9c](../reviews/PM_REVIEW_CE56D9C_SYNC_RECOVERY.md) menjadi dasar perbaikan P1 yang kemudian digabung (`f640f2e`, `329552b`) dan diuji ulang.
 
 [README utama](../../../README.md) · [Checkpoint detail](../sprints/DELIVERY_S2_S4_CHECKPOINT.md) ·
@@ -26,6 +26,10 @@ Dokumen sebelum repository tidak direkonstruksi tanpa bukti.
 
 | Tanggal (WIB) | Hasil / perubahan | Bukti dan tingkat verifikasi | Gate tersisa / tindak lanjut | Referensi commit |
 |---|---|---|---|---|
+| **10 Des 2026** | Pemilik menyetujui integrasi Android dan penutupan Sprint 5. PM menguji login Google dan penghapusan terisolasi, kuitansi dari layar masuk, serta FCM pada Xiaomi. | **PASS** untuk `PENDING` → `COMPLETED` pada SQLite skema 36. **PASS** untuk kuitansi `CANCELLED` dan tap FCM membuka Transaksi pada APK kandidat `7af3294c…`. Regresi Android **871 tes, 0 gagal**, lint 0 error, dan build debug menghasilkan APK dengan hash yang sama. | R-10 masuk rencana rilis berikutnya. Copy status, retensi cadangan, dan retry paksa dicatat sebagai tindak lanjut. | [Kode Android](https://github.com/NDI05/0037_FinancialMobile/commit/baf005dfeba94f963def929d0909d0195b77f07d) · [Bukti penutupan](../evidence/QA_SPRINT5_2026-12-09.md#penutupan-10-desember-2026) |
+| **9 Des 2026** | Kuitansi Android menambahkan state `CANCELLED`; rilis backend membawa `pam-api`+`pam-sweep`+`pam-privacy` dari satu SHA; privacy dan Gmail diverifikasi ulang; deploy UAT dijalankan; malamnya recovery live, pembatalan live, dan akses ulang kuitansi diverifikasi di Xiaomi. | **PASS lokal/perangkat + live UAT:** Android awal `012ad6c` (847 tes, APK `25323359…`); final `ddd9908`+`89bba97` menambahkan kartu Settings per-owner dan layar CANCELLED yang dapat dibuka ulang; 857 tes/0 gagal, lint 0 error/307 warning/1 hint, APK `17a6ceb3…` terpasang di Xiaomi `21061119AG` dengan data utuh. Backend kode `7a574f6`, docs `8e5a0b5`; `gofmt`/`vet`/`build` bersih, 452 tes Go PASS/0 FAIL/1 skip, harness 18/133. Host rilis `73bc085…`: schema 36 terverifikasi, tiga checksum cocok, sweep OFF. **Live:** cancel `CANCELLED` 15.45 WIB, `pending=0`, satu audit; recovery 26 transaksi pasca-4 Des (7 + 19 pada 5–9), 0 duplikat fingerprint, 0 job terbuka; 13 event/13 delivery `SENT`, 26/26 transaksi tepat satu event. Tiga email bank alami baru diimpor 19.25/19.40/20.43 WIB dan service FCM perangkat berjalan 20.44. | **BLOCKED:** screenshot/tap notifikasi FCM baru setelah APK final (notifikasi terhapus oleh install), uji `COMPLETED` dengan akun uji kosong + DB terisolasi + otorisasi sweep. **PENDING:** copy tombol status perlu diselaraskan; signed-out re-entry belum punya pintu UI. Merge/deploy baru menunggu otorisasi. | `89bba97` (Android), `8e5a0b5` (docs backend), `73bc085` (host); QA independen final `89bba97`/APK final PASS; [receipt re-entry](../evidence/DELETION_RECEIPT_REENTRY_2026-12-09.md) · [QA](../evidence/QA_SPRINT5_2026-12-09.md) |
+| **8 Des 2026** | Pemilik mengonfirmasi request hapus akun utama `PENDING` (6 Des 17.41 WIB) tidak dimaksudkan menghapus data; keputusan: pertahankan akun. Lane paralel: release pair, privacy cancel, Gmail recovery, Android/FR-27. | **PASS terisolasi:** `33962f9` (release pair + privacy + Gmail recovery) lulus `go vet`, `go build`, seluruh tes Go, dan race subset; harness rollback 10 kasus/57 assertion PASS; migrasi 036 + `pam-privacy` CAS/audit lulus tes isolasi; 15 tes recovery Gmail PASS. **PASS perangkat:** APK `02c699bd…` di Xiaomi `21061119AG`; FR-27 filter hari sebelum pagination, hapus chip, detail/pagination, tombol status kategori tanpa Gmail sync; 838 tes, lint 0 error. | **BLOCKED:** deploy host butuh grant sudo/akun/persetujuan SHA; pembatalan UAT menunggu persetujuan setelah dry-run; Gmail live, R-08 preflight, audit 13 Nov, dan FCM live butuh akses host. Sweep tetap OFF. QA independen BLOCKED kuota model. | `33962f9` (backend), `896adef` (Android docs) |
+| **6 Des 2026** | Finalisasi QA Sprint 5 Android di tim sub-agent. Gate kode `3a4bf82` tetap: **817 tes/0 gagal**, lint **0 error/307 warning/1 hint**, APK `2f049613…6af1` (51.480.951 B) dan checksum terpasang cocok. UAT Xiaomi final: auth sesi, Ringkasan, widget 4×2/2×2 dingin + 4×2 hangat, FR-27 sumber + 100 baris, Analisis all-bank November/Desember regenerate, Kategori/Gmail tampilan, dan FCM sintetis foreground/background/proses mati/opt-out/tap PASS. QA Independen mengulang skenario kritis pada APK yang sama. | Bukti privat di `uat-2026-12-05/device-regression-2026-12-06/`, `.../qa-independent-2026-12-06/`, dan `.../fcm-ac11/`; laporan [Sprint 5](../evidence/SPRINT5_ANDROID_2026-12-05.md) diperbarui. Tidak ada PII/token di repo. | **OPEN:** FR-27 filter tanggal tidak ada di UI/API, pasangan baris identik 13 Nov perlu audit record-level, retry kategori tidak memulihkan error. **BLOCKED:** FCM backend `DELTA`→`SENT` tanpa bukti DB `SENT`/akses SSH, onboarding akun Google baru, R-08 `COMPLETED`; defect resurrection R-08 dan sweep belum terjadwal. Merge/deploy belum diotorisasi. | `3a4bf82` (kode), `7e9e2d7` (dokumen awal); commit dokumen menyusul |
 | **30 Nov 2026** | Register keputusan dan mockup Ringkasan diselaraskan dengan kandidat SRS v0.8. Panduan agent dipisahkan per peran dan laporan ditata di kedua repo. | PASS dokumen: Word/PDF 40 halaman, Appendix A1–A4, 498 tautan relatif Android dan 83 backend tanpa tujuan hilang. CI backend lulus pada `dda75ba`. UAT produk v0.8 NOT RUN. | Review kandidat dan jadwalkan implementasi Google-only, bank per transaksi, serta verifikasi widget dan notifikasi. | [SRS v0.8](../../specifications/README.md) · [Sprint](../sprints/README.md) · [Backend](https://github.com/NDI05/0037-API-FinancialMobile/commit/dda75ba) |
 | **27 Nov 2026** | Skill Excalidraw dipasang di repo Android. AGENTS.md menetapkan alur gambar Appendix A. | Setup dan render contoh `.excalidraw` ke PNG lulus. Library renderer dimuat dari bundle lokal setelah CDN upstream mengembalikan 404. | Terapkan workflow saat diagram direvisi. | [Panduan diagram SRS](../../specifications/SRS_DIAGRAM_WORKFLOW.md) |
 | **26 Nov 2026 (malam)** | Enam keluhan pemilik di branch `feature/stitch-redesign`: consent **Kategorisasi AI** terpisah dari Analisis AI kini punya switch di **AKSES APLIKASI** sehingga klasifikasi berjalan; sweep manual tidak lagi memotong 5 baris (seluruh kandidat 12 bulan, chunk 5, progress); baris hasil sync langsung diklasifikasi sebelum antrean 2 jam; “Kategorikan AI” digabung ke FAB “Tambah transaksi” (dua opsi); section Gmail/AI/notifikasi dihapus dan diganti satu section switch + riwayat; state gagal koneksi memakai judul/CTA center dan feedback tidak menutupi daftar/nav. | Gate fresh `:app:testDebugUnitTest` **643 tes/0 gagal**, `:app:assembleDebug` + `:app:lintDebug` lulus (0 error/253 warning); 3 tes baru (sweep `[5,5,2]`, consent gate, enqueue `[50,50,10]`) dan tes concurrency drain dibuat deterministik. Runtime emulator Android 17 (393/360/412 dp, font 200%): FAB dua opsi, switch consent aktif, feedback manual, Analisis berjalan, retry center saat airplane mode lalu pulih, tidak ada clipping. | Android Studio Run literal **NOT RUN** (GUI macOS diblokir; semua bukti via ADB); sweep pada data nyata ratusan baris + email Livin baru saat app tertutup **NOT RUN**; merge/deploy app & backend menunggu izin pemilik. | Bukti [AI_CATEGORY_SYNC_UI](../evidence/AI_CATEGORY_SYNC_UI_2026-11-26.md); [manifest visual](../evidence/stitch_redesign_2026-11-25/README.md) |
@@ -834,3 +838,110 @@ branch fitur dihapus dari lokal dan `origin`. Gate tree yang di-merge: **646 tes
 dibuka dan scrim terukur 30% `(178,178,178)`, tanpa crash. Deploy Play Store **NOT RUN**: repo
 tidak punya signing release/Play Console/Firebase/CI distribusi. Backend tidak berubah dan tidak
 di-deploy ulang. Rincian: [MERGE_MAIN_CATEGORY_MODAL_2026-11-27](../delivery/MERGE_MAIN_CATEGORY_MODAL_2026-11-27.md).
+
+**Sprint 5 Android — Paket A–C (5 Desember 2026 WIB).** Branch `feat/sprint-5-android`
+(basis `4d7b4f2`) dikerjakan di worktree terpisah agar 97 file dokumen WIP di checkout utama
+tidak tersentuh. Empat commit: `c4bf6f9` Paket A (splash memvalidasi `GET /v1/me`, Daftar/Masuk
+satu tombol Google, onboarding bank wajib lalu Gmail opsional), `1a3effa` Paket B tahap 1 (Detail
+R-06 tanpa kartu Asal data/Jejak Audit/kolom Tambahan/banner Mode server/sakelar transfer, hero
+Analisis), `ba78686` Paket C tahap 1 (R-08: konfirmasi literal `HAPUS`, reauth Google nonce + ID
+token, kuitansi Keystore, Status Penghapusan publik yang tetap terbaca setelah sesi dicabut), dan
+`181cf07` Paket C tahap 2 (R-05 mencabut Riwayat Persetujuan dari Pengaturan/rute/navigasi, widget
+2×2/4×2 R-07 dengan agregat IDR bulanan + perbandingan bulan sebelumnya). Gate per commit:
+`assembleDebug` PASS; `testDebugUnitTest` 706 → 707 → 709 → **714 tes/0 gagal**; `lintDebug`
+**0 error/304 warning/1 hint**; APK debug 51.481.390 B sha256 `3f6ed83a…31be4`. UAT Xiaomi
+`21061119AG` (Android 13/API 33, wireless) kemudian dijalankan dan menemukan dua cacat data:
+atribut audit Gmail numerik menggagalkan seluruh `/v1/transactions`, dan widget R-07 berlabel
+Mandiri memakai agregat semua bank. Fix `586f87f` (atribut primitif) dan `ff95c70` (snapshot widget
+per bank + resolusi `bankId`, status reauth Gmail, copy akun Google-only) membawa gate ke
+**717 tes/0**, lint **0 error/305 warning/1 hint**, APK 51.482.318 B sha256 `d27631d5…0651`.
+UAT perangkat **PASS sebagian**: splash penuh, Daftar/Masuk satu tombol Google, Keluar → Google →
+Ringkasan, Ringkasan tiga transaksi terbaru, Transaksi dan Detail R-06, Pengaturan tanpa Riwayat
+Persetujuan, Gmail, Kelola bank, kategori CRUD, notifikasi, Hapus data sampai konfirmasi, dan tiga
+widget 2×2 menampilkan `Mandiri` dengan net bertanda yang cocok dengan kartu Ringkasan. FCM **NOT RUN**
+(worktree tanpa `PAM_FIREBASE_*`), onboarding akun Google baru **NOT RUN**, widget 4×2 **PARTIAL**
+(MIUI tidak menyediakan handle resize), integrasi API UAT **PARTIAL** (transaksi/ringkasan/bank/
+kategori terbaca; drain kategori server gagal dan sinkron Gmail sempat melaporkan akses dicabut
+sebelum pulih). Keputusan pemilik yang masih terbuka: masa simpan cadangan, rute kata sandi legacy
+di OpenAPI/klien, filter tanggal FR-27, provider widget 4×2 terpisah, arah akun Google baru yang
+memilih tab Masuk, serta copy hero Analisis saat cakupan kategori belum penuh. Rincian:
+[SPRINT5_ANDROID_2026-12-05](../evidence/SPRINT5_ANDROID_2026-12-05.md).
+
+**5 Desember 2026 — lanjutan Sprint 5 Android (gate `c504297`).** Lane auth (`89507ca`), FR-27
+(`59bc153`, `7c27742`, `e0eea64`), dan widget (`e76cd80`) digabung ke `feat/sprint-5-android`;
+perbaikan pasca-merge `055e252`, `cd24fe7`, `c504297`. Gate penuh: **791 tes/0 gagal/0 error/0
+skipped**, lint **0 error/308 warning/1 hint**, APK 51.480.951 B sha256 `4da74611…cb31`. UAT
+Xiaomi: sign out → Daftar/Masuk tanpa kata sandi, Daftar dan Masuk dengan akun terdaftar → Ringkasan
+(tab hanya copy), widget 4×2 Jago/Desember 2026 dengan “Keluar” tanpa `+` dan tap membuka Bank
+Jago/Desember 2026 (pada `cd24fe7`). Cold widget tap pada `c504297` membuka Mandiri dengan route
+`Overview(null, null)`; perbaikan `c504297` belum terbukti karena Xiaomi keluar dari wireless
+debugging. Filter FR-27, hero Analisis, status kategori, onboarding akun baru, FCM, dan hapus akun
+end-to-end **NOT RUN**; rincian dan keputusan pemilik ada di
+[SPRINT5_ANDROID_2026-12-05](../evidence/SPRINT5_ANDROID_2026-12-05.md).
+
+**5 Desember 2026 — verifikasi defect Sprint 5 (`work/sprint5-feature`).** Lima defect yang
+terbukti dari kode dan kontrak diperbaiki dengan regression test: pill status memakai proyeksi
+hosted Gmail (`bbe8fe9`), proyeksi server dimuat saat sesi baru tersedia (`126c6a5`), kegagalan
+daftar kategori tidak lagi disamakan dengan filter tidak ditemukan (`96d9174`), bar refresh
+tampil saat baris lama dipertahankan (`f33a6f1`), dan judul English tidak lagi menyebut email
+(`88b26ee`). Remote code tip `88b26ee` pada `origin/work/sprint5-feature` (basis
+`feat/sprint-5-android` `5d2b5ee`). Gate: **801 tes/0 gagal/0 error/0 skipped**, `assembleDebug`
+PASS, lint **0 error/307 warning/1 hint**, APK debug 50.065.455 B sha256 `97d846a3c332…`. UAT Xiaomi **NOT RUN** pada tugas ini;
+checklist langkah dan keputusan produk terbuka (filter hari FR-27, label retry kategori, rute kata
+sandi, retensi cadangan, hero Analisis, Gmail hosted belum tertaut) ada di
+[SPRINT5_DEFECT_FIXES_2026-12-05](../evidence/SPRINT5_DEFECT_FIXES_2026-12-05.md).
+
+**6 Desember 2026 — Sprint 5 Android gate final (`feat/sprint-5-android` `3a4bf82`).** UAT
+perangkat Xiaomi `21061119AG` (USB, serial `105397ba0507`) menutup sisa gate: widget 4×2 (id 4) dan
+2×2 (id 5) dingin/hangat PASS — tap membuka bank dan bulan widget, bertahan 100 s pada cold dan
+kembali ke bank widget setelah aplikasi digeser ke bank lain; FR-27 PASS (header hari, sumber
+`Email Livin`, “Muat lebih banyak” 50→100, tanpa duplikat); Analisis tersimpan + peringatan
+`Kedaluwarsa` dan regenerasi PASS setelah consent `AI_PROCESSING`; Kategori 11 item dengan ikon dan
+badge `Bawaan`; Gmail tertaut dan tersinkron; auth regresi PASS (Keluar → Welcome → Google SSO →
+Ringkasan, sesi dan toggle notifikasi pulih). Ditemukan dan diperbaiki satu defect: “Buat ulang
+analisis” memutar ulang idempotency sehingga badge `Kedaluwarsa` tetap; `3a4bf82` memberi nonce
+pada regenerate eksplisit. Gate penuh: **817 tes/0 gagal/0 error/0 skipped**, lint **0 error/307
+warning/1 hint**, APK 51.480.951 B sha256 `2f049613…6af1` (terpasang dan checksum terverifikasi).
+FCM perangkat PASS pada `98b814a3` (foreground/background/proses mati/tap Transaksi/opt-out);
+FCM backend `DELTA`→`SENT` **BLOCKED** (host UAT tidak terjangkau, `FCM_ENABLED` mati), onboarding
+akun baru dan R-08 **BLOCKED**. Merge/deploy menunggu otorisasi. Rincian:
+[SPRINT5_ANDROID_2026-12-05](../evidence/SPRINT5_ANDROID_2026-12-05.md).
+
+**6 Desember 2026 — remediasi R-08, FR-27, OpenAPI, dan retry kategori.** Backend lane R-08
+(`work/sprint5-r08` `6df8929`) menutup sweep seluruh tabel owner-bound, guard worker Gmail/
+notifikasi/kategori, `cmd/sweep --dry-run|--once`, worker terjadwal dengan tick pertama report-only,
+matriks data, runbook, dan tes dua pemilik/replay/rollback/concurrent. Lane API
+(`work/sprint5-api` `dea2c35`) menambahkan `day` WIB + validasi + `cursorScope`, memperbaiki
+OpenAPI `201`/`aggregatesDeleted`/kategori, dan menyelesaikan audit duplikat read-only. Keduanya
+digabung ke `work/sprint5-integration` `273344b`; `go vet` dan seluruh `go test ./...` PASS.
+Android `feat/sprint-5-android` `99ef67e` → `c5b7003` menambahkan date picker, query `day`, reset
+pagination, label “Periksa status kategori” dengan hint yang jujur, dan pembersihan baris hari lama
+saat hari berubah. Gate Android: **834 tes/0 gagal**, lint **0 error/307 warning/1 hint**, APK
+50.354.495 B sha256 `336a931a…11a2`, terpasang di Xiaomi `21061119AG` dengan checksum sama dan data
+utuh. Smoke test: picker/chip tanggal terpasang dan bisa dihapus, Analisis/Kategori/Akun-Gmail,
+widget 2×2/4×2 PASS. **BLOCKED:** FR-27 live (host UAT masih API 0.3.0 tanpa `day`; chip terpasang
+tetapi daftar tidak menyempit), R-08 `COMPLETED`/sweep host (tanpa akun uji + otorisasi), FCM
+`DELTA`→`SENT`, onboarding akun uji. QA independen read-only PASS dan menemukan klaim dua pemilik
+yang belum didukung; tes isolasi ditambahkan di `6df8929`. QA perangkat/DB/FCM NOT RUN (sub-agent
+penuh kena free usage limit). Rincian dan tindakan pemilik:
+[SPRINT5_ANDROID_2026-12-05](../evidence/SPRINT5_ANDROID_2026-12-05.md#remediasi-6-desember-2026-lanjutan).
+
+**6 Desember 2026 — penutupan temuan audit dan FR-27 live.** Audit independen R-08 menemukan sesi
+baru masih bisa dibuat setelah `202`, klaim job kategori/Gmail tidak membawa guard owner, dan
+schema OpenAPI tertinggal dari respons handler. Perbaikan di `work/sprint5-integration`:
+`2222abd` menolak bearer lama, login kata sandi/Google/link (`403 deletion_pending`), refresh, dan
+klaim job saat request `PENDING`; `e484bd1` menyelaraskan `Transaction`/`Category` dan menambah tes
+kontrak; `7b9a336` membangun/memasang `pam-sweep` bersama `pam-api`; `bafb011` mencatat residual
+(`admin_invitations`, `login_attempts`, `admin_audit`, grant OAuth/watch Google, concurrency libSQL,
+`--once` memproses semua `PENDING`) dan memperbaiki nama binary di runbook. Verifikasi:
+`gofmt` bersih, `go vet ./...`, `go build ./...`, `go test ./... -count=1` PASS. Android `d1f918b`
+memetakan job `FAILED` ke `NEEDS_ATTENTION`, membaca `cached`, mempertahankan atribut JSON dan
+revisi kategori, serta memparse body budget `{error,jobs}`; gate **838 tes/0 gagal/0 error**, lint
+**0 error/307 warning**, APK 51.874.667 B sha256 `02c699bd…067c`, terpasang di Xiaomi
+`21061119AG` dengan checksum sama dan data utuh. **Koreksi FR-27 live:** host menyajikan `day`
+sebagai `$ref` `#/components/parameters/Day`, bukan parameter inline; APK `d1f918b` membuktikan
+4 Des → 6 baris, 3 Des → 2 baris, hapus chip memulihkan bulan, dan picker menolak hari setelah hari
+ini. Status pembaruan menampilkan kategori tanpa backlog tanpa tombol retry (benar); regresi
+Ringkasan/Transaksi/Analisis/Kategori/Akun-Gmail/widget 2×2+4×2 PASS. **BLOCKED:** R-08
+`COMPLETED`/sweep host, FCM `DELTA`→`SENT`, onboarding akun uji; QA penuh NOT RUN (free usage
+limit). Merge/deploy menunggu otorisasi.

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sprint 5 Package A copy: splash, Google entry, and the two-step Daftar flow. -->
+<resources>
+    <string name="splash_tagline">Cash notes per bank</string>
+    <string name="splash_version">v0.3</string>
+
+    <string name="auth_tagline">Cash notes per bank.</string>
+    <string name="auth_tablist_desc">Choose account mode</string>
+    <string name="auth_tab_daftar">Register</string>
+    <string name="auth_tab_masuk">Sign in</string>
+    <string name="auth_continue_google">Continue with Google</string>
+    <string name="auth_google_unavailable">Google sign-in is not configured in this build. Install a build with Google SSO configuration to continue.</string>
+    <string name="auth_deletion_status_action">View deletion status</string>
+    <string name="auth_deletion_status_body">Check the deletion request status for the account last used on this device.</string>
+
+    <string name="onboarding_step_one">Step 1 of 2</string>
+    <string name="onboarding_step_two">Step 2 of 2</string>
+    <string name="onboarding_banks_title">Choose an active bank</string>
+    <string name="onboarding_banks_subtitle">Save at least one bank.</string>
+    <string name="onboarding_banks_cta">Save &amp; Continue</string>
+    <string name="onboarding_bank_mode_email_manual">Email &amp; manual</string>
+    <string name="onboarding_bank_mode_manual">Manual</string>
+    <string name="onboarding_custom_name_counter">%1$d/80</string>
+
+    <string name="onboarding_gmail_title">Connect Gmail</string>
+    <string name="onboarding_gmail_subtitle">Optional for automatic transaction import.</string>
+    <string name="onboarding_gmail_bullet_qris">Automatic QRIS &amp; outgoing transfers</string>
+    <string name="onboarding_gmail_bullet_income">Income is recorded manually</string>
+    <string name="onboarding_gmail_connect">Connect Gmail</string>
+    <string name="onboarding_gmail_skip">Skip</string>
+</resources>

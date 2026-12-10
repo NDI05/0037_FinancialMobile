@@ -35,6 +35,9 @@ internal data class SearchCall(
     val categoryId: String?,
     val direction: String?,
     val bankId: String? = null,
+    val source: String? = null,
+    /** WIB day predicate sent to the server, or null when the month is not day-scoped. */
+    val day: java.time.LocalDate? = null,
 )
 
 /**
@@ -64,6 +67,7 @@ internal open class RecordingServerFinanceRepository : ServerFinanceRepository {
     var deleteOutcome: Outcome<Unit>? = null
 
     var summaryOutcome: Outcome<MonthlySummary>? = null
+    var categoriesOutcome: Outcome<List<ServerCategory>>? = null
 
     private val writeSignals = CompletableDeferred<Unit>()
 
@@ -76,7 +80,7 @@ internal open class RecordingServerFinanceRepository : ServerFinanceRepository {
     )
 
     override suspend fun categories(ownerId: String): Outcome<List<ServerCategory>> =
-        Outcome.Success(serverCategories)
+        categoriesOutcome ?: Outcome.Success(serverCategories)
 
     override suspend fun get(ownerId: String, transactionId: String): Outcome<Transaction> {
         getCalls += 1
@@ -93,8 +97,10 @@ internal open class RecordingServerFinanceRepository : ServerFinanceRepository {
         limit: Int,
         cursor: String?,
         bankId: String?,
+        source: String?,
+        day: java.time.LocalDate?,
     ): Outcome<ServerTransactionPage> {
-        val call = SearchCall(ownerId, query, month, cursor, limit, categoryId, direction, bankId)
+        val call = SearchCall(ownerId, query, month, cursor, limit, categoryId, direction, bankId, source, day)
         searchCalls += call
         suspendBeforeSearch?.invoke(call)
         return pageProvider(call)

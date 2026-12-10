@@ -11,14 +11,12 @@ import kotlinx.serialization.Serializable
  */
 sealed interface PamDestination {
 
+    /** FR-01: branded session check before any protected surface. */
+    @Serializable
+    data object Splash : PamDestination
+
     @Serializable
     data object Welcome : PamDestination
-
-    /** FR-51/FR-52: sign-in, registration, or the offline local profile. */
-    @Serializable
-    data class Account(
-        val mode: com.pam.recap.ui.feature.account.AccountMode = com.pam.recap.ui.feature.account.AccountMode.SIGN_IN,
-    ) : PamDestination
 
     /** Finance Mobile v0.3 Daftar: first-bank selection for a Google-provisioned identity. */
     @Serializable
@@ -38,10 +36,19 @@ sealed interface PamDestination {
     data class GmailLink(
         val status: String? = null,
         val reason: String? = null,
+        /** True when the user already chose Hubungkan Gmail on the onboarding step. */
+        val autoStart: Boolean = false,
     ) : PamDestination
 
+    /**
+     * [bank] and [monthId] carry the scope of a widget/notification tap (FR-101). Both are nullable
+     * so a plain tab tap keeps the owner's last selected scope.
+     */
     @Serializable
-    data class Overview(val monthId: String? = null) : PamDestination
+    data class Overview(
+        val monthId: String? = null,
+        val bank: String? = null,
+    ) : PamDestination
 
     /**
      * FR-27/FR-32: the list can be opened pre-filtered by category, month, day or direction.
@@ -79,15 +86,20 @@ sealed interface PamDestination {
     data object Settings : PamDestination
 
     /**
-     * Signed-in "Akun" editor (profile, Google link state, Gmail shortcut). It is a separate route
-     * from [Account] on purpose: [Account] is the pre-session entry screen and the gate redirects
-     * it to Overview once a session exists, so the gate would otherwise make this unreachable.
+     * Signed-in "Akun" editor (profile, Google link state, Gmail shortcut). There is deliberately
+     * no pre-session account route: Google entry lives in [Welcome], and PAM passwords are retired
+     * (FR-51), so a signed-out "account" screen would only be an unreachable password form.
      */
     @Serializable
     data object AccountSettings : PamDestination
 
+    /** R-08: the public receipt screen survives the session revoked by a 202. */
     @Serializable
-    data object ConsentHistory : PamDestination
+    data class DeletionStatus(
+        val receipt: String? = null,
+        /** Re-entry from Settings: read the wrapped receipt of this owner, never another account. */
+        val ownerId: String? = null,
+    ) : PamDestination
 
     @Serializable
     data object DataDeletion : PamDestination

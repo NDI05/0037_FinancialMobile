@@ -228,7 +228,7 @@ Idempotency-Key: <uuid>
 }
 ```
 Server menurunkan `monthId` dari `eventAt` di Asia/Jakarta, memvalidasi amount/IDR/rentang retensi
-(24 bulan), lalu menyimpan field sensitif (`description`, `merchantLabel`, `note`, `attributes`)
+(jendela setahun bergulir sesuai NFR-15), lalu menyimpan field sensitif (`description`, `merchantLabel`, `note`, `attributes`)
 sebagai satu JSON AES-GCM. Respons `201`:
 `{ id, revision: 0, monthId, direction, amountMinor, currency, eventAt, categoryId, source,
   createdAt, updatedAt }`.

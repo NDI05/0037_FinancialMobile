@@ -1,6 +1,7 @@
 package com.pam.recap.domain.repository
 
 import com.pam.recap.core.money.Money
+import com.pam.recap.core.result.AppError
 import com.pam.recap.core.result.Outcome
 import com.pam.recap.core.time.JakartaMonth
 import com.pam.recap.domain.model.Analysis
@@ -216,10 +217,22 @@ interface OnboardingRepository {
     suspend fun catalog(ownerId: String): Outcome<List<BankOption>>
 
     /**
+     * `GET /v1/onboarding/status`: reconciles the cached Daftar flag with the server on cold start.
+     * Defaults keep existing doubles source-compatible.
+     */
+    suspend fun status(ownerId: String): Outcome<com.pam.recap.domain.model.OnboardingStatus> =
+        Outcome.Failure(AppError.Configuration("backend_not_configured"))
+
+    /**
      * Saves at least one catalog bank or Bank Lain custom name and clears the local Daftar gate on
      * success. Each selection carries exactly one of `catalogId`/`customName` (FR-84).
      */
-    suspend fun complete(ownerId: String, selections: List<BankSelection>): Outcome<Unit>
+    suspend fun complete(
+        ownerId: String,
+        selections: List<BankSelection>,
+        /** `CONNECT` or `SKIP`; the server stores it only as a UI hint. */
+        gmailChoice: String? = null,
+    ): Outcome<Unit>
 }
 
 /** FR-01/FR-05 session state, backed by DataStore. */

@@ -25,6 +25,11 @@ object PamRadius {
     val hero = 24.dp
     val sheet = 24.dp
     val pill = 100.dp
+
+    // Stitch v0.3 aliases.
+    val card = 24.dp
+    val bankCard = 25.dp
+    val control = 12.dp
 }
 
 object PamSpacing {

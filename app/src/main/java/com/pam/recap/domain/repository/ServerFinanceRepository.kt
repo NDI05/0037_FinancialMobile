@@ -5,6 +5,7 @@ import com.pam.recap.core.result.Outcome
 import com.pam.recap.core.time.JakartaMonth
 import com.pam.recap.domain.model.MonthlySummary
 import com.pam.recap.domain.model.Transaction
+import java.time.LocalDate
 import kotlin.time.Instant
 
 /** Owner-scoped category identity returned by the v0.4 server. */
@@ -95,7 +96,7 @@ data class ManualTransactionDraft(
 )
 
 /** Outcome of a queue enqueue: how many rows this call added and the total still waiting. */
-data class CategoryEnqueueResult(val queued: Int, val pending: Int)
+data class CategoryEnqueueResult(val queued: Int, val pending: Int, val cached: Int = 0)
 
 /** Outcome of one drain attempt: `state` is empty/not_due/drained/budget_exhausted. */
 data class CategoryDrainResult(
@@ -103,6 +104,9 @@ data class CategoryDrainResult(
     val drained: Int,
     val pending: Int,
     val nextDueAt: Instant? = null,
+    /** Jobs the server reported as terminal FAILED in this drain, so the panel can be honest. */
+    val failed: Int = 0,
+    val failureCode: String? = null,
 )
 
 data class ServerTransactionPage(
@@ -233,7 +237,10 @@ interface ServerFinanceRepository {
     /**
      * One server-side page of a filtered search. The cursor belongs to the exact query/month: the
      * caller must drop it whenever any filter changes. A non-null [bankId] narrows the rows to one
-     * owner bank; the server rejects a bank that does not belong to this owner.
+     * owner bank; the server rejects a bank that does not belong to this owner. [source] is the
+     * contract's MANUAL/EMAIL predicate, so a source chip narrows the query instead of only the
+     * already-loaded page. [day] is one WIB calendar day inside [month]; the server filters it
+     * before paging and the cursor belongs to the day-filtered query too.
      */
     suspend fun searchMonth(
         ownerId: String,
@@ -244,6 +251,8 @@ interface ServerFinanceRepository {
         limit: Int = 50,
         cursor: String? = null,
         bankId: String? = null,
+        source: String? = null,
+        day: LocalDate? = null,
     ): Outcome<ServerTransactionPage> = listMonth(ownerId, month, limit, cursor)
 
     suspend fun updateTransaction(

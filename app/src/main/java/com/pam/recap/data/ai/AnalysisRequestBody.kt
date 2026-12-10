@@ -33,7 +33,8 @@ fun AnalysisRequest.toBody(): AnalysisRequestBody = AnalysisRequestBody(
  */
 fun AnalysisRequest.idempotencyKey(): String {
     val scope = bankId?.takeIf { it.isNotBlank() }?.let { ":$it" }.orEmpty()
-    return "analysis:${ownerHash()}:$monthId$scope:$inputRevision"
+    val attempt = idempotencyNonce?.takeIf { it.isNotBlank() }?.let { ":$it" }.orEmpty()
+    return "analysis:${ownerHash()}:$monthId$scope:$inputRevision$attempt"
 }
 
 private fun AnalysisRequest.ownerHash(): String {

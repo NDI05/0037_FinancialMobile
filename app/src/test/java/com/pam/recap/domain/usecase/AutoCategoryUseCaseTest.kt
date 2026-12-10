@@ -302,6 +302,26 @@ class AutoCategoryUseCaseTest {
     }
 
     @Test
+    fun `a terminal failed job needs attention instead of a quiet backlog`() = runTest {
+        val server = FakeServer(
+            drain = Outcome.Success(
+                CategoryDrainResult(
+                    state = "drained", drained = 1, pending = 0, nextDueAt = null,
+                    failed = 1, failureCode = "category_provider_error",
+                ),
+            ),
+        )
+        val (useCase, holder) = useCase(server)
+        val snapshot = useCase.runIfConnected("u_1")!!
+
+        // A FAILED row is terminal work the owner can retry from Transaksi; the panel must not
+        // present it as an empty or scheduled queue.
+        assertEquals(CategoryQueuePhase.NEEDS_ATTENTION, snapshot.phase)
+        assertEquals("category_provider_error", snapshot.errorCode)
+        assertTrue(!snapshot.isRunning)
+    }
+
+    @Test
     fun `an exhausted budget pauses the queue without dropping candidates`() = runTest {
         val server = FakeServer(
             drain = Outcome.Success(CategoryDrainResult("budget_exhausted", 0, 7, null)),
@@ -326,6 +346,32 @@ class AutoCategoryUseCaseTest {
         assertEquals("unauthorized", snapshot.errorCode)
         assertNull(snapshot.nextDueAt)
         assertEquals(false, holder.snapshot.value.isRunning)
+    }
+
+    @Test
+    fun `a disabled classifier keeps the domain rule instead of the bare kind`() = runTest {
+        val server = FakeServer(
+            drain = Outcome.Failure(AppError.Validation("category_unavailable")),
+        )
+        val (useCase, _) = useCase(server)
+        val snapshot = useCase.runIfConnected("u_1")!!
+
+        // "validation" alone rendered the generic failure line; the rule is what the sheet maps to
+        // "Kategorisasi AI belum diaktifkan" and decides whether a retry can help.
+        assertEquals(CategoryQueuePhase.NEEDS_ATTENTION, snapshot.phase)
+        assertEquals("category_unavailable", snapshot.errorCode)
+    }
+
+    @Test
+    fun `a validation failure keeps its domain rule so the sheet can explain it`() = runTest {
+        val server = FakeServer(
+            drain = Outcome.Failure(AppError.Validation("category_unavailable")),
+        )
+        val (useCase, holder) = useCase(server)
+        val snapshot = useCase.runIfConnected("u_1")!!
+
+        assertEquals(CategoryQueuePhase.NEEDS_ATTENTION, snapshot.phase)
+        assertEquals("category_unavailable", snapshot.errorCode)
     }
 
     @Test

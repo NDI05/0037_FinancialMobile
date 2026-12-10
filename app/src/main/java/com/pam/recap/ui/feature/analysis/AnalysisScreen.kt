@@ -81,6 +81,7 @@ import com.pam.recap.ui.components.StatusChipKind
 import com.pam.recap.ui.theme.Accent
 import com.pam.recap.ui.theme.BodyM
 import com.pam.recap.ui.theme.BodyS
+import com.pam.recap.ui.theme.DisplayL
 import com.pam.recap.ui.theme.LabelEyebrow
 import com.pam.recap.ui.theme.LabelM
 import com.pam.recap.ui.theme.OnAccent
@@ -393,17 +394,17 @@ private fun MonthPill(label: String, partial: Boolean) {
 
 /**
  * Stitch insight card: the month's top expense category as an 18/700 headline plus the prototype's
- * arithmetic sentence as the 14/500 body. Both numbers come from the stored summary; only when a
- * month has no classified expense does the first real observation supply the body.
+ * arithmetic sentence as the 14/500 body. The headline amount is the SRS gross outflow (FR-28/FR-30:
+ * every eligible DEBIT, the same metric the findings cite), while the category rows below use the
+ * classified subset. A coverage chip states how many rows have no category yet, so the two scopes
+ * are never silently mixed.
  */
 @Composable
-private fun InsightCard(summary: MonthlySummary?, analysis: Analysis) {
+internal fun InsightCard(summary: MonthlySummary?, analysis: Analysis) {
     val top = summary?.topExpenseTotals(limit = 1)?.firstOrNull()
     val observationText = analysis.observations.firstOrNull()?.text
-    if (top == null && observationText == null) return
-
-    val expenseTotal = summary?.classifiedExpense
-    val percent = top?.sharePercent(expenseTotal)
+    val expenseTotal = summary?.grossOutflow?.takeIf { it.minor > 0L }
+    if (expenseTotal == null && observationText == null) return
 
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
@@ -425,30 +426,70 @@ private fun InsightCard(summary: MonthlySummary?, analysis: Analysis) {
             )
         }
         Spacer(modifier = Modifier.height(PamSpacing.xs))
-        if (top != null) {
+        if (expenseTotal != null) {
             Text(
-                text = "${expenseLabel(top)} ($percent%)",
-                style = TitleL,
+                text = IdrFormatter.format(expenseTotal),
+                style = DisplayL,
                 color = OnInk,
-                maxLines = 2,
+                maxLines = 1,
+            )
+            Spacer(modifier = Modifier.height(PamSpacing.xxs))
+            Text(
+                text = stringResource(R.string.analysis_primary_expense_label),
+                style = BodyM,
+                color = OnInkMuted,
+            )
+            CategoryCoverageChip(summary)
+            Spacer(modifier = Modifier.height(PamSpacing.sm))
+        }
+        // Stitch keeps the card to one number and one sentence. The stored observation is the
+        // sentence; without one, the top-category arithmetic still explains the number above.
+        val body = observationText ?: top?.let {
+            stringResource(
+                R.string.analysis_primary_body,
+                IdrFormatter.format(it.amount),
+                it.transactionCount,
+            )
+        }
+        if (body != null) {
+            Text(
+                text = body,
+                style = BodyM,
+                color = OnInkMuted,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(PamSpacing.xs))
         }
+    }
+}
+
+/**
+ * Honest scope note for the insight card: the headline is gross outflow, but the category rows can
+ * only classify rows that have a category. Rendered only when there is something to disclose, and
+ * without any amount (the count is the fact, the money is already in the category card).
+ */
+@Composable
+private fun CategoryCoverageChip(summary: MonthlySummary?) {
+    val total = summary?.transactionCount ?: 0
+    val unclassified = summary?.uncategorizedCount ?: 0
+    if (total <= 0 || unclassified <= 0) return
+    Row(
+        modifier = Modifier
+            .padding(top = PamSpacing.xs)
+            .clip(RoundedCornerShape(PamRadius.pill))
+            .background(SurfaceLow)
+            .padding(horizontal = PamSpacing.xs, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
-            // The prototype sentence is the month's own arithmetic: amount + transaction count.
-            // Only when no classified expense exists does the live observation become the body.
-            text = top?.let {
-                stringResource(
-                    R.string.analysis_primary_body,
-                    IdrFormatter.format(it.amount),
-                    it.transactionCount,
-                )
-            } ?: observationText.orEmpty(),
-            style = BodyM,
+            text = stringResource(
+                R.string.analysis_coverage_unclassified,
+                unclassified,
+                total,
+            ),
+            style = LabelEyebrow,
             color = OnInkMuted,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
         )
     }
 }
@@ -818,11 +859,6 @@ private fun barFill(index: Int): Color = when (index) {
 /** Fraction of the month's classified expense this row represents, clamped to a 0..1 bar. */
 private fun CategoryTotal.shareOf(expenseTotal: Money): Float =
     (amount.minor.toFloat() / expenseTotal.minor.toFloat()).coerceIn(0f, 1f)
-
-private fun CategoryTotal.sharePercent(expenseTotal: Money?): Int {
-    if (expenseTotal == null || expenseTotal.minor <= 0L) return 0
-    return ((amount.minor * 100L) / expenseTotal.minor).toInt().coerceIn(0, 100)
-}
 
 @Composable
 private fun expenseLabel(total: CategoryTotal): String =

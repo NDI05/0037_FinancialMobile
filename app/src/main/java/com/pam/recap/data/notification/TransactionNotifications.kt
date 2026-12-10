@@ -1,6 +1,7 @@
 package com.pam.recap.data.notification
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -129,6 +130,7 @@ object TransactionNotifications {
      * exist"; no transaction id or financial field is available here, so the body stays generic and
      * tapping opens the Transaksi list.
      */
+    @SuppressLint("MissingPermission") // canPost() checks POST_NOTIFICATIONS and the channel state.
     fun postPushDelta(context: Context) {
         ensureChannel(context)
         if (!canPost(context)) return

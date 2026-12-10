@@ -31,6 +31,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +63,7 @@ import com.pam.recap.ui.components.StatusChip
 import com.pam.recap.ui.components.StatusChipKind
 import com.pam.recap.ui.theme.Accent
 import com.pam.recap.ui.theme.BodyM
+import com.pam.recap.ui.theme.DangerRed
 import com.pam.recap.ui.theme.LabelM
 import com.pam.recap.ui.theme.OnAccent
 import com.pam.recap.ui.theme.OnInk
@@ -92,6 +96,8 @@ fun GmailLinkScreen(
     onBack: () -> Unit,
     statusArg: String? = null,
     reasonArg: String? = null,
+    /** The onboarding step already collected the Hubungkan Gmail tap; start OAuth once. */
+    autoStart: Boolean = false,
     modifier: Modifier = Modifier,
     viewModel: GmailLinkViewModel = hiltViewModel(),
     /** Overridable in tests; production opens the URL in the browser/Custom Tab. */
@@ -99,10 +105,20 @@ fun GmailLinkScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var autoStarted by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(statusArg, reasonArg) {
         if (statusArg != null) {
             viewModel.onDeepLink(GmailLinkResult.fromWire(statusArg, reasonArg))
+        }
+    }
+
+    // FR-74: choosing Hubungkan Gmail on the Daftar step is the intent; do not ask twice.
+    LaunchedEffect(autoStart, state.loading, state.status, state.error, state.busy) {
+        if (!autoStart || autoStarted || state.loading || state.busy) return@LaunchedEffect
+        if (state.status?.connected == false && state.error == null) {
+            autoStarted = true
+            viewModel.connect()
         }
     }
 
@@ -287,7 +303,11 @@ fun GmailLinkContent(
                 PillButton(
                     text = stringResource(
                         if (state.status?.connected == true) {
-                            R.string.gmail_link_reconnect
+                            if (state.status?.needsReauth == true) {
+                                R.string.gmail_link_reauth
+                            } else {
+                                R.string.gmail_link_reconnect
+                            }
                         } else {
                             R.string.gmail_link_connect
                         },
@@ -373,6 +393,7 @@ private fun GmailFeatureRow(
 @Composable
 private fun GmailStatusBody(status: GmailLinkStatus?) {
     val connected = status?.connected == true
+    val needsReauth = connected && status?.needsReauth == true
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = if (connected) {
@@ -385,26 +406,42 @@ private fun GmailStatusBody(status: GmailLinkStatus?) {
             color = OnInk,
             modifier = Modifier
                 .weight(1f)
-                .semantics { contentDescription = if (connected) "Gmail tertaut" else "Gmail belum tertaut" },
+                .semantics {
+                    contentDescription = when {
+                        needsReauth -> "Gmail perlu ditautkan ulang"
+                        connected -> "Gmail tertaut"
+                        else -> "Gmail belum tertaut"
+                    }
+                },
         )
-        StatusChip(kind = if (connected) StatusChipKind.Connected else StatusChipKind.Empty)
+        StatusChip(
+            kind = when {
+                needsReauth -> StatusChipKind.Failed
+                connected -> StatusChipKind.Connected
+                else -> StatusChipKind.Empty
+            },
+        )
     }
 
     if (!connected) return
 
     Spacer(modifier = Modifier.height(PamSpacing.xs))
     Text(
-        text = stringResource(
-            when (status?.syncState) {
-                GmailSyncState.IDLE -> R.string.gmail_link_sync_idle
-                GmailSyncState.BACKFILL -> R.string.gmail_link_sync_backfill
-                GmailSyncState.DELTA -> R.string.gmail_link_sync_delta
-                GmailSyncState.ERROR -> R.string.gmail_link_sync_error
-                GmailSyncState.UNKNOWN, null -> R.string.gmail_link_sync_unknown
-            },
-        ),
+        text = if (needsReauth) {
+            stringResource(R.string.gmail_link_reauth_needed)
+        } else {
+            stringResource(
+                when (status?.syncState) {
+                    GmailSyncState.IDLE -> R.string.gmail_link_sync_idle
+                    GmailSyncState.BACKFILL -> R.string.gmail_link_sync_backfill
+                    GmailSyncState.DELTA -> R.string.gmail_link_sync_delta
+                    GmailSyncState.ERROR -> R.string.gmail_link_sync_error
+                    GmailSyncState.UNKNOWN, null -> R.string.gmail_link_sync_unknown
+                },
+            )
+        },
         style = BodyM,
-        color = OnInkMuted,
+        color = if (needsReauth) DangerRed else OnInkMuted,
     )
     Spacer(modifier = Modifier.height(PamSpacing.xs))
     KeyValueRow(

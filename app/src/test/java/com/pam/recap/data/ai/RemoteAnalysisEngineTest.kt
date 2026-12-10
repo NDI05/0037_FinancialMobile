@@ -108,6 +108,18 @@ class RemoteAnalysisEngineTest {
     }
 
     @Test
+    fun `an explicit regenerate gets a fresh key while a retry stays stable`() {
+        val retry = request.idempotencyKey()
+        assertEquals(retry, request.copy(idempotencyNonce = null).idempotencyKey())
+
+        val firstRegenerate = request.copy(idempotencyNonce = "attempt-1").idempotencyKey()
+        val secondRegenerate = request.copy(idempotencyNonce = "attempt-2").idempotencyKey()
+        assertFalse(firstRegenerate == retry)
+        assertFalse(firstRegenerate == secondRegenerate)
+        assertTrue(firstRegenerate.contains("attempt-1"))
+    }
+
+    @Test
     fun `a bank-scoped request adds only the bankId field`() = runTest {
         server.enqueue(jsonResponse(200, validResponseJson()))
         val engine = engine()

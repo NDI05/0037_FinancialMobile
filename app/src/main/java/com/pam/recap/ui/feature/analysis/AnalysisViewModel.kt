@@ -321,7 +321,7 @@ class AnalysisViewModel @Inject constructor(
                 return@launch
             }
             val result = if (serverAnalysis.isEnabled) {
-                serverAnalysis.generate(ownerId, selectedMonth, bankId.value)
+                serverAnalysis.generate(ownerId, selectedMonth, bankId.value, regenerate)
             } else {
                 requestAnalysis(ownerId, selectedMonth, regenerate)
             }

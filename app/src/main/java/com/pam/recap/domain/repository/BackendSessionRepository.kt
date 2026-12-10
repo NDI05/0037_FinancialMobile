@@ -5,6 +5,7 @@ import com.pam.recap.core.result.AppErrorRules
 import com.pam.recap.core.result.Outcome
 import com.pam.recap.domain.model.GoogleNonce
 import com.pam.recap.domain.model.GoogleSignInSession
+import com.pam.recap.domain.model.SessionProfile
 
 /**
  * The app's session against the optional analysis backend (contract §2, CR-001).
@@ -79,6 +80,14 @@ interface BackendSessionRepository {
         Outcome.Failure(AppError.Configuration(AppErrorRules.GOOGLE_SSO_DISABLED))
 
     /**
+     * `GET /v1/me`: the cold-start authority for session scope, Daftar state and deletion state.
+     * A `401` means the stored session is dead; a transport failure must not sign the owner out.
+     * Defaults keep existing test doubles source-compatible.
+     */
+    suspend fun me(ownerId: String): Outcome<SessionProfile> =
+        Outcome.Failure(AppError.Configuration("backend_not_configured"))
+
+    /**
      * `POST /v1/onboarding/complete`: saves the first bank selection and replaces the cached
      * onboarding access token with the full-scope token returned by the same session. The refresh
      * token is preserved. Defaults keep existing test doubles source-compatible.
@@ -86,5 +95,7 @@ interface BackendSessionRepository {
     suspend fun completeOnboarding(
         ownerId: String,
         selections: List<BankSelection>,
+        /** `CONNECT` or `SKIP`; a UI hint only, never a consent record. */
+        gmailChoice: String? = null,
     ): Outcome<Unit> = Outcome.Failure(AppError.Configuration("backend_not_configured"))
 }

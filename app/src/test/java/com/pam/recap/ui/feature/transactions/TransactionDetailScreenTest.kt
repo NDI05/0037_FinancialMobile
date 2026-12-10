@@ -7,7 +7,6 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.SavedStateHandle
 import com.pam.recap.core.result.AppError
 import com.pam.recap.core.result.Outcome
@@ -147,27 +146,40 @@ class TransactionDetailScreenTest {
     }
 
     @Test
-    fun `stored attributes are visible and an invalid row shows the rule copy`() {
+    fun `R-06 removes provenance, audit, extra fields, server banner and transfer switch`() {
+        val server = RecordingServerFinanceRepository().apply { transactionRow = row }
+        val vm = viewModel(server)
+        setContent(vm)
+        composeRule.waitUntil(5_000) { vm.state.value.metadataEditable }
+        composeRule.waitForIdle()
+
+        // AC06: these four surfaces must not appear on Detail any more.
+        composeRule.onNodeWithText("Asal data").assertDoesNotExist()
+        composeRule.onNodeWithText("Jejak audit").assertDoesNotExist()
+        composeRule.onNodeWithText("Transfer antar rekening sendiri").assertDoesNotExist()
+        composeRule.onNodeWithText("Mode server", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `stored attributes are preserved on save but no longer shown`() {
+        val stored = mapOf("sumber" to "kamera")
         val server = RecordingServerFinanceRepository().apply {
-            transactionRow = row.copy(attributes = mapOf("sumber" to "kamera"))
+            transactionRow = row.copy(attributes = stored)
         }
         val vm = viewModel(server)
         setContent(vm)
         composeRule.waitUntil(5_000) { vm.state.value.metadataEditable }
 
-        composeRule.onNodeWithText("kamera").performScrollTo().assertIsDisplayed()
+        // R-06 removes the Tambahan editor, so neither the column name nor its value is rendered.
+        composeRule.onNodeWithText("kamera").assertDoesNotExist()
+        composeRule.onNodeWithText("sumber").assertDoesNotExist()
 
-        vm.setAttributeFields(
-            listOf(com.pam.recap.ui.components.DynamicField("sama", "a"),
-                com.pam.recap.ui.components.DynamicField("sama", "b")),
-        )
-        composeRule.waitForIdle()
+        vm.setDescription("Draft saya")
+        composeRule.waitUntil(5_000) { vm.state.value.hasUnsavedChanges }
         composeRule.onNodeWithText("Simpan").performScrollTo().performClick()
+        composeRule.waitUntil(5_000) { server.updateCalls.isNotEmpty() }
 
-        composeRule.waitUntil(5_000) { vm.state.value.attributeRule != null }
-        composeRule.onNodeWithText("Nama kolom tidak boleh sama.")
-            .performScrollTo()
-            .assertIsDisplayed()
-        org.junit.Assert.assertTrue(server.updateCalls.isEmpty())
+        // Saving from Detail must not clear attributes the editor no longer shows.
+        org.junit.Assert.assertEquals(stored, server.updateCalls.last().attributes)
     }
 }

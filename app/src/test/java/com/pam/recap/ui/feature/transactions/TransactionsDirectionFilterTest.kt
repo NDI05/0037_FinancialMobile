@@ -2,6 +2,7 @@ package com.pam.recap.ui.feature.transactions
 
 import androidx.lifecycle.SavedStateHandle
 import com.pam.recap.domain.model.Direction
+import com.pam.recap.domain.model.TransactionSource
 import com.pam.recap.domain.usecase.ResolveInitialMonthUseCase
 import com.pam.recap.testing.FakeSessionRepository
 import com.pam.recap.testing.FakeTransactionRepository
@@ -113,5 +114,34 @@ class TransactionsDirectionFilterTest {
         withTimeout(5_000) { vm.state.first { it.month == testMonth } }
 
         assertEquals("CREDIT", server.searchCalls.first().direction)
+    }
+
+    @Test
+    fun `the source chip is a server predicate and restarts paging from page one`() = runTest {
+        val server = RecordingServerFinanceRepository()
+        val vm = TransactionsViewModel(
+            savedStateHandle = SavedStateHandle(mapOf("monthId" to testMonth.id())),
+            sessions = FakeSessionRepository(testSession()),
+            transactions = FakeTransactionRepository(emptyList()),
+            resolveInitialMonth = ResolveInitialMonthUseCase(
+                transactions = FakeTransactionRepository(emptyList()),
+                clock = fixedClock(testNow),
+            ),
+            clock = fixedClock(testNow),
+            server = server,
+        )
+
+        withTimeout(5_000) { vm.state.first { it.month == testMonth && it.isServerMode } }
+        assertNull(server.searchCalls.first().source)
+
+        vm.selectSource(TransactionSource.MANUAL)
+
+        val filtered = withTimeout(5_000) {
+            vm.state.first { it.source == TransactionSource.MANUAL && !it.isLoading }
+        }
+        assertTrue(filtered.isFiltered)
+        // Page one of the source-scoped query: no cursor is carried across a changed predicate.
+        assertEquals("MANUAL", server.searchCalls.last().source)
+        assertNull(server.searchCalls.last().cursor)
     }
 }

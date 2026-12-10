@@ -1,6 +1,8 @@
 package com.pam.recap.ui.widget
 
+import android.annotation.SuppressLint
 import android.appwidget.AppWidgetManager
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -49,11 +51,12 @@ import com.pam.recap.ui.theme.OutlineVariant
 import com.pam.recap.ui.theme.PamTheme
 import com.pam.recap.ui.theme.Surface as PamSurface
 import kotlinx.coroutines.launch
+import androidx.glance.appwidget.AppWidgetId
 
 /**
- * CR-010 W-01: one bank per widget. Mandiri is selectable; Jago/BRI remain visible but disabled
- * because the backend has no bank dimension yet. Selecting a bank only stores the instance choice;
- * the aggregate itself remains shared per account/month.
+ * CR-010 W-01: one bank per widget. All reviewed banks are selectable because the backend now
+ * exposes a bank dimension; selecting a bank stores the instance choice and the refresh fetches
+ * that bank's own Ringkasan totals.
  */
 class WidgetConfigActivity : ComponentActivity() {
 
@@ -85,6 +88,9 @@ class WidgetConfigActivity : ComponentActivity() {
                             ),
                         )
                         lifecycleScope.launch {
+                            // The first bind is not yet in Glance's receiver map, so refreshAll()
+                            // alone can miss the new instance and leave the default bank on screen.
+                            runCatching { updateWidgetInstance(applicationContext, appWidgetId) }
                             runCatching { PamWidgetRefresher(applicationContext).refreshAll() }
                             finish()
                         }
@@ -94,6 +100,33 @@ class WidgetConfigActivity : ComponentActivity() {
             }
         }
     }
+}
+
+/**
+ * Picks the widget layout that owns [providerClass]. Unknown providers fall back to the 2x2
+ * layout, which is the safest choice for a launcher that has not reported its component yet.
+ */
+internal fun widgetForProvider(providerClass: String?): PamSummaryWidget =
+    if (providerClass == PamSummaryWidget4x2Receiver::class.java.name) {
+        PamSummaryWidget4x2()
+    } else {
+        PamSummaryWidget()
+    }
+
+/**
+ * Refreshes exactly the instance that was just configured. `refreshAll()` depends on Glance's
+ * provider→receiver map, which is written on the first receiver callback; a brand-new widget can
+ * therefore render its default bank until the next app refresh. Updating the AppWidgetId directly
+ * makes the selected bank visible as soon as the config screen closes.
+ */
+@SuppressLint("RestrictedApi") // AppWidgetId is Glance's public wrapper for one instance id.
+internal suspend fun updateWidgetInstance(context: Context, appWidgetId: Int) {
+    if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
+    val provider = AppWidgetManager.getInstance(context)
+        .getAppWidgetInfo(appWidgetId)
+        ?.provider
+        ?.className
+    widgetForProvider(provider).update(context, AppWidgetId(appWidgetId))
 }
 
 @Composable

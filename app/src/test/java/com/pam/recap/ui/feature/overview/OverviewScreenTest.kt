@@ -1,8 +1,11 @@
 package com.pam.recap.ui.feature.overview
 
+import android.content.Context
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import com.pam.recap.R
 import com.pam.recap.domain.model.Direction
 import com.pam.recap.domain.model.Transaction
 import com.pam.recap.domain.usecase.ComputeMonthlySummaryUseCase
@@ -91,8 +94,10 @@ class OverviewScreenTest {
     @Test
     fun `the gross income figure opens the credit rows of the displayed month`() {
         val opened = render()
+        val label = ApplicationProvider.getApplicationContext<Context>()
+            .getString(R.string.overview_income_gross)
 
-        composeRule.onNodeWithText("Pemasukan bruto").performClick()
+        composeRule.onNodeWithText(label).performClick()
         composeRule.waitForIdle()
 
         assertEquals(Direction.CREDIT, opened.direction)
@@ -104,8 +109,10 @@ class OverviewScreenTest {
     @Test
     fun `the gross expense figure opens the debit rows of the displayed month`() {
         val opened = render()
+        val label = ApplicationProvider.getApplicationContext<Context>()
+            .getString(R.string.overview_expense_gross)
 
-        composeRule.onNodeWithText("Pengeluaran bruto").performClick()
+        composeRule.onNodeWithText(label).performClick()
         composeRule.waitForIdle()
 
         assertEquals(Direction.DEBIT, opened.direction)

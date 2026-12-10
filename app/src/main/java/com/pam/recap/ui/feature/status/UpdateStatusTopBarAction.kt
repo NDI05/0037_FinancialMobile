@@ -40,6 +40,9 @@ fun UpdateStatusActionProvider(content: @Composable () -> Unit) {
     val viewModel: UpdateStatusViewModel = hiltViewModel()
     val status by viewModel.state.collectAsStateWithLifecycle()
     val serverSync by viewModel.serverSync.collectAsStateWithLifecycle()
+    // The pill is the one surface mounted before the sheet, so it applies the same hosted-Gmail
+    // filter itself instead of showing a legacy cursor failure the sheet already hides.
+    val pillStatus = status.forHostedGmail(viewModel.hostedGmail)
     var sheetOpen by remember { mutableStateOf(false) }
     // Freeze "now" when the sheet opens instead of re-reading it on every recomposition.
     val openedAt = remember(sheetOpen) { viewModel.now() }
@@ -60,7 +63,7 @@ fun UpdateStatusActionProvider(content: @Composable () -> Unit) {
 
     CompositionLocalProvider(
         LocalUpdateStatusAction provides { modifier ->
-            UpdateStatusPill(status = status, onClick = { sheetOpen = true }, modifier = modifier)
+            UpdateStatusPill(status = pillStatus, onClick = { sheetOpen = true }, modifier = modifier)
         },
         LocalOpenUpdateStatusSheet provides { sheetOpen = true },
         LocalGmailLinkOpener provides gmailLinkOpener,
@@ -80,6 +83,7 @@ fun UpdateStatusActionProvider(content: @Composable () -> Unit) {
                     sheetOpen = false
                     gmailLinkOpener.open()
                 },
+                onRetryCategories = viewModel::retryCategories,
             )
         }
     }
