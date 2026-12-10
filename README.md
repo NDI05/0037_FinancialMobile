@@ -40,6 +40,8 @@ atau diimpor, dengan status cakupan tersedia pada sheet pembaruan.
 
 ## 2. Status sprint dan fitur
 
+**Sprint 5 ditutup pada 10 Desember 2026 WIB.** Akses kuitansi dari layar masuk dan ketukan notifikasi FCM lulus pada APK kandidat yang sama di Xiaomi. [Bukti penutupan](docs/reports/evidence/QA_SPRINT5_2026-12-09.md#penutupan-10-desember-2026)
+
 **Baseline aplikasi.** Redesign Stitch masuk ke `main` pada 27 November 2026
 (PR #1, `e1498ec`). Riwayat pengujian, UAT, dan gate tersisa dirujuk dari
 [indeks sprint](docs/reports/sprints/README.md).
@@ -120,6 +122,7 @@ Riwayat lengkap beserta commit dan bukti ada di [progres harian](docs/reports/pr
 
 | Tanggal | Hasil | Verifikasi / tindak lanjut |
 |---|---|---|
+| 10 Des 2026 | Sprint 5 Android ditutup. | 871 tes lulus. FR-48 dan FCM lulus pada APK kandidat di Xiaomi. [Indeks sprint](docs/reports/sprints/README.md) |
 | 30 Nov 2026 | Keputusan produk dirangkum dalam SRS v0.8 dan dokumentasi kedua repo disusun ulang. | Arah produk terpisah dari acceptance. [Indeks sprint](docs/reports/sprints/README.md) mencatat perubahan yang masih perlu diimplementasikan. |
 | 27 Nov 2026 | Redesign Stitch digabung ke `main`. | PR #1 dan bukti Android Studio pada log harian. |
 | 25 Nov 2026 | Retensi tanggal dan koreksi nominal Livin diuji ulang. | Hasil recheck, profil UAT, dan batas gate pada log harian. |
