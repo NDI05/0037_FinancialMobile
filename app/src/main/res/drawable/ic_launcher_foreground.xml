@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Finance Mobile logo bars. The launcher applies the outer mask. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
+    android:viewportWidth="24"
+    android:viewportHeight="24">
     <path
-        android:pathData="M54,28m-0,0a26,26 0,1 1,0 52a26,26 0,1 1,0 -52"
-        android:strokeWidth="0"
-        android:fillColor="#00000000" />
+        android:fillColor="#73FFFFFF"
+        android:pathData="M7.4,10.8 A1.4,1.4 0 0 1 8.8,12.2 V16.6 A1.4,1.4 0 0 1 6,16.6 V12.2 A1.4,1.4 0 0 1 7.4,10.8 Z" />
     <path
-        android:pathData="M38,70 L38,40 L46,40 L46,44 A9,9 0,0 1,54 38 A13,13 0,0 1,54 64 A9,9 0,0 1,46 60 L46,70 Z M46,49 A8,8 0,1 0,62 49 A8,8 0,1 0,46 49 Z"
-        android:fillColor="#FFD9C2FF"
-        android:fillType="evenOdd" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,7.6 A1.4,1.4 0 0 1 13.4,9 V17 A1.4,1.4 0 0 1 10.6,17 V9 A1.4,1.4 0 0 1 12,7.6 Z" />
+    <path
+        android:fillColor="#D9F449"
+        android:pathData="M16.6,6 A1.4,1.4 0 0 1 18,7.4 V16.6 A1.4,1.4 0 0 1 15.2,16.6 V7.4 A1.4,1.4 0 0 1 16.6,6 Z" />
 </vector>
