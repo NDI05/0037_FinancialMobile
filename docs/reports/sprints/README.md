@@ -38,7 +38,7 @@ QA independen dan penerimaan Xiaomi masih menunggu. Lihat [R-11](../../specifica
 ### Bukti kandidat dan skenario UAT
 
 APK release lokal bertanda tangan menggunakan endpoint UAT yang sudah ada.
-SHA-256 `3c8287c41202c704a444c131dee966bc86ba85ac7ad30c7a516e5895f598aff3`.
+SHA-256 `aac8dba5eed8a261cad5975a6efd920494b064f38a355902220518fd83e4db44`.
 Build ini belum mengandung backend kandidat yang dideploy. APK disimpan di
 luar repository untuk pemeriksaan pemilik.
 
@@ -52,3 +52,32 @@ luar repository untuk pemeriksaan pemilik.
 
 Penerimaan memerlukan Xiaomi fisik dan backend kandidat pada lingkungan
 terisolasi. Status perangkat masih NOT RUN.
+
+### Audit tambahan dan batas penerimaan
+
+Jalur ringkasan lokal Android kini mengambil debit rujukan lintas bulan
+secara berkelompok dan membatasi pencarian menurut pemilik. Perubahan debit
+juga menaikkan revisi bulan refund terkait. Tes debug 879/0 dan lint 0 error. Assessment 888 tes, 3 gagal pada
+WidgetProviderTest karena CoroutineWorker; tiga kegagalan yang sama
+direproduksi pada baseline f3a65f9.
+APK di atas dibangun dari kode `96c81c9`, versi 1.0.2, 26.844.144 byte.
+
+Sesi OpenCode memakai `opencode/deepseek-v4.1-flash-free#max`. Seluruh
+sesi berhenti karena HTTP 429 batas penggunaan gratis. Hasil parsial tidak
+menutup QA independen. Tidak ada penggantian model. ID sesi dan cakupan
+
+| Peran | Sesi | Status |
+|---|---|---|
+| Lead | `ses_d2ef05db2ffeKbMFDuQdZsNza9` | PARTIAL |
+| Android | `ses_d2ef09573ffeoKLAIUXyvTqsQR` | PARTIAL |
+| Backend | `ses_d2ef0844effeToZEn82l6rSD4K` | PARTIAL |
+| Finansial | `ses_d2eeded91ffeAOfDktshrluuwO` | PARTIAL |
+| AI | `ses_d2eeded90ffe59hJCVaaEptbcP` | PARTIAL |
+| Basis data | `ses_d2eeded91ffeNEDa6uSu08tvll` | PARTIAL |
+| Kontrak | `ses_d2ea58f49ffeJ56boft6qxpFkH` | BLOCKED |
+| QA independen | `ses_d2ea58f49ffeUq9zkcLugiJWzf` | BLOCKED |
+
+Evaluasi T12 dengan label manusia, penerimaan Xiaomi, dan pengukuran
+RPO/RTO operasional masih BLOCKED/NOT RUN. Tidak ada deploy atau perubahan
+data produksi. Pengujian lokal dan review integrasi dilakukan oleh pemimpin
+pekerjaan setelah kuota OpenCode habis.
