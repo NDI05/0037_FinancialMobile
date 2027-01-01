@@ -98,8 +98,8 @@ data class CashFlowTotals(
  */
 object CashFlowCalculator {
 
-    fun compute(entries: List<CashFlowEntry>): CashFlowTotals {
-        val byId: Map<String, CashFlowEntry> = entries.associateBy { it.id }
+    fun compute(entries: List<CashFlowEntry>, refundTargets: List<CashFlowEntry> = emptyList()): CashFlowTotals {
+        val byId: Map<String, CashFlowEntry> = (refundTargets + entries).associateBy { it.id }
 
         var grossInflow = Money.ZERO
         var grossOutflow = Money.ZERO
@@ -147,21 +147,24 @@ object CashFlowCalculator {
                     addToCategory(Category.TRANSFER, delta, rows = 1)
                 }
 
+                entry.isLinkedRefund -> {
+                    val linked = entry.linkedRefundOf?.let(byId::get)
+                    if (linked != null && linked.isDebit && !linked.isTransfer &&
+                        linked.status == ParseStatus.POSTED && IdrFormatter.isIdr(linked.currency) &&
+                        linked.category.isExpenseCategory
+                    ) {
+                        refundedAmount += entry.amount
+                        addToCategory(linked.category, -entry.amount, rows = 1)
+                    } else if (entry.category.isUncategorized) {
+                        uncategorizedCount++
+                        addToCategory(Category.UNCATEGORIZED, -entry.amount, rows = 1)
+                    }
+                }
+
                 entry.category.isUncategorized -> {
                     uncategorizedCount++
                     val delta = if (entry.isDebit) entry.amount else -entry.amount
                     addToCategory(Category.UNCATEGORIZED, delta, rows = 1)
-                }
-
-                entry.isLinkedRefund -> {
-                    refundedAmount += entry.amount
-                    val linked = entry.linkedRefundOf?.let(byId::get)
-                    val target = linked?.category
-                        ?.takeIf { it.isExpenseCategory }
-                        ?: entry.category.takeIf { it.isExpenseCategory }
-                        ?: Category.UNCATEGORIZED
-                    // A refund only ever nets down the category it belongs to (BR-03).
-                    addToCategory(target, -entry.amount, rows = 1)
                 }
 
                 entry.isDebit && entry.category.isExpenseCategory -> {

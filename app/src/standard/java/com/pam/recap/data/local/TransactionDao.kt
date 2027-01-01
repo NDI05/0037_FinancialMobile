@@ -108,6 +108,12 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE ownerId = :ownerId AND id = :id LIMIT 1")
     suspend fun findById(ownerId: String, id: String): TransactionEntity?
 
+    @Query("SELECT * FROM transactions WHERE ownerId = :ownerId AND id IN (:ids)")
+    suspend fun findByIds(ownerId: String, ids: List<String>): List<TransactionEntity>
+
+    @Query("SELECT DISTINCT eventAt FROM transactions WHERE ownerId = :ownerId AND linkedRefundOf = :id")
+    suspend fun linkedRefundTimes(ownerId: String, id: String): List<Long>
+
     /** Owner-agnostic lookup used inside a transaction before an owner-checked mutation. */
     @Query("SELECT * FROM transactions WHERE id = :id LIMIT 1")
     suspend fun findAnyById(id: String): TransactionEntity?

@@ -40,7 +40,12 @@ class ComputeMonthlySummaryUseCase @Inject constructor(
         persist: Boolean = true,
     ): MonthlySummary {
         val entries = transactions.listMonth(ownerId, month).map(CashFlowEntry::from)
-        val totals = CashFlowCalculator.compute(entries)
+        val targetIds = entries.filter { it.isLinkedRefund }.mapNotNull { it.linkedRefundOf }.toSet()
+        val missingIds = targetIds - entries.map { it.id }.toSet()
+        val targets = transactions.getRefundTargets(ownerId, missingIds)
+            .filter { it.ownerId == ownerId }
+            .map(CashFlowEntry::from)
+        val totals = CashFlowCalculator.compute(entries, targets)
         val job = imports.latestForMonth(ownerId, month)
         val revision = transactions.monthRevision(ownerId, month)
         val connection = gmailConnection.get(ownerId)

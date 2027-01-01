@@ -118,6 +118,11 @@ class TransactionRepositoryImpl @Inject constructor(
         transactionDao.findById(ownerId, id)?.toDomain()
     }
 
+    override suspend fun getRefundTargets(ownerId: String, ids: Set<String>): List<Transaction> =
+        withContext(ioDispatcher) {
+            ids.toList().chunked(900).flatMap { transactionDao.findByIds(ownerId, it) }.map { it.toDomain() }
+        }
+
     override suspend fun findByFingerprint(ownerId: String, fingerprint: String): Transaction? =
         withContext(ioDispatcher) {
             transactionDao.findByFingerprint(ownerId, fingerprint)?.toDomain()
@@ -313,7 +318,12 @@ class TransactionRepositoryImpl @Inject constructor(
             val entity = transactionDao.findAnyById(id) ?: return@withTransaction false
             if (entity.ownerId != ownerId) return@withTransaction false
             val changed = block(entity)
-            if (changed) bumpRevisionLocked(ownerId, JakartaMonth.of(entity.eventAt))
+            if (changed) {
+                val months = transactionDao.linkedRefundTimes(ownerId, id)
+                    .map { JakartaMonth.of(Instant.fromEpochMilliseconds(it)) }.toSet() +
+                    JakartaMonth.of(entity.eventAt)
+                months.forEach { bumpRevisionLocked(ownerId, it) }
+            }
             changed
         }
     }

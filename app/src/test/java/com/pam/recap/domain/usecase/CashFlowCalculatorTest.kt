@@ -111,6 +111,29 @@ class CashFlowCalculatorTest {
     }
 
     @Test
+    fun `cross month refund resolves debit without counting its amount again`() {
+        val refund = entry("refund", Direction.CREDIT, 30_000, Category.UNCATEGORIZED, linkedRefundOf = "old")
+        val debit = entry("old", Direction.DEBIT, 50_000, Category.FOOD)
+        val totals = CashFlowCalculator.compute(listOf(refund), listOf(debit))
+        assertEquals(Money.ofMajor(30_000), totals.grossInflow)
+        assertEquals(Money.ZERO, totals.grossOutflow)
+        assertEquals(Money.ofMajor(30_000), totals.netCashFlow)
+        assertEquals(Money.ofMajor(-30_000), totals.totalFor(Category.FOOD))
+        assertEquals(Money.ofMajor(30_000), totals.refundedAmount)
+        assertEquals(1, totals.transactionCount)
+    }
+
+    @Test
+    fun `missing or invalid refund target cannot reduce a category`() {
+        val refund = entry("refund", Direction.CREDIT, 30_000, Category.FOOD, linkedRefundOf = "old")
+        val invalid = entry("old", Direction.CREDIT, 50_000, Category.FOOD)
+        val totals = CashFlowCalculator.compute(listOf(refund), listOf(invalid))
+        assertEquals(Money.ZERO, totals.refundedAmount)
+        assertEquals(Money.ZERO, totals.totalFor(Category.FOOD))
+        assertEquals(Money.ofMajor(30_000), totals.grossInflow)
+    }
+
+    @Test
     fun `an unlinked credit never nets against unrelated expenses`() {
         val entries = listOf(
             entry("housing", Direction.DEBIT, 1_000_000, Category.HOUSING),

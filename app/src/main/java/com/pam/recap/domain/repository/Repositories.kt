@@ -48,6 +48,10 @@ interface TransactionRepository {
 
     suspend fun get(ownerId: String, id: String): Transaction?
 
+    /** Resolve linked debits without including their amounts in the selected period. */
+    suspend fun getRefundTargets(ownerId: String, ids: Set<String>): List<Transaction> =
+        ids.mapNotNull { get(ownerId, it) }
+
     /** Dedupe lookup for FR-18; the fingerprint is opaque, nothing else is exposed. */
     suspend fun findByFingerprint(ownerId: String, fingerprint: String): Transaction?
 
