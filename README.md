@@ -2,7 +2,7 @@
 
 Finance Mobile merangkum pengeluaran dari notifikasi bank yang didukung dan transaksi yang
 dicatat pengguna. Android memakai Kotlin dan Jetpack Compose. Backend Go dan
-penyimpanan Turso dikelola di [repositori API](https://github.com/NDI05/0037-API-FinancialMobile).
+dukungan penyimpanan SQLite dan Turso/libSQL dikelola di [repositori API](https://github.com/NDI05/0037-API-FinancialMobile).
 
 | Dokumen | Keterangan |
 |---|---|
@@ -42,7 +42,7 @@ atau diimpor, dengan status cakupan tersedia pada sheet pembaruan.
 
 **Sprint 5 ditutup pada 10 Desember 2026 WIB.** Akses kuitansi dari layar masuk dan ketukan notifikasi FCM lulus pada APK kandidat yang sama di Xiaomi. [Bukti penutupan](docs/reports/evidence/QA_SPRINT5_2026-12-09.md#penutupan-10-desember-2026)
 
-**Kandidat v1.0.2 · 1 Januari 2027.** Perbaikan berada di `fix/finance-mobile-stability`. Status berikut merangkum kode di branch kerja. [Hasil pengujian](docs/reports/sprints/README.md#kandidat-stabilisasi-v102) memisahkan bukti lokal, emulator dan perangkat fisik.
+**Kandidat v1.0.2 · 1 Januari 2027.** APK bertanda tangan diuji di emulator dengan backend produksi. Login Google dan pembacaan transaksi Mandiri lulus. Penerimaan Xiaomi masih terbuka. [Hasil pengujian](docs/reports/sprints/README.md#kandidat-stabilisasi-v102) memisahkan bukti lokal, emulator dan perangkat fisik.
 
 | Area | Status |
 |---|---|
@@ -119,7 +119,7 @@ SRS v0.7, UAT perangkat, dan penggabungan redesign Stitch.
 | 7–13 Desember | Sprint 5 ditutup, termasuk akses kuitansi dan verifikasi notifikasi pada kandidat saat itu (`c57c9ee`). |
 | 14–20 Desember | Pembaruan ikon peluncur dan rilis v1.0.1 (`f3a65f9`). Tidak ditemukan commit README pada pekan ini. |
 | 21–27 Desember | Tidak ditemukan commit Android pada riwayat kandidat untuk pekan ini. |
-| 28 Desember–3 Januari | Stabilisasi pengategorian dan refund, label bank, pemberitahuan serta widget penilaian. |
+| 28 Desember–3 Januari | Stabilisasi pengategorian dan refund, label bank, pemberitahuan serta widget penilaian. Uji APK dengan backend produksi. |
 
 Catatan 1 Januari merekap riwayat Git yang tersedia. Tabel ini tidak mengubah waktu commit lama dan tidak membuktikan tanggal push mingguan.
 

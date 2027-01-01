@@ -1,8 +1,22 @@
 # Finance Mobile · bukti uji varian penilaian
 
-## Kandidat 1.0.2 · 1 Januari 2027 WIB
+## Produksi 1.0.2 · 1 Januari 2027 WIB
 
-**PASS lokal dan emulator debug. Penerimaan fisik belum dijalankan.** Kode Android berasal dari `bf9a126` dengan perubahan pada commit yang memuat laporan ini di `fix/finance-mobile-stability`. Profil kedua APK menunjuk ke UAT. Backend [`22f845a`](https://github.com/NDI05/0037-API-FinancialMobile/commit/22f845ac33ad4be92378bfbcea98ab50317ccdc6) diuji lokal dan belum dipasang di host.
+**PASS terbatas di emulator FinanceMobile.** Pemilik meminta uji produksi melalui emulator. APK Android dari [`f14ec1a`](https://github.com/NDI05/0037_FinancialMobile/commit/f14ec1a7d395f37515558e94c313430a4ec29e73) menggunakan API produksi di Azure dan profil Firebase produksi. [Backend dan verifikasi data](https://github.com/NDI05/0037-API-FinancialMobile/blob/2ce89f4a9a111f92328cdfdb6dff8ca3836cb184/docs/reports/sprints/SPRINTS.md#kandidat-stabilisasi-v102).
+
+| Pemeriksaan | Hasil yang diamati |
+|---|---|
+| Build | `assembleRelease` dan `lintVitalRelease` lulus. Paket `com.pam.recap`, versionCode 3, versi 1.0.2. Tanda tangan v2/v3 valid. APK tidak memuat alamat backend UAT. |
+| Pemasangan | 26.864.624 byte. SHA-256 `413a6f126aaaf932935441f7abd0f37e581e7d68ede66ae8b2ee9bc44a875103` identik pada artefak dan emulator. Pembaruan tanpa menghapus data. |
+| Google dan Gmail | Pengguna mengonfirmasi login Google. Ringkasan terbuka. Pengaturan → Akun → Kelola Gmail menampilkan Terhubung dan sinkronisasi menganggur. Ini belum membuktikan impor surel baru. |
+| Transaksi | Daftar dan detail menampilkan Email Mandiri. Hanya Mandiri tersedia pada pemilih akun uji. Tidak ada bank yang ditambahkan untuk pengujian. |
+| Kategori | Permintaan antrean otomatis berhasil tanpa respons 400. Server membatasi panggilan penyedia saat kuota harian per pemilik tercapai. Masih ada pekerjaan tertunda dan kegagalan karena batas tersebut. Tidak ada perubahan batas biaya atau perintah pengategorian ulang massal. |
+
+**Belum ditutup.** Penerimaan Xiaomi, FCM pada APK ini, DELTA email baru, pengujian Jago dan BRI di profil produksi, evaluasi T12, serta QA independen. Skenario pop-up dengan data sintetis dijalankan di debug. Publikasi APK tidak termasuk langkah pengujian ini.
+
+## Pengujian debug dan assessment 1.0.2 · 1 Januari 2027 WIB
+
+**PASS lokal dan emulator debug. Penerimaan fisik belum dijalankan.** Kode Android berasal dari `bf9a126` dengan perubahan pada commit `f14ec1a` di `fix/finance-mobile-stability`. Profil kedua APK menunjuk ke UAT. Backend [`22f845a`](https://github.com/NDI05/0037-API-FinancialMobile/commit/22f845ac33ad4be92378bfbcea98ab50317ccdc6) saat itu diuji lokal. Pengujian produksi tercatat terpisah di atas.
 
 | Hasil | Debug | Assessment |
 |---|---|---|
@@ -39,7 +53,7 @@ done
 - **Berkas.** `AssessmentFileTest` menulis sesi sintetis ke DataStore, membuka ulang berkas dan memeriksa pembersihan identitas saat keluar. Penafsiran D.9 tetap perlu konfirmasi.
 - **Emulator.** Pada APK debug yang sama, buka Transaksi, pilih bank dan bulan berisi impor lalu buka detailnya. Label “Email Mandiri”, “Email Jago” dan “Email BRI” sesuai pada daftar dan detail. Pemilihan BRI diulang setelah otomasi sempat gagal menemukan opsi pada panel.
 - **Pesan kategori.** `ClassificationPopupDeviceTest` lulus di emulator. Keadaan sintetis 776 transaksi diganti hasil 123 dengan 17 sementara. Pesan pertama hilang saat diganti, hanya ada satu pemberitahuan, posisi baris uji tetap, dan pesan terakhir hilang otomatis. Uji ini tidak mengirim ulang transaksi pemilik dan tidak mengukur akurasi AI.
-- **Batas.** Login pada APK penilaian, uji Xiaomi atas perubahan ini, integrasi kandidat dengan server, pengujian T12 dan QA independen lengkap belum ditutup. [Audit pedoman dan pertanyaan untuk dosen](../../architecture/MIGRASI_PEDOMAN.md)
+- **Batas.** Login pada APK penilaian, uji Xiaomi atas perubahan ini, pengujian T12 dan QA independen lengkap belum ditutup. [Audit pedoman dan pertanyaan untuk dosen](../../architecture/MIGRASI_PEDOMAN.md)
 
 ---
 

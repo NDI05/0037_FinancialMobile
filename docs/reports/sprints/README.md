@@ -31,12 +31,13 @@ laporan bertanggal tetap merupakan snapshot historis sampai ada verifikasi baru.
 **1 Januari 2027 WIB · PARTIAL.** Aplikasi tetap dalam cakupan SRS. Branch
 `fix/finance-mobile-stability` menangani antrean, retensi, status kegagalan,
 label bank, pesan kategori, refund dan widget. Backend pasangan `22f845a`
-diuji secara lokal. Pengeluaran email ambigu yang memenuhi syarat dapat
+diuji secara lokal lalu dipasang di produksi. Pengeluaran email ambigu yang memenuhi syarat dapat
 menerima kategori sementara yang terpisah dari penetapan AI dan koreksi pemilik.
 
 - **PASS** · 888 tes debug, 899 tes assessment, lint tanpa error dan kedua APK berhasil dibangun. Tiga kegagalan widget lama sudah teratasi.
 - **PASS emulator debug** · nama tiga bank di daftar serta detail, satu pesan yang hilang otomatis tanpa memindahkan baris uji. [Bukti dan batas pengujian](../evidence/UAT_ASSESSMENT_2026-11-24.md)
-- **NOT RUN** · penerimaan Xiaomi untuk perubahan ini, integrasi dengan backend kandidat di host, T12 berlabel manusia dan QA independen lengkap. Tidak ada perubahan massal pada transaksi pemilik.
+- **PASS terbatas di produksi** · APK release `f14ec1a` dengan backend `22f845a` di Azure. Login Google, Ringkasan, status Gmail, daftar dan detail Mandiri terverifikasi di emulator. Antrean otomatis berjalan. Batas harian AI tercapai.
+- **NOT RUN** · penerimaan Xiaomi dan FCM untuk APK ini, DELTA baru, T12 berlabel manusia dan QA independen lengkap. Tidak ada perintah pengategorian ulang massal.
 - [R-11](../../specifications/DRAF_REVISI_SRS_FINANCE_MOBILE.md#r-11--stabilisasi-v102) dan [selisih pedoman OI-27](../../architecture/MIGRASI_PEDOMAN.md) mencatat keputusan pemilik.
 
 ### APK sebelumnya dan skenario UAT
@@ -56,8 +57,7 @@ luar repository untuk pemeriksaan pemilik.
 | Refund lintas bulan dan bank | Kategori dan arus kas cocok dengan data uji terisolasi. |
 | Edit catatan dan kategori | Asal AI dipertahankan saat catatan berubah, pilihan kategori eksplisit menjadi USER. |
 
-Penerimaan memerlukan Xiaomi fisik dan backend kandidat pada lingkungan
-terisolasi. Status perangkat masih NOT RUN.
+Skenario yang mengubah data memerlukan lingkungan terisolasi. Status penerimaan Xiaomi untuk build ini tetap NOT RUN.
 
 ### Riwayat audit sebelum perbaikan widget
 
