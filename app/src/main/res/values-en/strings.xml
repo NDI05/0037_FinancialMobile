@@ -47,7 +47,7 @@
     <string name="analysis_obs_non_idr">%1$s rows are not in Rupiah and are excluded from IDR totals.</string>
     <string name="analysis_obs_manual">%1$s entries were added manually by you.</string>
     <string name="analysis_obs_partial_coverage">Coverage for this month is partial: not every email page was processed.</string>
-    <string name="analysis_obs_empty_month">No matching Livin email was found for %1$s, so there is nothing to analyse yet.</string>
+    <string name="analysis_obs_empty_month">No matching bank email was found for %1$s, so there is nothing to analyse yet.</string>
     <string name="analysis_obs_no_prior_month">There is no comparison month yet, so a percentage change cannot be computed.</string>
     <string name="analysis_obs_expense_increased">Classified spending rose by about %1$s%% versus the previous month.</string>
     <string name="analysis_obs_expense_decreased">Classified spending fell by about %1$s%% versus the previous month.</string>
@@ -119,7 +119,7 @@
     <string name="error_refund_target_must_be_expense">Choose an expense as the refund target.</string>
     <string name="error_not_signed_in">You are not signed in.</string>
 
-    <string name="welcome_tagline">A monthly financial recap built from Livin email — numbers you can check, not a bank balance.</string>
+    <string name="welcome_tagline">Your monthly recap of recorded and imported transactions.</string>
     <string name="welcome_privacy_link">Read the privacy policy</string>
     <string name="welcome_demo_hint">Demo mode is active (no server): the app uses bundled sample data, not a real inbox.</string>
     <string name="welcome_disclaimer">PAM is not a bank app. There is no balance and no money movement.</string>
@@ -128,8 +128,8 @@
     <string name="consent_eyebrow">Before you start</string>
     <string name="consent_headline">You decide what PAM may read.</string>
     <string name="consent_intro">The two permissions below are decided separately and can be changed any time in Settings.</string>
-    <string name="consent_gmail_title">Read Livin notification email</string>
-    <string name="consent_gmail_body">PAM only searches email from allow-listed Livin senders, then reads the amount, transaction time, direction and merchant label. Bodies, attachments and message ids are never stored.</string>
+    <string name="consent_gmail_title">Read bank notifications in Gmail</string>
+    <string name="consent_gmail_body">Finance Mobile checks approved Mandiri, Jago and BRI senders for the banks you select. Only supported, successful QRIS payments and outgoing transfers are imported. Email bodies and attachments are not stored.</string>
     <string name="consent_ai_title">Analyse with AI</string>
     <string name="consent_ai_body">Only aggregate monthly and per-category numbers are sent to the analysis provider. No email content, merchant name, private note or message id. Declining AI keeps the recap fully usable.</string>
     <string name="consent_disclosure_title">What leaves the device</string>
@@ -184,7 +184,7 @@
     <string name="direction_debit">Out</string>
     <string name="coverage_complete">Full coverage: every email page for this month was processed.</string>
     <string name="coverage_partial">Partial coverage: not every email page was processed. Figures may change after a re-import.</string>
-    <string name="coverage_empty">No matching Livin email was found for this month. That does not mean there was no spending.</string>
+    <string name="coverage_empty">No matching bank email was found for this month. That does not mean there was no spending.</string>
     <string name="coverage_failed">The import failed completely, so there is no trustworthy figure for this month yet.</string>
     <string name="metric_gross_inflow">Gross inflow</string>
     <string name="metric_gross_outflow">Gross outflow</string>
@@ -208,7 +208,7 @@
     <string name="transactions_date_picker_title">Select a date</string>
     <string name="transactions_empty_eyebrow">No data yet</string>
     <string name="transactions_empty_title">This month is still empty</string>
-    <string name="transactions_empty_body">Run an import to fetch this month\'s Livin notifications, or add a manual entry.</string>
+    <string name="transactions_empty_body">Run an import to fetch this month\'s bank notifications, or add a manual entry.</string>
     <string name="transactions_nomatch_eyebrow">Nothing matched</string>
     <string name="transactions_nomatch_title">No matching transactions</string>
     <string name="transactions_nomatch_body">Try clearing the day or category filter, or change the search text.</string>
@@ -217,7 +217,10 @@
     <string name="detail_direction_and_time">%1$s · %2$s</string>
     <string name="detail_provenance_eyebrow">Provenance</string>
     <string name="detail_source">Source</string>
-    <string name="detail_source_email">Livin email</string>
+    <string name="detail_source_email">Email</string>
+    <string name="source_email_mandiri">Mandiri email</string>
+    <string name="source_email_jago">Jago email</string>
+    <string name="source_email_bri">BRI email</string>
     <string name="detail_parser_version">Parser version</string>
     <string name="detail_fingerprint">Fingerprint (prefix)</string>
     <string name="detail_event_time">Event time</string>
@@ -319,7 +322,7 @@
 
 
     <string name="settings_manage_mailbox">Manage mailbox</string>
-    <string name="settings_consent_gmail">Read Livin email</string>
+    <string name="settings_consent_gmail">Read bank emails</string>
     <string name="settings_consent_ai">AI analysis</string>
     <string name="settings_delete">Delete all data</string>
     <string name="settings_delete_body">Remove local data after re-verification.</string>
@@ -417,8 +420,8 @@
     <string name="account_google_link_done">Google account linked. Sign in with Google is now available.</string>
     <string name="account_google_linked_title">Google account linked</string>
     <string name="account_google_linked_body">You can sign in with Google on this device.</string>
-    <string name="account_gmail_title">Gmail for Livin imports</string>
-    <string name="account_gmail_body">Open the Gmail link to read Livin emails and sync transactions automatically. Manual entry keeps working without Gmail.</string>
+    <string name="account_gmail_title">Import transactions from Gmail</string>
+    <string name="account_gmail_body">Link Gmail to import expenses from Mandiri, Jago and BRI. You can still enter transactions manually.</string>
     <string name="account_gmail_action">Manage Gmail</string>
     <string name="account_dismiss">Dismiss</string>
     <string name="error_google_invalid_token">Google could not verify this session. Try signing in with Google again.</string>
@@ -435,8 +438,8 @@
     <string name="error_onboarding_conflict">Registration cannot be completed right now. Try again later or contact PAM support.</string>
     <string name="settings_account">Account</string>
     <string name="settings_account_row">Profile, Google and Gmail</string>
-    <string name="gmail_onboarding_title">Link Gmail to import Livin</string>
-    <string name="gmail_onboarding_body">PAM reads Livin emails from the last 12 months in your inbox and syncs them every 15 minutes while the backend runs. Only Livin emails are read.</string>
+    <string name="gmail_onboarding_title">Link Gmail to import transactions</string>
+    <string name="gmail_onboarding_body">Finance Mobile checks the past year of Mandiri, Jago and BRI notifications for your selected banks. Supported QRIS payments and outgoing transfers are imported automatically. Enter income manually.</string>
     <string name="gmail_onboarding_ai_note">AI analysis uses a separate consent, so you can link Gmail without enabling AI.</string>
     <string name="gmail_onboarding_link">Link Gmail</string>
     <string name="gmail_onboarding_skip">Skip</string>
@@ -535,7 +538,7 @@
     <string name="update_status_retention_partial">Only part of %1$s falls inside this one-year range.</string>
     <string name="update_status_sync_progress">Page %1$d of %2$d</string>
     <string name="update_status_sync_conflict">A sync is already running. This panel will show its progress.</string>
-    <string name="update_status_stage_checking">Checking the email range...</string>
+    <string name="update_status_stage_checking">Checking bank emails…</string>
     <string name="update_status_stage_upload">Uploading locally saved data...</string>
     <string name="update_status_stage_categorizing">Categorizing merchants...</string>
     <string name="update_status_stage_offline">Offline. Saved data stays readable.</string>
@@ -672,7 +675,7 @@
     <string name="gmail_link_failed_generic">Gmail linking failed. Try again.</string>
     <string name="gmail_link_server_required">This feature needs a connection to the PAM server. This build has no server address.</string>
     <string name="gmail_link_consent_title">Consent and retention</string>
-    <string name="gmail_link_consent_notice">Email is processed only briefly on the server to read Livin notifications. Email content is not stored on this device.</string>
+    <string name="gmail_link_consent_notice">The server briefly processes supported bank notifications. Email contents are not stored on this device.</string>
     <string name="gmail_link_consent_separate">Gmail, AI categorisation and AI Analysis consents are separate; each can be changed at any time.</string>
     <string name="gmail_link_retention">Transactions are kept for at most 1 year after creation, then deleted.</string>
     <string name="gmail_link_sync_idle">Sync idle</string>
@@ -687,11 +690,11 @@
     <string name="gmail_link_backend_disabled">The PAM server has not enabled Gmail linking, so this feature is not available yet. Try again later.</string>
     <string name="error_category_disabled">AI categorisation is not enabled on this server. You can still record transactions and categorise them manually.</string>
     <string name="settings_notifications_title">New transaction notifications</string>
-    <string name="settings_notifications_body">Tell me when a new Livin transaction is recorded.</string>
+    <string name="settings_notifications_body">Notify me when a new expense is imported from Gmail.</string>
     <string name="settings_notifications_denied">Notification permission is off. Enable it in system settings so alerts can appear.</string>
     <string name="settings_notifications_open_settings">Open system settings</string>
     <string name="notification_channel_name">New transactions</string>
-    <string name="notification_channel_description">Alerts when a new Livin transaction is recorded.</string>
+    <string name="notification_channel_description">Notifications for new expenses imported from Gmail.</string>
     <string name="notification_single_title">New transaction recorded</string>
     <string name="notification_single_body">Open Finance Mobile to see the details</string>
     <string name="notification_group_title">%1$d new transactions recorded</string>
@@ -724,17 +727,21 @@
 
     <string name="transactions_classify_preparing">Preparing transactions…</string>
     <string name="transactions_classify_progress">Categorizing %1$d of %2$d transactions…</string>
-    <string name="transactions_classify_consent">AI categorization consent is off. Turn on the AI categorization switch in Settings › App access.</string>
+    <string name="transactions_classify_consent">Enable AI categorization in Settings.</string>
     <string name="transactions_classify_open_settings">Open Settings</string>
     <string name="transactions_classify_local_pending">This transaction is stored only on the device and is not known to the server yet. Sync Gmail first, then categorize again.</string>
-    <string name="transactions_classify_partial">The sweep stopped at %1$d of %2$d transactions. The rest will be retried when you tap Categorize with AI.</string>
-    <string name="transactions_classify_done">%1$d transactions processed by AI.</string>
-    <string name="transactions_classify_nothing_new">No new data to categorize. Remaining transactions were already processed by AI or are still awaiting upload — nothing was sent again.</string>
-    <string name="transactions_classify_done_with_review">%1$d transactions processed by AI. %2$d could not be decided and need a manual category; neither will be sent again automatically.</string>
-    <string name="transactions_classify_review_only">%1$d transactions need a manual category because AI could not decide. Nothing was sent again.</string>
+    <string name="transactions_classify_partial">Processing stopped after %1$d of %2$d transactions.</string>
+    <string name="transactions_classify_provisional">Categorized %1$d · Provisional %2$d</string>
+    <string name="transactions_classify_done">Categorized · %1$d</string>
+    <string name="transactions_classify_nothing_new">No new transactions to categorize.</string>
+    <string name="transactions_classify_done_with_review">Processed %1$d · Need review %2$d</string>
+    <string name="transactions_classify_review_only">Needs review · %1$d</string>
     <string name="settings_section_access">App access</string>
     <string name="settings_access_notifications_body">Allow local notifications for new transactions.</string>
     <string name="analysis_no_data">Analysis needs transactions in this month. Sync Gmail or add a transaction first, then reopen Analysis.</string>
     <string name="transactions_classify_none">No transactions are eligible for AI categorization.</string>
-    <string name="transactions_classify_manual">Manual transactions left as "Uncategorized" are not sent to AI. Pick a category from the transaction detail.</string>
+    <string name="transactions_classify_manual">Choose a manual category in transaction details.</string>
+    <string name="transactions_classify_failed">Some transactions could not be processed.</string>
+    <string name="transactions_classify_pending">Some transactions are still queued.</string>
+    <string name="category_other_provisional">Other expense (provisional)</string>
 </resources>

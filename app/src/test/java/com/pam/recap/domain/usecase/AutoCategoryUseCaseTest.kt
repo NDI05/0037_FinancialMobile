@@ -77,6 +77,7 @@ class AutoCategoryUseCaseTest {
         var enqueuedIds: List<String> = emptyList()
         var gate: CompletableDeferred<Unit>? = null
         val drainStarted = CompletableDeferred<Unit>()
+        var classifyReason: String? = null
         var classifyState = "CLASSIFIED"
 
         override suspend fun categories(ownerId: String): Outcome<List<ServerCategory>> =
@@ -106,7 +107,7 @@ class AutoCategoryUseCaseTest {
             classifyBatches += transactionIds
             return Outcome.Success(
                 transactionIds.map { id ->
-                    ServerCategoryJob(id = "job_$id", transactionId = id, state = classifyState)
+                    ServerCategoryJob(id = "job_$id", transactionId = id, state = classifyState, reasonCode = classifyReason)
                 },
             )
         }
@@ -196,6 +197,16 @@ class AutoCategoryUseCaseTest {
         // The backend contract caps one call at five ids; the tail must still be sent.
         assertEquals(listOf(5, 5, 2), server.classifyBatches.map { it.size })
         assertEquals(12, result.classified)
+    }
+
+    @Test
+    fun `count provisional decisions separately across batches`() = runTest {
+        val server = FakeServer(rows = (1..7).map { tx("tx_$it") }).apply { classifyReason = "provisional_other" }
+        val (useCase, _) = useCase(server, grantedConsent(ConsentPurpose.AI_CATEGORIZATION))
+        val result = (useCase.classifyAll("u_1") as Outcome.Success).value
+        assertEquals(7, result.provisional)
+        assertEquals(7, result.classified)
+        assertEquals(0, result.needsReview)
     }
 
     @Test

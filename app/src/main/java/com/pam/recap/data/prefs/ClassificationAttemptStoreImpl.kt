@@ -45,7 +45,9 @@ class ClassificationAttemptStoreImpl @Inject constructor(
         }
     }
 
-    private fun key(ownerId: String) = stringPreferencesKey("category_reviewed_$ownerId")
+    // Re-evaluate old abstentions once under expense-rule/v1. The server reuses the existing
+    // job for that revision and resolves it locally without calling the provider again.
+    private fun key(ownerId: String) = stringPreferencesKey("category_reviewed_expense_v1_$ownerId")
 
     private fun decode(raw: String?): Map<String, Int> {
         if (raw.isNullOrBlank()) return emptyMap()

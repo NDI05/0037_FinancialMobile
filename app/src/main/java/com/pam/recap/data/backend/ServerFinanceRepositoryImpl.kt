@@ -452,6 +452,7 @@ class ServerFinanceRepositoryImpl @Inject constructor(
             parserConfidence = confidence ?: 0f,
             category = category,
             categoryOrigin = origin,
+            categoryReason = categoryReason,
             categoryConfidence = categoryConfidenceValue,
             categoryUpdatedAt = null,
             isInternalTransfer = isInternalTransfer,

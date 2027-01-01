@@ -1,7 +1,7 @@
 # Indeks sprint dan revisi
 
-Status ini merangkum catatan Finance Mobile per 14 Desember 2026 WIB. Baseline requirement adalah **SRS Lock
-v0.8 (4 Desember 2026)** beserta revisi R-01 sampai R-09 pada
+Status ini merangkum catatan Finance Mobile per 1 Januari 2027 WIB. Baseline requirement adalah **SRS Lock
+v0.4 (4 Desember 2026)** beserta keputusan pemilik pada
 [draf revisi SRS kanonis](../../specifications/DRAF_REVISI_SRS_FINANCE_MOBILE.md). Implementasi Sprint 5 mengacu pada SRS Lock, desain Stitch
 final, dan handler/OpenAPI yang dipatok. Tabel ini mengarahkan tindak lanjut, bukan bukti pengujian
 baru.
@@ -28,14 +28,20 @@ laporan bertanggal tetap merupakan snapshot historis sampai ada verifikasi baru.
 
 ## Kandidat stabilisasi v1.0.2
 
-**1 Januari 2027 WIB.** Branch `fix/finance-mobile-stability` memperbaiki antrean
-kategori, pemindaian retensi, status kegagalan, serta kontrak asal kategori
-dan refund pada backend pasangan. Tes debug dan lint diperiksa melalui log
-progres. Pengujian assessment menemukan tiga kegagalan widget akibat
-`CoroutineWorker` yang juga terjadi pada baseline `f3a65f9`.
-QA independen dan penerimaan Xiaomi masih menunggu. Lihat [R-11](../../specifications/DRAF_REVISI_SRS_FINANCE_MOBILE.md#r-11--stabilisasi-v102).
+**1 Januari 2027 WIB · PARTIAL.** Aplikasi tetap dalam cakupan SRS. Branch
+`fix/finance-mobile-stability` menangani antrean, retensi, status kegagalan,
+label bank, pesan kategori, refund dan widget. Backend pasangan `22f845a`
+diuji secara lokal. Pengeluaran email ambigu yang memenuhi syarat dapat
+menerima kategori sementara yang terpisah dari penetapan AI dan koreksi pemilik.
 
-### Bukti kandidat dan skenario UAT
+- **PASS** · 888 tes debug, 899 tes assessment, lint tanpa error dan kedua APK berhasil dibangun. Tiga kegagalan widget lama sudah teratasi.
+- **PASS emulator debug** · nama tiga bank di daftar serta detail, satu pesan yang hilang otomatis tanpa memindahkan baris uji. [Bukti dan batas pengujian](../evidence/UAT_ASSESSMENT_2026-11-24.md)
+- **NOT RUN** · penerimaan Xiaomi untuk perubahan ini, integrasi dengan backend kandidat di host, T12 berlabel manusia dan QA independen lengkap. Tidak ada perubahan massal pada transaksi pemilik.
+- [R-11](../../specifications/DRAF_REVISI_SRS_FINANCE_MOBILE.md#r-11--stabilisasi-v102) dan [selisih pedoman OI-27](../../architecture/MIGRASI_PEDOMAN.md) mencatat keputusan pemilik.
+
+### APK sebelumnya dan skenario UAT
+
+Bukti berikut mengacu pada build lama `96c81c9`. Gunakan hash dalam laporan pengujian di atas untuk membedakan kandidat terbaru.
 
 APK release lokal bertanda tangan menggunakan endpoint UAT yang sudah ada.
 SHA-256 `aac8dba5eed8a261cad5975a6efd920494b064f38a355902220518fd83e4db44`.
@@ -53,7 +59,7 @@ luar repository untuk pemeriksaan pemilik.
 Penerimaan memerlukan Xiaomi fisik dan backend kandidat pada lingkungan
 terisolasi. Status perangkat masih NOT RUN.
 
-### Audit tambahan dan batas penerimaan
+### Riwayat audit sebelum perbaikan widget
 
 Jalur ringkasan lokal Android kini mengambil debit rujukan lintas bulan
 secara berkelompok dan membatasi pencarian menurut pemilik. Perubahan debit

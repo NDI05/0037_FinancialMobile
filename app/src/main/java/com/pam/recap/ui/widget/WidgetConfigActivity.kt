@@ -1,6 +1,5 @@
 package com.pam.recap.ui.widget
 
-import android.annotation.SuppressLint
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
@@ -51,7 +50,6 @@ import com.pam.recap.ui.theme.OutlineVariant
 import com.pam.recap.ui.theme.PamTheme
 import com.pam.recap.ui.theme.Surface as PamSurface
 import kotlinx.coroutines.launch
-import androidx.glance.appwidget.AppWidgetId
 
 /**
  * CR-010 W-01: one bank per widget. All reviewed banks are selectable because the backend now
@@ -119,14 +117,13 @@ internal fun widgetForProvider(providerClass: String?): PamSummaryWidget =
  * therefore render its default bank until the next app refresh. Updating the AppWidgetId directly
  * makes the selected bank visible as soon as the config screen closes.
  */
-@SuppressLint("RestrictedApi") // AppWidgetId is Glance's public wrapper for one instance id.
 internal suspend fun updateWidgetInstance(context: Context, appWidgetId: Int) {
     if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
     val provider = AppWidgetManager.getInstance(context)
         .getAppWidgetInfo(appWidgetId)
         ?.provider
         ?.className
-    widgetForProvider(provider).update(context, AppWidgetId(appWidgetId))
+    widgetForProvider(provider).renderInstance(context, appWidgetId)
 }
 
 @Composable

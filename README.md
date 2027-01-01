@@ -1,13 +1,13 @@
-# PAM — Personal Finance Android App
+# Finance Mobile — Android
 
-PAM merangkum pengeluaran dari notifikasi bank yang didukung dan transaksi yang
+Finance Mobile merangkum pengeluaran dari notifikasi bank yang didukung dan transaksi yang
 dicatat pengguna. Android memakai Kotlin dan Jetpack Compose. Backend Go dan
-penyimpanan Turso dikelola di repositori API terpisah.
+penyimpanan Turso dikelola di [repositori API](https://github.com/NDI05/0037-API-FinancialMobile).
 
 | Dokumen | Keterangan |
 |---|---|
-| [SRS v0.8 DOCX](docs/specifications/PAM_SRS_v0.8_Personal_Finance.docx) · [PDF](docs/specifications/PAM_SRS_v0.8_Personal_Finance.pdf) | Revisi arah produk per 30 November 2026, untuk review pemilik |
-| [SRS v0.7 DOCX](docs/specifications/PAM_SRS_v0.7_Personal_Finance_Draft.docx) · [PDF](docs/specifications/PAM_SRS_v0.7_Personal_Finance_Draft.pdf) | Baseline yang sudah dikumpulkan |
+| [SRS Lock v0.4](docs/specifications/README.md) · [Log revisi](docs/specifications/DRAF_REVISI_SRS_FINANCE_MOBILE.md) | Acuan 4 Desember 2026 dan keputusan sesudahnya |
+| [Pedoman proyek akhir](docs/architecture/MIGRASI_PEDOMAN.md) | Audit penilaian dan pertanyaan untuk dosen |
 | [Status sprint](docs/reports/sprints/README.md) · [Progres harian](docs/reports/progress/PROGRESS_DAILY.md) | Status pekerjaan dan bukti per tanggal WIB |
 | [Peta dokumentasi](docs/README.md) · [Panduan kerja agent](AGENTS.md) | Peran, verifikasi, dan aturan serah terima |
 
@@ -25,36 +25,33 @@ penyimpanan Turso dikelola di repositori API terpisah.
 
 ## 1. Ringkasan dan batas produk
 
-| Area | Target SRS v0.8 |
+| Area | Cakupan Finance Mobile |
 |---|---|
 | Akses | Masuk dengan Google. Pengguna memilih setidaknya satu bank saat onboarding dan mengaturnya kembali melalui Pengaturan. |
-| Pencatatan | Semua pemasukan dicatat manual. Gmail dapat mengimpor pengeluaran Mandiri dari format yang didukung. BRI dan Jago menyusul setelah parser tervalidasi. Bank lain memakai entri manual untuk pemasukan dan pengeluaran. |
+| Pencatatan | Pemasukan selalu manual. Pengeluaran dapat dicatat manual atau diimpor dari notifikasi QRIS dan transfer keluar yang didukung untuk Mandiri, Jago dan BRI. |
 | Ringkasan | Satu kartu geser per bank. Uang keluar menjadi angka utama, uang masuk di kanan, serta arus kas bersih dan perbandingan bulanan. |
 | Transaksi | Satu tab dengan filter bank, bulan, dan arah; tersedia filter **Semua bank**. |
 | AI | Kategori dan Analisis memakai Azure dengan persetujuan terpisah. Koreksi pengguna dipertahankan. |
 | Widget dan notifikasi | Widget mengikuti metrik kartu untuk satu bank. Notifikasi berizin mengikuti pengeluaran baru dari sinkronisasi. |
-| Retensi | Riwayat 12 bulan bergulir dalam WIB dan pilihan bulan sampai bulan berjalan. |
+| Retensi | Satu tahun bergulir sejak pukul 00.00 WIB pada tanggal yang sama tahun lalu hingga saat ini. |
 
-PAM mencatat arus kas. Rekap didasarkan pada transaksi yang berhasil dicatat
+Finance Mobile mencatat arus kas. Rekap didasarkan pada transaksi yang berhasil dicatat
 atau diimpor, dengan status cakupan tersedia pada sheet pembaruan.
 
 ## 2. Status sprint dan fitur
 
 **Sprint 5 ditutup pada 10 Desember 2026 WIB.** Akses kuitansi dari layar masuk dan ketukan notifikasi FCM lulus pada APK kandidat yang sama di Xiaomi. [Bukti penutupan](docs/reports/evidence/QA_SPRINT5_2026-12-09.md#penutupan-10-desember-2026)
 
-**Baseline aplikasi.** Redesign Stitch masuk ke `main` pada 27 November 2026
-(PR #1, `e1498ec`). Riwayat pengujian, UAT, dan gate tersisa dirujuk dari
-[indeks sprint](docs/reports/sprints/README.md).
-Pemetaan layar tersedia di [peta Stitch](docs/design/STITCH_IMPLEMENTATION_MAP.md).
+**Kandidat v1.0.2 · 1 Januari 2027.** Perbaikan berada di `fix/finance-mobile-stability`. Status berikut merangkum kode di branch kerja. [Hasil pengujian](docs/reports/sprints/README.md#kandidat-stabilisasi-v102) memisahkan bukti lokal, emulator dan perangkat fisik.
 
-| Area | Implementasi tercatat | Pekerjaan revisi |
-|---|---|---|
-| Akun | Jalur Google SSO dan pengaitan akun | Cutover Google-only dan verifikasi Google ulang sebelum hapus data |
-| Gmail | Impor dan polling delta Livin Mandiri | Guard pengeluaran, validasi template tambahan, lalu parser BRI/Jago setelah fixture tervalidasi |
-| Data per bank | Rekap dan Transaksi berjalan di jalur server | Onboarding, katalog, dimensi bank, dan agregasi/filter per bank pada Android serta Go |
-| Ringkasan | Implementasi visual Stitch | Kartu arus kas sesuai mockup v0.8 dan pembuktian rincian per bank |
-| Android | Komponen widget dan notifikasi dari redesign | Paritas kartu widget dan acceptance notifikasi saat aplikasi ditutup normal |
-| Operasional | Bukti historis menurut profil uji | Gate akurasi, perangkat, biaya, dan backup/restore sesuai indeks sprint |
+| Area | Status |
+|---|---|
+| Akun dan bank | Daftar dan Masuk memakai Google. Bank pertama wajib untuk akun baru. Pengguna dapat mengelola bank dari Pengaturan. |
+| Transaksi dan Kategori | Buat, baca, ubah, hapus dan cari tersedia. Filter transaksi mencakup bank, bulan, tanggal, arah dan sumber. |
+| Gmail | Label sumber mengikuti bank asal. Baris lama tanpa bukti bank memakai label umum. |
+| Kategorisasi | Satu pesan sementara di atas daftar. Hasil sementara memerlukan [backend pasangan](https://github.com/NDI05/0037-API-FinancialMobile/commit/22f845ac33ad4be92378bfbcea98ab50317ccdc6). |
+| Ringkasan, analisis dan widget | Ringkasan dan analisis mendukung cakupan bank. Widget 2×2 dan 4×2 memakai pilihan bank per instans. |
+| Penilaian | Gunakan varian `assessment` tanpa Room. Selisih D.5 dan D.6 tetap terbuka sesuai keputusan pemilik. |
 
 ## 3. Progres mingguan (Weekly Progress)
 
@@ -112,8 +109,19 @@ SRS v0.7, UAT perangkat, dan penggabungan redesign Stitch.
 - **Penyelarasan kebutuhan.** Register revisi dan mockup satu kartu merekam keputusan
   Google-only, pemasukan manual, dan bank di luar Mandiri, BRI, dan Jago yang memakai
   pencatatan manual untuk kedua arah ([e8d0786](https://github.com/NDI05/0037_FinancialMobile/commit/e8d0786)).
-- **Penyusunan SRS v0.8.** Revisi Word/PDF dan Appendix A disertai pemisahan panduan
+- **Penyusunan draf historis berlabel v0.8.** Revisi Word/PDF dan Appendix A disertai pemisahan panduan
   agent, laporan, arsitektur, dan runbook. Status implementasi dicatat di indeks sprint.
+
+### Perkembangan setelah 6 Desember 2026
+
+| Pekan WIB | Perubahan yang dapat ditelusuri |
+|---|---|
+| 7–13 Desember | Sprint 5 ditutup, termasuk akses kuitansi dan verifikasi notifikasi pada kandidat saat itu (`c57c9ee`). |
+| 14–20 Desember | Pembaruan ikon peluncur dan rilis v1.0.1 (`f3a65f9`). Tidak ditemukan commit README pada pekan ini. |
+| 21–27 Desember | Tidak ditemukan commit Android pada riwayat kandidat untuk pekan ini. |
+| 28 Desember–3 Januari | Stabilisasi pengategorian dan refund, label bank, pemberitahuan serta widget penilaian. |
+
+Catatan 1 Januari merekap riwayat Git yang tersedia. Tabel ini tidak mengubah waktu commit lama dan tidak membuktikan tanggal push mingguan.
 
 ## 4. Progres harian
 
@@ -122,8 +130,9 @@ Riwayat lengkap beserta commit dan bukti ada di [progres harian](docs/reports/pr
 
 | Tanggal | Hasil | Verifikasi / tindak lanjut |
 |---|---|---|
+| 1 Jan 2027 | Kandidat v1.0.2 dan peninjauan pedoman. | [Audit dan batas penerimaan](docs/architecture/MIGRASI_PEDOMAN.md) |
 | 10 Des 2026 | Sprint 5 Android ditutup. | 871 tes lulus. FR-48 dan FCM lulus pada APK kandidat di Xiaomi. [Indeks sprint](docs/reports/sprints/README.md) |
-| 30 Nov 2026 | Keputusan produk dirangkum dalam SRS v0.8 dan dokumentasi kedua repo disusun ulang. | Arah produk terpisah dari acceptance. [Indeks sprint](docs/reports/sprints/README.md) mencatat perubahan yang masih perlu diimplementasikan. |
+| 30 Nov 2026 | Keputusan produk dirangkum dalam draf historis berlabel v0.8 dan dokumentasi kedua repo disusun ulang. | Arah produk terpisah dari acceptance. [Indeks sprint](docs/reports/sprints/README.md) mencatat perubahan yang masih perlu diimplementasikan. |
 | 27 Nov 2026 | Redesign Stitch digabung ke `main`. | PR #1 dan bukti Android Studio pada log harian. |
 | 25 Nov 2026 | Retensi tanggal dan koreksi nominal Livin diuji ulang. | Hasil recheck, profil UAT, dan batas gate pada log harian. |
 | 24 Nov 2026 | Verifikasi jalur Gmail dan login Google di HP fisik, serta penyesuaian cakupan v0.7. | Skenario pilot dan gate lanjutan tercatat pada laporan delivery. |
@@ -200,7 +209,7 @@ APP_ENV=development PORT=8080 \
 
 Perintah ini memakai database development lokal dan classifier nonaktif. Tidak menggunakan
 database UAT pemilik atau membuat panggilan Azure. Untuk audit kompatibilitas, catat jalur login dan registrasi yang masih muncul
-di build baseline. SRS v0.8 menetapkan alur masuk Google-only. Konfigurasi rinci: README repo backend dan
+di build baseline. SRS Lock v0.4 menetapkan alur masuk Google-only. Konfigurasi rinci: README repo backend dan
 [kontrak API](docs/architecture/BACKEND_CONTRACT.md).
 
 ### B. Android Studio dan UAT pemilik
@@ -257,6 +266,17 @@ terisolasi. README ini tidak mengotorisasi perubahan cloud atau aktivasi pada da
 ./scripts/build.sh :app:testDebugUnitTest
 ./scripts/build.sh :app:assembleDebug :app:lintDebug
 ```
+
+### Varian penilaian
+
+Gunakan profil backend cloud yang diizinkan. Periksa paket dan sertifikat Google sebelum pemasangan. `assessment` dan rilis standar memakai nama paket yang sama dan dapat berbeda tanda tangan. Jangan menimpa rilis pengguna untuk demo.
+
+```bash
+./gradlew :app:assembleAssessment :app:testAssessmentUnitTest :app:lintAssessment
+./gradlew :app:dependencies --configuration assessmentRuntimeClasspath
+```
+
+APK ada di `app/build/outputs/apk/assessment/app-assessment.apk`. Periksa bahwa graf runtime tidak memuat Room, SQLCipher atau WorkManager. Lihat [bukti varian penilaian](docs/reports/evidence/UAT_ASSESSMENT_2026-11-24.md).
 
 ### Go (repo backend `../0037-Backend-Financial`)
 

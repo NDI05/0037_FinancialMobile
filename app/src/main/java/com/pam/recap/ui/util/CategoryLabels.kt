@@ -3,10 +3,20 @@ package com.pam.recap.ui.util
 import androidx.annotation.StringRes
 import com.pam.recap.R
 import com.pam.recap.domain.model.Category
+import com.pam.recap.domain.model.CategoryOrigin
+import com.pam.recap.domain.model.Transaction
 import com.pam.recap.domain.model.CoverageStatus
 import com.pam.recap.domain.model.Direction
 import com.pam.recap.domain.model.MetricKeys
 import com.pam.recap.domain.model.RedactionReason
+
+/** A provisional fallback is not a confirmed category or a confident model result. */
+@StringRes
+internal fun categoryLabelRes(transaction: Transaction): Int =
+    if (transaction.category == Category.OTHER_EXPENSE &&
+        transaction.categoryOrigin == CategoryOrigin.RULE &&
+        transaction.categoryReason == "provisional_other"
+    ) R.string.category_other_provisional else categoryLabelRes(transaction.category)
 
 /** Category display names. Codes stay technical; only the label is user-visible (FR-23). */
 @StringRes

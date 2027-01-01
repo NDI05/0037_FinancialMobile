@@ -51,7 +51,7 @@
     <string name="analysis_obs_non_idr">%1$s baris bukan Rupiah dan tidak dihitung dalam total IDR.</string>
     <string name="analysis_obs_manual">%1$s entri dicatat manual oleh Anda.</string>
     <string name="analysis_obs_partial_coverage">Cakupan bulan ini sebagian: tidak semua halaman email berhasil diproses.</string>
-    <string name="analysis_obs_empty_month">Belum ada email Livin yang cocok untuk %1$s, jadi belum ada angka yang bisa dianalisis.</string>
+    <string name="analysis_obs_empty_month">Belum ada email bank yang cocok untuk %1$s, jadi belum ada angka yang bisa dianalisis.</string>
     <string name="analysis_obs_no_prior_month">Belum ada bulan pembanding, sehingga perubahan persentase tidak dapat dihitung.</string>
     <string name="analysis_obs_expense_increased">Pengeluaran terklasifikasi naik sekitar %1$s%% dibanding bulan sebelumnya.</string>
     <string name="analysis_obs_expense_decreased">Pengeluaran terklasifikasi turun sekitar %1$s%% dibanding bulan sebelumnya.</string>
@@ -129,7 +129,7 @@
     <string name="error_not_signed_in">Anda belum masuk.</string>
 
     <!-- Welcome -->
-    <string name="welcome_tagline">Rekap keuangan bulanan dari email Livin — angka yang bisa Anda periksa, bukan saldo rekening.</string>
+    <string name="welcome_tagline">Rekap keuangan bulanan berdasarkan transaksi yang Anda catat dan impor.</string>
     <string name="welcome_privacy_link">Lihat kebijakan privasi</string>
     <string name="welcome_demo_hint">Mode demo aktif (tanpa server): aplikasi memakai data contoh bawaan, bukan kotak masuk sungguhan.</string>
     <string name="welcome_disclaimer">PAM bukan aplikasi bank. Tidak ada saldo, tidak ada perpindahan uang.</string>
@@ -139,8 +139,8 @@
     <string name="consent_eyebrow">Sebelum mulai</string>
     <string name="consent_headline">Anda yang memutuskan apa yang dibaca PAM.</string>
     <string name="consent_intro">Dua izin di bawah diputuskan terpisah dan bisa diubah kapan saja di Pengaturan.</string>
-    <string name="consent_gmail_title">Baca email notifikasi Livin</string>
-    <string name="consent_gmail_body">PAM hanya mencari email dari pengirim Livin yang ada di daftar izin, lalu mengambil nominal, waktu transaksi, arah, dan nama merchant. Isi email, lampiran, dan ID pesan tidak disimpan.</string>
+    <string name="consent_gmail_title">Baca notifikasi bank di Gmail</string>
+    <string name="consent_gmail_body">Finance Mobile mencari notifikasi dari pengirim resmi Mandiri, Jago, dan BRI untuk bank yang Anda pilih. Hanya pembayaran QRIS dan transfer keluar yang berhasil dan didukung yang diimpor. Isi email dan lampiran tidak disimpan.</string>
     <string name="consent_ai_title">Analisis dengan AI</string>
     <string name="consent_ai_body">Hanya angka agregat bulanan dan per kategori yang dikirim ke penyedia analisis. Tidak ada isi email, nama merchant, catatan pribadi, atau ID pesan. Menolak AI tidak menghilangkan ringkasan.</string>
     <string name="consent_disclosure_title">Yang keluar dari perangkat</string>
@@ -198,7 +198,7 @@
     <string name="direction_debit">Keluar</string>
     <string name="coverage_complete">Cakupan lengkap: semua halaman email untuk bulan ini sudah diproses.</string>
     <string name="coverage_partial">Cakupan sebagian: tidak semua halaman email berhasil diproses. Angka bisa berubah setelah impor ulang.</string>
-    <string name="coverage_empty">Tidak ada email Livin yang cocok untuk bulan ini. Ini bukan berarti tidak ada pengeluaran.</string>
+    <string name="coverage_empty">Tidak ada email bank yang cocok untuk bulan ini. Ini bukan berarti tidak ada pengeluaran.</string>
     <string name="coverage_failed">Impor gagal total untuk bulan ini, jadi belum ada angka yang bisa dipercaya.</string>
     <string name="metric_gross_inflow">Pemasukan kotor</string>
     <string name="metric_gross_outflow">Pengeluaran kotor</string>
@@ -223,7 +223,7 @@
     <string name="transactions_date_picker_title">Pilih tanggal</string>
     <string name="transactions_empty_eyebrow">Belum ada data</string>
     <string name="transactions_empty_title">Bulan ini masih kosong</string>
-    <string name="transactions_empty_body">Jalankan impor untuk mengambil notifikasi Livin bulan ini, atau catat transaksi manual.</string>
+    <string name="transactions_empty_body">Jalankan impor untuk mengambil notifikasi bank bulan ini, atau catat transaksi manual.</string>
     <string name="transactions_nomatch_eyebrow">Tidak ada yang cocok</string>
     <string name="transactions_nomatch_title">Tidak ada transaksi yang cocok</string>
     <string name="transactions_nomatch_body">Coba hapus filter hari atau kategori, atau ubah kata pencarian.</string>
@@ -233,7 +233,10 @@
     <string name="detail_direction_and_time">%1$s · %2$s</string>
     <string name="detail_provenance_eyebrow">Asal data</string>
     <string name="detail_source">Sumber</string>
-    <string name="detail_source_email">Email Livin</string>
+    <string name="detail_source_email">Email</string>
+    <string name="source_email_mandiri">Email Mandiri</string>
+    <string name="source_email_jago">Email Jago</string>
+    <string name="source_email_bri">Email BRI</string>
     <string name="detail_parser_version">Versi parser</string>
     <string name="detail_fingerprint">Sidik jari (awalan)</string>
     <string name="detail_event_time">Waktu transaksi</string>
@@ -340,7 +343,7 @@
 
     <!-- Settings -->
     <string name="settings_manage_mailbox">Kelola kotak masuk</string>
-    <string name="settings_consent_gmail">Baca email Livin</string>
+    <string name="settings_consent_gmail">Baca email bank</string>
     <string name="settings_consent_ai">Analisis AI</string>
     <string name="settings_delete">Hapus semua data</string>
     <string name="settings_delete_body">Hapus data lokal setelah verifikasi ulang.</string>
@@ -440,8 +443,8 @@
     <string name="account_google_link_done">Akun Google tertaut. Masuk dengan Google sekarang tersedia.</string>
     <string name="account_google_linked_title">Akun Google tertaut</string>
     <string name="account_google_linked_body">Anda bisa masuk dengan Google di perangkat ini.</string>
-    <string name="account_gmail_title">Gmail untuk impor Livin</string>
-    <string name="account_gmail_body">Buka tautan Gmail untuk membaca email Livin dan menyinkronkan transaksi otomatis. Impor manual tetap bisa dipakai tanpa Gmail.</string>
+    <string name="account_gmail_title">Impor transaksi dari Gmail</string>
+    <string name="account_gmail_body">Tautkan Gmail untuk mengimpor pengeluaran dari Mandiri, Jago, dan BRI. Anda tetap dapat mencatat transaksi secara manual.</string>
     <string name="account_gmail_action">Kelola Gmail</string>
     <string name="account_dismiss">Tutup</string>
     <string name="error_google_invalid_token">Google tidak dapat memverifikasi sesi ini. Coba masuk dengan Google lagi.</string>
@@ -458,8 +461,8 @@
     <string name="error_onboarding_conflict">Pendaftaran belum bisa diselesaikan saat ini. Coba lagi nanti atau hubungi dukungan PAM.</string>
     <string name="settings_account">Akun</string>
     <string name="settings_account_row">Profil, Google, dan Gmail</string>
-    <string name="gmail_onboarding_title">Tautkan Gmail untuk impor Livin</string>
-    <string name="gmail_onboarding_body">PAM membaca email Livin dari 12 bulan terakhir di kotak masuk Anda dan menyinkronkannya tiap 15 menit selama backend berjalan. Hanya email Livin yang dibaca.</string>
+    <string name="gmail_onboarding_title">Tautkan Gmail untuk impor transaksi</string>
+    <string name="gmail_onboarding_body">Finance Mobile memeriksa notifikasi Mandiri, Jago, dan BRI untuk bank pilihan Anda selama satu tahun terakhir. Impor otomatis mencakup pembayaran QRIS dan transfer keluar yang didukung. Pemasukan dicatat manual.</string>
     <string name="gmail_onboarding_ai_note">Analisis AI memakai persetujuan terpisah, jadi Anda bisa menautkan Gmail tanpa mengaktifkan AI.</string>
     <string name="gmail_onboarding_link">Tautkan Gmail</string>
     <string name="gmail_onboarding_skip">Lewati</string>
@@ -569,7 +572,7 @@
     <string name="update_status_retention_partial">Bulan %1$s hanya tercakup sebagian pada rentang setahun ini.</string>
     <string name="update_status_sync_progress">Halaman %1$d dari %2$d</string>
     <string name="update_status_sync_conflict">Pemeriksaan lain sedang berjalan. Progresnya tampil di panel ini.</string>
-    <string name="update_status_stage_checking">Memeriksa email Livin…</string>
+    <string name="update_status_stage_checking">Memeriksa email bank…</string>
     <string name="update_status_stage_upload">Mengirim transaksi ke server…</string>
     <string name="update_status_stage_categorizing">Mengategorikan transaksi…</string>
     <string name="update_status_stage_offline">Offline. Sinkron berjalan saat koneksi kembali.</string>
@@ -693,7 +696,7 @@
     <string name="gmail_link_failed_generic">Gagal menautkan Gmail. Coba lagi.</string>
     <string name="gmail_link_server_required">Fitur ini memerlukan koneksi ke server PAM. Build ini belum mengatur alamat server.</string>
     <string name="gmail_link_consent_title">Izin dan retensi</string>
-    <string name="gmail_link_consent_notice">Email hanya diproses sementara di server untuk membaca notifikasi Livin. Isi email tidak disimpan di perangkat ini.</string>
+    <string name="gmail_link_consent_notice">Server memproses email sementara untuk membaca notifikasi bank yang didukung. Isi email tidak disimpan di perangkat ini.</string>
     <string name="gmail_link_consent_separate">Persetujuan Gmail, kategorisasi AI, dan Analisis AI terpisah; masing-masing bisa diubah kapan saja.</string>
     <string name="gmail_link_retention">Transaksi disimpan maksimal 1 tahun sejak dibuat, lalu dihapus.</string>
     <string name="gmail_link_sync_idle">Sinkronisasi menganggur</string>
@@ -710,11 +713,11 @@
 
     <!-- CR-010: settings opt-in, widget states, and local transaction notifications. -->
     <string name="settings_notifications_title">Notifikasi transaksi baru</string>
-    <string name="settings_notifications_body">Beri tahu saya saat transaksi Livin baru tercatat.</string>
+    <string name="settings_notifications_body">Beri tahu saya saat pengeluaran baru diimpor dari Gmail.</string>
     <string name="settings_notifications_denied">Izin notifikasi belum aktif. Aktifkan di pengaturan sistem agar pemberitahuan bisa tampil.</string>
     <string name="settings_notifications_open_settings">Buka pengaturan sistem</string>
     <string name="notification_channel_name">Transaksi baru</string>
-    <string name="notification_channel_description">Pemberitahuan saat transaksi Livin baru tercatat.</string>
+    <string name="notification_channel_description">Pemberitahuan saat pengeluaran baru diimpor dari Gmail.</string>
     <string name="notification_single_title">Transaksi baru tercatat</string>
     <string name="notification_single_body">Buka Finance Mobile untuk melihat detail</string>
     <string name="notification_group_title">%1$d transaksi baru tercatat</string>
@@ -747,17 +750,21 @@
 
     <string name="transactions_classify_preparing">Menyiapkan transaksi…</string>
     <string name="transactions_classify_progress">Mengategorikan %1$d dari %2$d transaksi…</string>
-    <string name="transactions_classify_consent">Izin Kategorisasi AI belum aktif. Aktifkan switch Kategorisasi AI di Pengaturan › Akses aplikasi.</string>
+    <string name="transactions_classify_consent">Aktifkan izin Kategorisasi AI di Pengaturan.</string>
     <string name="transactions_classify_open_settings">Buka Pengaturan</string>
     <string name="transactions_classify_local_pending">Transaksi ini baru tersimpan di perangkat dan belum diakui server. Sinkronkan Gmail dulu, lalu kategorikan lagi.</string>
-    <string name="transactions_classify_partial">Sweep berhenti di %1$d dari %2$d transaksi. Sisa transaksi akan dicoba lagi saat Anda menekan Kategorikan AI.</string>
-    <string name="transactions_classify_done">%1$d transaksi selesai diproses AI.</string>
-    <string name="transactions_classify_nothing_new">Tidak ada data baru untuk dikategorikan. Transaksi yang tersisa sudah pernah diproses AI atau masih menunggu unggahan — tidak ada yang dikirim ulang.</string>
-    <string name="transactions_classify_done_with_review">%1$d transaksi selesai diproses AI. %2$d transaksi belum bisa ditentukan dan perlu kategori manual; keduanya tidak akan dikirim ulang otomatis.</string>
-    <string name="transactions_classify_review_only">%1$d transaksi perlu kategori manual karena AI belum bisa menentukannya. Tidak ada data yang dikirim ulang.</string>
+    <string name="transactions_classify_partial">Proses terhenti setelah %1$d dari %2$d transaksi.</string>
+    <string name="transactions_classify_provisional">Dikategorikan %1$d · Kategori sementara %2$d</string>
+    <string name="transactions_classify_done">Berhasil dikategorikan · %1$d</string>
+    <string name="transactions_classify_nothing_new">Tidak ada transaksi baru untuk dikategorikan.</string>
+    <string name="transactions_classify_done_with_review">Diproses %1$d · Perlu ditinjau %2$d</string>
+    <string name="transactions_classify_review_only">Perlu ditinjau · %1$d</string>
     <string name="settings_section_access">Akses aplikasi</string>
     <string name="settings_access_notifications_body">Izinkan notifikasi lokal untuk transaksi baru.</string>
     <string name="analysis_no_data">Analisis butuh transaksi pada bulan ini. Sinkronkan Gmail atau tambahkan transaksi dulu, lalu buka Analisis lagi.</string>
     <string name="transactions_classify_none">Tidak ada transaksi yang memenuhi syarat kategorisasi AI.</string>
-    <string name="transactions_classify_manual">Transaksi manual yang dibiarkan "Belum berkategori" tidak dikirim ke AI. Pilih kategori lewat detail transaksi.</string>
+    <string name="transactions_classify_manual">Pilih kategori transaksi manual di halaman detail.</string>
+    <string name="transactions_classify_failed">Sebagian transaksi gagal diproses.</string>
+    <string name="transactions_classify_pending">Sebagian transaksi masih dalam antrean.</string>
+    <string name="category_other_provisional">Pengeluaran lain (sementara)</string>
 </resources>

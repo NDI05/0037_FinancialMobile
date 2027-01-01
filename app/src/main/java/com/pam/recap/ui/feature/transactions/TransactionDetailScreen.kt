@@ -81,6 +81,7 @@ import com.pam.recap.ui.theme.TitleS
 import com.pam.recap.ui.util.PamDateFormat
 import com.pam.recap.ui.util.appErrorRes
 import com.pam.recap.ui.util.categoryLabelRes
+import com.pam.recap.ui.util.sourceLabelRes
 
 /**
  * §8 Transaction detail, trimmed to R-06 (owner decision, 4 Dec 2026): a 32 dp amount hero card
@@ -123,11 +124,7 @@ fun TransactionDetailScreen(
             return@PamScaffold
         }
 
-        val sourceLabel = if (transaction.isManual) {
-            stringResource(R.string.status_manual)
-        } else {
-            stringResource(R.string.detail_source_email)
-        }
+        val sourceLabel = stringResource(transaction.sourceLabelRes(state.sourceBank))
 
         Column(
             modifier = Modifier
@@ -152,7 +149,7 @@ fun TransactionDetailScreen(
 
             AttributeCard(
                 dateValue = PamDateFormat.dateTime(transaction.eventAt),
-                categoryLabel = stringResource(categoryLabelRes(transaction.category)),
+                categoryLabel = stringResource(categoryLabelRes(transaction)),
                 categoryEditable = state.categoryEditable,
                 onEditCategory = { showCategorySheet = true },
                 note = state.noteDraft,

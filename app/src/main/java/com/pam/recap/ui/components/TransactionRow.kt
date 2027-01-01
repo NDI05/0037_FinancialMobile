@@ -1,5 +1,6 @@
 package com.pam.recap.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,7 +51,7 @@ import com.pam.recap.ui.theme.WarningContainer
 import com.pam.recap.ui.theme.Violet
 
 /**
- * Stitch transaction row: clean merchant/description title, category + source badge (`Email Livin`
+ * Stitch transaction row: clean merchant/description title, category + source badge (bank email
  * or `Manual`, plus `Saran AI` warm orange chip when unconfirmed) in a wrapping FlowRow, and a
  * right-aligned signed tabular amount (`+Rp…` green for income, `-Rp…` ink for spending).
  *
@@ -67,7 +68,7 @@ fun TransactionRow(
     modifier: Modifier = Modifier,
     isLowConfidence: Boolean = false,
     hasUnconfirmedSuggestion: Boolean = false,
-    isManual: Boolean = false,
+    @StringRes sourceLabelRes: Int,
     currency: String = "IDR",
     showCardWrapper: Boolean = true,
     onClick: (() -> Unit)? = null,
@@ -140,7 +141,7 @@ fun TransactionRow(
                     style = BodyS,
                     color = OnInkMuted,
                 )
-                SourceTag(isManual = isManual)
+                SourceTag(sourceLabelRes)
                 if (isLowConfidence) {
                     Icon(
                         imageVector = Icons.Rounded.WarningAmber,
@@ -173,16 +174,10 @@ fun TransactionRow(
 private fun amountWithSign(amount: Money, currency: String, isIncome: Boolean): String =
     (if (isIncome) "+" else "-") + amountLabel(amount, currency)
 
-/**
- * Where the row came from. Only Livin mail is ingested today, so the email source is named for the
- * mailbox instead of a generic "Email"; manual entries stay labelled as such (FR-26).
- */
 @Composable
-private fun SourceTag(isManual: Boolean) {
+private fun SourceTag(@StringRes labelRes: Int) {
     Text(
-        text = stringResource(
-            if (isManual) com.pam.recap.R.string.status_manual else com.pam.recap.R.string.detail_source_email,
-        ),
+        text = stringResource(labelRes),
         style = LabelEyebrow,
         color = OnInkMuted,
         maxLines = 1,

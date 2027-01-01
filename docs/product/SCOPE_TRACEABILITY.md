@@ -1,4 +1,6 @@
-# PAM — Scope & Requirement Traceability v0.4 (review draft)
+# Finance Mobile — riwayat pemetaan persyaratan
+
+> Dokumen ini menyimpan usulan historis. Untuk penilaian sekarang gunakan [audit Pedoman Project Akhir](../architecture/MIGRASI_PEDOMAN.md) dan [indeks SRS Lock](../specifications/README.md). Anggaran, lampiran dan admin di tabel lama tidak termasuk cakupan aktif.
 
 **Perluasan target v0.5, 22 November 2026:**
 [CR-004 Azure LLM](changes/CR_004_AZURE_LLM_CATEGORIZATION.md) dan SRS lengkap

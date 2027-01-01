@@ -9,6 +9,7 @@ import com.pam.recap.core.result.Outcome
 import com.pam.recap.core.time.JakartaMonth
 import com.pam.recap.domain.model.Category
 import com.pam.recap.domain.model.Transaction
+import com.pam.recap.domain.repository.BankOption
 import com.pam.recap.domain.repository.FinanceRefreshBus
 import com.pam.recap.domain.repository.ServerFinanceRepository
 import com.pam.recap.domain.repository.SessionRepository
@@ -20,6 +21,7 @@ import com.pam.recap.domain.usecase.UpdateTransactionCategoryUseCase
 import com.pam.recap.domain.usecase.UpdateTransactionNoteUseCase
 import com.pam.recap.ui.components.DynamicField
 import com.pam.recap.ui.components.DynamicFieldRules
+import com.pam.recap.ui.util.sourceLabelRes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -54,6 +56,7 @@ enum class TransactionFieldError {
 data class TransactionDetailUiState(
     val isLoading: Boolean = true,
     val transaction: Transaction? = null,
+    val sourceBank: BankOption? = null,
     val refundCandidates: List<Transaction> = emptyList(),
     val noteDraft: String = "",
     val descriptionDraft: String = "",
@@ -150,6 +153,15 @@ class TransactionDetailViewModel @Inject constructor(
                 if (it == null) loadError = AppError.NotFound("transaction_$transactionId")
             }
         }
+        // Only legacy rows without recognizable provenance need an additional lookup.
+        val sourceBank = if (server?.isEnabled == true && transaction?.bankId != null &&
+            transaction.sourceLabelRes() == com.pam.recap.R.string.detail_source_email
+        ) {
+            (server.banks(ownerId, includeArchived = true) as? Outcome.Success)
+                ?.value?.firstOrNull { it.id == transaction.bankId }
+        } else {
+            null
+        }
         val candidates = if (transaction != null &&
             transaction.direction == com.pam.recap.domain.model.Direction.CREDIT
         ) {
@@ -186,6 +198,7 @@ class TransactionDetailViewModel @Inject constructor(
             it.copy(
                 isLoading = false,
                 transaction = transaction,
+                sourceBank = sourceBank,
                 refundCandidates = candidates,
                 descriptionDraft = draft.description,
                 merchantDraft = draft.merchant,

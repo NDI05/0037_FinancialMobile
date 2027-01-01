@@ -39,6 +39,14 @@ class CashFlowCalculatorTest {
         linkedRefundOf = linkedRefundOf,
     )
 
+    @Test
+    fun externalDebitTransferIsAnExpenseOnce() {
+        val totals = CashFlowCalculator.compute(listOf(entry("send", Direction.DEBIT, 100, Category.TRANSFER)))
+        assertEquals(Money.ofMajor(100), totals.classifiedExpense)
+        assertEquals(Money.ofMajor(100), totals.grossOutflow)
+        assertEquals(Money.ofMajor(100), totals.totalFor(Category.TRANSFER))
+    }
+
     /** The exact SRS B5 table: salary, housing, own-account transfer and a linked refund. */
     private fun srsB5Entries(): List<CashFlowEntry> = listOf(
         entry("salary", Direction.CREDIT, 5_000_000, Category.INCOME),

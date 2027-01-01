@@ -1,4 +1,45 @@
-# Rancangan kepatuhan PAM dengan Turso Free
+# Finance Mobile dan Pedoman Project Akhir PAM 2026
+
+**Audit 1 Januari 2027 WIB · kandidat v1.0.2 · OI-27 terbuka.** Dasar pemeriksaan adalah Pedoman Project Akhir PAM 2026 halaman 1–6, [SRS Lock v0.4](../specifications/README.md) tanggal 4 Desember 2026, dan [keputusan pemilik](../specifications/DRAF_REVISI_SRS_FINANCE_MOBILE.md#oi-27). Pemilik mempertahankan ruang lingkup SRS. Tidak ada fitur baru untuk mengejar jumlah fitur.
+
+## Pemeriksaan teknis
+
+| Butir | Hasil | Bukti dan batas pemeriksaan |
+|---|---|---|
+| B.7, D.10 · Jetpack Compose | Implementasi sesuai | Layar menggunakan Compose dan Material 3. Widget menggunakan Glance. Penilaian visual akhir tetap pada dosen. |
+| B.9 · keselarasan SRS | Sebagian | FR-52/56, FR-60/61/63 dan AC06 menjadi dasar. §6.5 sudah mencatat OI-27. Penilaian seluruh SRS memerlukan penerimaan terpisah. |
+| C dan E.5 · GitHub | Sebagian | Repo Android `0037_FinancialMobile` memakai pola empat digit dan nama proyek. Ada 590 commit yang dapat dijangkau dari `bf9a126`, melebihi minimum 30. Riwayat lokal tidak membuktikan waktu push. Lihat [progres mingguan](../../README.md#3-progres-mingguan-weekly-progress). |
+| D.1 · autentikasi | Tersedia | Google SSO menentukan apakah pendaftaran dan pemilihan bank diperlukan. API menerbitkan JWT dan merotasi refresh token. Uji ulang login baru di APK penilaian masih diperlukan. |
+| D.2 · otorisasi | Tersedia | Akses awal terbatas pada onboarding. Operasi keuangan memerlukan sesi lengkap milik pengguna. Tidak ada halaman admin. |
+| D.3 · navigasi | Tersedia | [PamNavHost](../../app/src/main/java/com/pam/recap/ui/navigation/PamNavHost.kt) memakai Navigation Compose. Konfigurasi widget merupakan titik masuk Android dari peluncur. |
+| D.4 · MVVM | Tersedia | Layar mengamati state dari ViewModel. Contoh [Transaksi](../../app/src/main/java/com/pam/recap/ui/feature/transactions/TransactionsViewModel.kt) memakai use case dan repository. |
+| D.5 · empat entitas dengan field dinamis | **Belum terpenuhi secara literal** | Pengguna, bank pengguna, transaksi, dan kategori saling terhubung dan ditampilkan. Kontrak atribut dinamis mencakup transaksi dan kategori. Editor kategori menyediakan pasangan kunci dan nilai. FR-61 mengharuskan atribut transaksi tetap tersimpan meski Detail tidak menyediakan kolom Tambahan. Empat editor dinamis tidak terbukti. |
+| D.6 · lima fitur CRUDS penuh | **Dua dari lima** | [Transaksi](../../app/src/main/java/com/pam/recap/ui/feature/transactions) dan [Kategori](../../app/src/main/java/com/pam/recap/ui/feature/category) mendukung kelima operasi. Arsip bank mempertahankan riwayat. Pencarian katalog dan pengarsipan tidak dihitung sebagai CRUDS penuh. |
+| D.7 · REST dan JSON | Tersedia | [PamApiClient](../../app/src/main/java/com/pam/recap/data/backend/PamApiClient.kt) dan [pemetaan respons](../../app/src/main/java/com/pam/recap/data/backend/ServerFinanceRepositoryImpl.kt). |
+| D.8 · cloud dan larangan Room | Khusus varian penilaian | API Go menggunakan Turso/libSQL untuk profil cloud. `assessment` mengecualikan Room, SQLCipher dan WorkManager. Debug dan release standar masih memuat Room. SQLite lokal untuk tes tidak membuktikan penggunaan cloud. |
+| D.9 · simpan dan baca file | Bukti teknis tersedia | [SessionStore](../../app/src/main/java/com/pam/recap/data/prefs/SessionStore.kt) memakai berkas privat `pam_session.preferences_pb`. [AssessmentFileTest](../../app/src/testAssessment/java/com/pam/recap/assessment/AssessmentFileTest.kt) menulis sesi sintetis, menutup penyimpanan, membuka ulang, lalu memeriksa penghapusan identitas setelah keluar. Kecukupan DataStore untuk rubrik perlu dikonfirmasi. |
+
+## Pertanyaan untuk dosen
+
+1. Apakah D.5 menerima data yang berubah sesuai masukan dan relasi pada keempat entitas, atau setiap entitas wajib memiliki editor atribut tambahan sendiri?
+2. Apakah dua fitur CRUDS dalam FR-63 dan AC06 dapat diterima sesuai SRS yang disetujui? Jika kelima fitur wajib, terdapat kekurangan tiga fitur. Mohon penetapan sebelum mengubah ruang lingkup.
+3. Apakah D.8 diperiksa terhadap APK penilaian dan graf dependensinya atau terhadap seluruh varian dalam repo? Apakah berkas privat DataStore yang dibaca ulang memenuhi D.9?
+4. Sampai pekan mana ketentuan pembaruan README mingguan berlaku? Mohon konfirmasi periode setelah penutupan Sprint 5.
+
+## Bukti dan persiapan presentasi
+
+- Lihat [pengujian kandidat](../reports/sprints/README.md#kandidat-stabilisasi-v102) dan [bukti varian](../reports/evidence/UAT_ASSESSMENT_2026-11-24.md). Hindari memasang APK penilaian di atas rilis pengguna. Periksa ID paket, sertifikat dan konfigurasi Google terlebih dahulu.
+- Tunjukkan alur Daftar atau Masuk, pemilihan bank, pencatatan manual, pencarian dan pengubahan transaksi, serta pengelolaan kategori. Gunakan hanya data uji untuk penghapusan. Jelaskan alur Compose → ViewModel → repository → REST → basis data cloud.
+- Pedoman E meminta kehadiran 15 menit lebih awal, aplikasi sudah berjalan saat masuk ruangan dan durasi 15–30 menit termasuk tanya jawab. Bobot F meliputi fungsionalitas 45%, arsitektur dan kualitas kode 15%, progres 10%, presentasi dan wawancara 30%. Tidak ada estimasi nilai dari audit ini.
+- B.1–B.6 dan B.8 memerlukan bukti dari mahasiswa atau pengajar tentang pengerjaan individu, keunikan, integritas, tenggat, kehadiran dan pendaftaran tema. Riwayat Git saja tidak membuktikannya.
+
+---
+
+## Arsip rancangan November 2026
+
+Bagian berikut mencatat usulan lama. Anggaran, lampiran, dan admin dikeluarkan dari produk. Bagian ini tidak berlaku sebagai daftar pekerjaan atau bukti kepatuhan saat ini.
+
+### Rancangan kepatuhan dengan Turso Free
 
 Diperbarui 21 November 2026. Menggantikan rancangan MySQL pada 20 November.
 

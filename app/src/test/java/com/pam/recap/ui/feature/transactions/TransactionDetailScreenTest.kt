@@ -88,6 +88,16 @@ class TransactionDetailScreenTest {
     }
 
     @Test
+    fun `BRI detail uses its own email label without the list bank filter`() {
+        val server = RecordingServerFinanceRepository().apply {
+            transactionRow = row.copy(parserVersion = "gmail-bri-v1")
+        }
+        setContent(viewModel(server))
+        awaitText("Email BRI")
+        composeRule.onNodeWithText("Email BRI").assertIsDisplayed()
+    }
+
+    @Test
     fun `every clickable control exposes an accessible label`() {
         val server = RecordingServerFinanceRepository().apply { transactionRow = row }
         val vm = viewModel(server)

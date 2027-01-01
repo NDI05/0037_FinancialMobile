@@ -29,6 +29,11 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import kotlinx.coroutines.delay
 import androidx.compose.material3.Surface
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.HorizontalDivider
@@ -51,11 +56,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pam.recap.R
 import com.pam.recap.domain.model.Transaction
+import com.pam.recap.domain.repository.BankOption
 import com.pam.recap.ui.components.EmptyState
 import com.pam.recap.ui.components.GlassTopBar
 import com.pam.recap.ui.components.GroupedListCard
 import com.pam.recap.ui.components.LoadingShimmer
-import com.pam.recap.ui.components.MoneyTone
 import com.pam.recap.ui.components.NoticeBanner
 import com.pam.recap.ui.components.PamScaffold
 import com.pam.recap.ui.components.PillButton
@@ -76,6 +81,7 @@ import com.pam.recap.ui.theme.PamSpacing
 import com.pam.recap.ui.theme.TitleM
 import com.pam.recap.ui.util.PamDateFormat
 import com.pam.recap.ui.util.categoryLabelRes
+import com.pam.recap.ui.util.sourceLabelRes
 
 /**
  * §8 Transactions, one route for both entry points: the bottom-nav tab and the Ringkasan
@@ -218,19 +224,6 @@ fun TransactionsScreen(
                     )
                 }
 
-                ClassificationFeedback(
-                    isRunning = state.isClassifying,
-                    processed = state.classificationProcessed,
-                    total = state.classificationTotal,
-                    status = state.classificationStatus,
-                    error = state.classificationError,
-                    consentRequired = state.classificationConsentRequired,
-                    reviewReasons = state.classificationReviewReasons,
-                    reviewCount = state.classificationReviewCount,
-                    onRetry = viewModel::classifyUncategorized,
-                    onOpenSettings = onOpenSettings,
-                )
-
                 when {
                     state.isLoading -> LoadingShimmer(rows = 4, showHero = false)
 
@@ -300,10 +293,18 @@ fun TransactionsScreen(
                         truncated = state.truncated,
                         scanned = state.scanned,
                         isFiltered = state.isFiltered,
-                        bankNames = state.banks.associate { it.id to it.displayName },
+                        banksById = state.banks.associateBy { it.id },
                     )
                 }
             }
+
+            ClassificationFeedback(
+                state = state,
+                onDismiss = viewModel::dismissClassification,
+                onRetry = viewModel::classifyUncategorized,
+                onOpenSettings = onOpenSettings,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp),
+            )
 
             // One lime control for both creations the screen owns. Tapping it reveals the two
             // actions instead of hiding AI categorisation at the end of the list.
@@ -362,109 +363,79 @@ fun TransactionsScreen(
     }
 }
 
-/**
- * Classification is a screen-level state, not a list footer: progress, the consent gate and the
- * result sit between the filters and the rows so the FAB and the last row stay reachable. At most two
- * review reasons are shown; the rest stay in the review flow instead of flooding the screen.
- */
+/** A single transient overlay. The list always retains the same measure and scroll position. */
 @Composable
-private fun ClassificationFeedback(
-    isRunning: Boolean,
-    processed: Int,
-    total: Int,
-    status: String?,
-    error: com.pam.recap.core.result.AppError?,
-    consentRequired: Boolean,
-    reviewReasons: List<String>,
-    reviewCount: Int,
+internal fun ClassificationFeedback(
+    state: TransactionsUiState,
+    onDismiss: () -> Unit,
     onRetry: () -> Unit,
     onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val visible = isRunning || status != null || error != null || consentRequired
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(),
-        exit = fadeOut(),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(top = PamSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(PamSpacing.xs),
-        ) {
-            if (isRunning) {
-                Text(
-                    text = if (total > 0) {
-                        stringResource(R.string.transactions_classify_progress, processed, total)
-                    } else {
-                        stringResource(R.string.transactions_classify_preparing)
-                    },
-                    style = LabelM,
-                    color = OnInkMuted,
-                )
-                LinearProgressIndicator(
-                    progress = {
-                        if (total > 0) processed.toFloat() / total.toFloat() else 0f
-                    },
-                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(PamRadius.pill)),
-                    color = Accent,
-                    trackColor = SurfaceContainer,
-                )
-            }
-            if (consentRequired) {
-                NoticeBanner(
-                    text = stringResource(R.string.transactions_classify_consent),
-                    tone = MoneyTone.Neutral,
-                )
-                PillButton(
-                    text = stringResource(R.string.transactions_classify_open_settings),
-                    onClick = onOpenSettings,
-                    style = PillButtonStyle.Ghost,
-                )
-            }
-            status?.let { code ->
-                NoticeBanner(
-                    text = when (code) {
-                        "no_eligible_transactions" -> stringResource(R.string.transactions_classify_none)
-                        "none_manual_uncategorized" -> stringResource(R.string.transactions_classify_manual)
-                        "nothing_new" -> stringResource(R.string.transactions_classify_nothing_new)
-                        "partial" -> stringResource(
-                            R.string.transactions_classify_partial,
-                            processed,
-                            total,
-                        )
-                        "done" -> stringResource(R.string.transactions_classify_done, processed)
-                        "done_with_review" -> stringResource(
-                            R.string.transactions_classify_done_with_review,
-                            processed,
-                            reviewCount,
-                        )
-                        "review_only" -> stringResource(
-                            R.string.transactions_classify_review_only,
-                            reviewCount,
-                        )
-                        else -> stringResource(R.string.transactions_classify_result, code)
-                    },
-                    tone = if (error != null) MoneyTone.Expense else MoneyTone.Neutral,
-                )
-            }
-            reviewReasons.take(2).forEach { reason ->
-                NoticeBanner(
-                    text = stringResource(classificationReasonRes(reason)),
-                    tone = MoneyTone.Neutral,
-                )
-            }
-            error?.let { failure ->
-                NoticeBanner(
-                    text = stringResource(com.pam.recap.ui.util.appErrorRes(failure)),
-                    tone = MoneyTone.Expense,
-                )
-                PillButton(
-                    text = stringResource(R.string.action_retry),
-                    onClick = onRetry,
-                    style = PillButtonStyle.Ghost,
-                )
-            }
+    if (state.isClassifying) {
+        val progress = if (state.classificationTotal > 0) {
+            stringResource(R.string.transactions_classify_progress, state.classificationProcessed, state.classificationTotal)
+        } else {
+            stringResource(R.string.transactions_classify_preparing)
         }
+        Surface(modifier = modifier, color = OnInk, shape = RoundedCornerShape(PamRadius.md)) {
+            Text(progress, color = Ink, style = BodyM, modifier = Modifier.padding(PamSpacing.md))
+        }
+        return
     }
+    val status = state.classificationStatus
+    val error = state.classificationError
+    val message = when {
+        state.classificationConsentRequired -> stringResource(R.string.transactions_classify_consent)
+        status == "partial" -> stringResource(
+            R.string.transactions_classify_partial, state.classificationProcessed, state.classificationTotal,
+        )
+        error != null -> stringResource(com.pam.recap.ui.util.appErrorRes(error))
+        status == "failed" -> stringResource(R.string.transactions_classify_failed)
+        status == "pending" -> stringResource(R.string.transactions_classify_pending)
+        status == "no_eligible_transactions" -> stringResource(R.string.transactions_classify_none)
+        status == "none_manual_uncategorized" -> stringResource(R.string.transactions_classify_manual)
+        status == "nothing_new" -> stringResource(R.string.transactions_classify_nothing_new)
+        status == "done" && state.classificationProvisional > 0 -> stringResource(
+            R.string.transactions_classify_provisional, state.classificationProcessed, state.classificationProvisional,
+        )
+        status == "done" -> stringResource(R.string.transactions_classify_done, state.classificationProcessed)
+        status == "done_with_review" -> stringResource(
+            R.string.transactions_classify_done_with_review, state.classificationProcessed, state.classificationReviewCount,
+        )
+        status == "review_only" -> stringResource(R.string.transactions_classify_review_only, state.classificationReviewCount)
+        else -> return
+    }
+    val action = when {
+        state.classificationConsentRequired -> stringResource(R.string.transactions_classify_open_settings)
+        error != null || status == "failed" -> stringResource(R.string.action_retry)
+        else -> null
+    }
+    val timeout = if (action == null) 4_000L else 8_000L
+    val duration = LocalAccessibilityManager.current?.calculateRecommendedTimeoutMillis(
+        timeout, containsIcons = true, containsText = true, containsControls = true,
+    )?.coerceAtLeast(timeout) ?: timeout
+    LaunchedEffect(message, action, duration) {
+        delay(duration)
+        onDismiss()
+    }
+    Snackbar(
+        modifier = modifier,
+        action = action?.let { label ->
+            {
+                TextButton(onClick = {
+                    onDismiss()
+                    if (state.classificationConsentRequired) onOpenSettings() else onRetry()
+                }) { Text(label) }
+            }
+        },
+        dismissAction = {
+            IconButton(onClick = onDismiss) {
+                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
+            }
+        },
+    ) { Text(message) }
+
 }
 
 /** Dark action pill above the lime FAB: readable over any row, no shadow, 48 dp touch target. */
@@ -511,7 +482,7 @@ private fun TransactionList(
     truncated: Boolean,
     scanned: Int,
     isFiltered: Boolean,
-    bankNames: Map<String, String>,
+    banksById: Map<String, BankOption>,
 ) {
     val grouped = items.groupBy { PamDateFormat.localDateTime(it.eventAt).toLocalDate() }
         .toSortedMap(reverseOrder())
@@ -552,15 +523,16 @@ private fun TransactionList(
                                     modifier = Modifier.padding(start = PamSpacing.md),
                                 )
                             }
+                            val bank = banksById[transaction.bankId]
                             TransactionRow(
                                 category = transaction.category,
                                 title = transaction.description,
-                                meta = rowMeta(transaction, bankNames[transaction.bankId]),
+                                meta = rowMeta(transaction, bank?.displayName),
                                 amount = transaction.amount,
                                 direction = transaction.direction,
                                 isLowConfidence = transaction.isLowConfidence,
                                 hasUnconfirmedSuggestion = transaction.hasUnconfirmedSuggestion,
-                                isManual = transaction.isManual,
+                                sourceLabelRes = transaction.sourceLabelRes(bank),
                                 currency = transaction.currency,
                                 showCardWrapper = false,
                                 onClick = { onOpenTransaction(transaction.id) },
@@ -613,7 +585,7 @@ private fun TransactionList(
 @Composable
 private fun rowMeta(transaction: Transaction, bankName: String?): String {
     val time = PamDateFormat.time(transaction.eventAt)
-    val category = stringResource(categoryLabelRes(transaction.category))
+    val category = stringResource(categoryLabelRes(transaction))
     // The bank is identity, not a financial value; showing it is what lets an all-bank list stay
     // readable after v0.3 (FR-95) without putting bank data into another screen's totals.
     return if (bankName.isNullOrBlank()) "$time · $category" else "$time · $category · $bankName"

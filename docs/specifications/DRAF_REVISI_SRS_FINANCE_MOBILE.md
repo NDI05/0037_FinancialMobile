@@ -1,6 +1,6 @@
-# Draf Revisi SRS Finance Mobile v0.3
+# Draf Revisi SRS Finance Mobile
 
-Draf kerja tunggal sejak 4 Desember 2026 WIB. Baseline adalah [SRS v0.3 Word](Finance_Mobile_SRS_v0.3.docx) dan [SRS v0.3 PDF](Finance_Mobile_SRS_v0.3.pdf). Entri di bawah dilacak sampai diterapkan sekaligus pada tahap **SRS Lock**.
+Acuan saat ini adalah [SRS Lock v0.4](README.md) tanggal 4 Desember 2026. R-01 sampai R-08 menyimpan riwayat persiapan dari v0.3. Keputusan setelah penguncian dicatat di sini tanpa mengubah berkas terbit.
 
 ## Daftar perubahan
 
@@ -14,8 +14,11 @@ Draf kerja tunggal sejak 4 Desember 2026 WIB. Baseline adalah [SRS v0.3 Word](Fi
 | R-06 | §3.6 FR-27/FR-61/AC06, §4.1 Antarmuka, §2.6.3, Lampiran B1 dan B3 | Hapus kartu Asal data, kartu Jejak Audit, dan kolom Tambahan, serta sakelar Transfer antar rekening sendiri dari UI Detail Transaksi. Selaraskan bahasa kebutuhan dan diagram terkait. | [Cakupan dan kriteria penerimaan Detail Transaksi](#r-06--penyederhanaan-detail-transaksi). | **Bahan siap.** Naskah kebutuhan, kriteria uji, dan diagram terkait tersedia. |
 | R-07 | §3.10 FR-100/FR-101/FR-102 dan AC10, §4.1 Antarmuka, §2.6.3, Lampiran B1 dan B3 | Tetapkan widget 2×2 hanya menampilkan nama bank dan arus kas bersih dalam kondisi data tersedia. | [Aturan Widget 2×2](#r-07--widget-ringkasan-22). | **Bahan siap.** Naskah kebutuhan widget, kriteria uji, dan diagram terkait tersedia. |
 | R-08 | §2.6.3, §3.9 FR-47/FR-48, §4.1, Lampiran B1 dan B3 | Tambahkan layar Status Penghapusan terpisah dengan kuitansi dan pemeriksaan setelah sesi berakhir. | [Naskah dan alur penghapusan](#r-08--status-penghapusan-ruang-kerja). | **Disetujui pemilik, 4 Desember 2026 WIB.** Diagram dan prototipe diperbarui. Integrasi Android mengikuti SRS Lock. |
+| R-09 | Sprint 5 | Penyesuaian kontrak dan verifikasi pada perangkat | Lihat rincian R-09 | Status per butir |
+| R-11 | FR-27, FR-67–71, FR-79, FR-94 dan widget | Stabilisasi kandidat 1.0.2 | [Uji dan batas penerimaan](../reports/sprints/README.md#kandidat-stabilisasi-v102) | Branch kerja |
+| OI-27 | §6.5, FR-61, FR-63, AC06 | Audit pedoman asli | [Matriks D.1–D.10](../architecture/MIGRASI_PEDOMAN.md) | Konfirmasi dosen |
 
-Urutan finalisasi: teks Panduan Penggunaan → dokumentasi API setelah backend diterima → desain UI final → masukkan gambar ke panduan → rapikan README kedua repo dan lakukan SRS Lock → pengembangan Mobile. Saat memasukkan ERD, gunakan gambar bersih sesuai template dan letakkan judul serta caption di dokumen. Pertahankan ID diagram dan periksa keterbacaan di hasil Word/PDF sebelum mengunci.
+Urutan finalisasi historis: teks Panduan Penggunaan → dokumentasi API setelah backend diterima → desain UI final → masukkan gambar ke panduan → rapikan README kedua repo dan lakukan SRS Lock → pengembangan Mobile. Saat memasukkan ERD, gunakan gambar bersih sesuai template dan letakkan judul serta caption di dokumen. Pertahankan ID diagram dan periksa keterbacaan di hasil Word/PDF sebelum mengunci.
 
 ## R-01 · ERD yang disetujui
 
@@ -2439,9 +2442,23 @@ terbuka.
 - **Perubahan kandidat:** batas antrean kategori, pemindaian retensi, pelaporan kegagalan,
   refund lintas periode dan bank, serta asal kategori pada perubahan nonkategori.
   Backend menyiapkan alat snapshot SQLite terenkripsi dan evaluator T12 luring.
-- **Batas:** aturan produk dan tampilan tetap. R-10 tetap menjadi rencana terpisah.
+- **Batas:** tidak menambah fitur. Pembelajaran personal R-10 tetap menjadi rencana terpisah.
   Evaluasi T12 berlabel manusia, retensi cadangan operasional, penerimaan Xiaomi,
   dan verifikasi QA independen memerlukan bukti tersendiri.
 - **Status 1 Januari 2027 WIB:** implementasi dalam branch
   `fix/finance-mobile-stability`. Hasil pengujian dicatat pada indeks sprint.
   SRS Lock tetap menjadi baseline.
+
+### Keputusan pemilik dan materi revisi 1 Januari 2027
+
+- **FR-27, Detail dan panduan.** Daftar, Ringkasan, dan Detail memakai nama bank asal email bila teridentifikasi. Gunakan “Email Mandiri”, “Email Jago” atau “Email BRI”. Bila identitas tidak tersedia, gunakan “Email”. Transaksi manual tetap berlabel “Manual”.
+- **FR-67–71, FR-79 dan AC08.** Transfer keluar yang teridentifikasi dicatat sebagai pengeluaran Transfer. Penerima pribadi tidak dikirim sebagai merchant ke AI. Untuk pengeluaran email yang memenuhi syarat tetapi ambigu, gunakan “Pengeluaran lain (sementara)” yang dapat dikoreksi. Bedakan keputusan lokal `RULE / provisional_other` dari hasil `LLM` dan konfirmasi `USER`. Hasil sementara tidak dihitung sebagai akurasi AI. Gangguan layanan, izin dan anggaran tetap dilaporkan. Satu pesan hasil menggantikan tumpukan alasan, menghilang otomatis dan dapat ditutup tanpa menggeser daftar.
+- **FR-100–102 dan AC10.** Varian penilaian merender tampilan widget yang sama tanpa memulai WorkManager. Tidak ada perubahan isi atau navigasi widget yang diminta.
+
+<a id="oi-27"></a>
+
+## OI-27 · Kepatuhan akademik
+
+**Keputusan pemilik 1 Januari 2027 WIB.** Pertahankan cakupan SRS. Dilarang menambah fitur untuk menutup selisih pedoman. Pada §6.5 ganti keterangan bahwa pedoman asli belum tersedia dengan hasil [audit enam halaman](../architecture/MIGRASI_PEDOMAN.md). FR-61, FR-63 dan AC06 tetap berlaku. Tidak ada perubahan diagram, entitas atau endpoint untuk mengejar rubrik.
+
+**Naskah usulan §6.5.** Pedoman mewajibkan empat entitas terkait dengan field dinamis serta lima fitur yang masing-masing mendukung buat, baca, ubah, hapus dan cari. Finance Mobile memiliki relasi akun, bank pengguna, transaksi dan kategori. Kontrak atribut dinamis mencakup dua entitas. Dua fitur mendukung kelima operasi. Interpretasi D.5, selisih tiga fitur pada D.6, cakupan pemeriksaan Room pada D.8, dan penerimaan berkas privat untuk D.9 perlu dibahas dengan pengajar. Selisih ini tetap terbuka hingga ada keputusan akademik.

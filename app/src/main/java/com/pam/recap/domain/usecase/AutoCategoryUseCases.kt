@@ -44,6 +44,7 @@ data class CategorySweepResult(
     val failed: Int,
     val reviewReasons: List<String> = emptyList(),
     val stoppedError: AppError? = null,
+    val provisional: Int = 0,
 )
 
 /**
@@ -142,6 +143,7 @@ class AutoCategoryUseCase @Inject constructor(
             val rowsById = rows.associateBy { it.id }
             var processed = 0
             var classified = 0
+            var provisional = 0
             var needsReview = 0
             var failed = 0
             val reviewReasons = mutableListOf<String>()
@@ -157,6 +159,7 @@ class AutoCategoryUseCase @Inject constructor(
                                 needsReview = needsReview,
                                 failed = failed,
                                 reviewReasons = reviewReasons.distinct(),
+                                provisional = provisional,
                                 stoppedError = result.error,
                             ),
                         )
@@ -166,7 +169,10 @@ class AutoCategoryUseCase @Inject constructor(
                         val reviewedNow = mutableMapOf<String, Int>()
                         for (job in result.value) {
                             when (job.state) {
-                                "CLASSIFIED" -> classified++
+                                "CLASSIFIED" -> {
+                                    classified++
+                                    if (job.reasonCode == "provisional_other") provisional++
+                                }
                                 "NEEDS_REVIEW" -> {
                                     needsReview++
                                     // Remember the revision we sent. Future sweeps skip this row
@@ -192,6 +198,7 @@ class AutoCategoryUseCase @Inject constructor(
                     needsReview = needsReview,
                     failed = failed,
                     reviewReasons = reviewReasons.distinct(),
+                    provisional = provisional,
                 ),
             )
         }
@@ -217,6 +224,7 @@ class AutoCategoryUseCase @Inject constructor(
         return gate.withLock {
             var processed = 0
             var classified = 0
+            var provisional = 0
             var needsReview = 0
             var failed = 0
             val reviewReasons = mutableListOf<String>()
@@ -230,6 +238,7 @@ class AutoCategoryUseCase @Inject constructor(
                             needsReview = needsReview,
                             failed = failed,
                             reviewReasons = reviewReasons.distinct(),
+                            provisional = provisional,
                             stoppedError = result.error,
                         ),
                     )
@@ -237,7 +246,10 @@ class AutoCategoryUseCase @Inject constructor(
                         processed += batch.size
                         for (job in result.value) {
                             when (job.state) {
-                                "CLASSIFIED" -> classified++
+                                "CLASSIFIED" -> {
+                                    classified++
+                                    if (job.reasonCode == "provisional_other") provisional++
+                                }
                                 "NEEDS_REVIEW" -> needsReview++
                                 "FAILED" -> failed++
                             }
@@ -248,7 +260,7 @@ class AutoCategoryUseCase @Inject constructor(
                 yield()
             }
             Outcome.Success(
-                CategorySweepResult(ids.size, processed, classified, needsReview, failed, reviewReasons.distinct()),
+                CategorySweepResult(ids.size, processed, classified, needsReview, failed, reviewReasons.distinct(), provisional = provisional),
             )
         }
     }

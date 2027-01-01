@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pam.recap.core.result.AppError
+import com.pam.recap.core.result.AppErrorRules
 import com.pam.recap.core.result.Outcome
 import com.pam.recap.core.time.ClockProvider
 import com.pam.recap.core.time.JakartaMonth
@@ -64,7 +65,7 @@ data class TransactionsUiState(
     /** The selected owner bank; null is the explicit "Semua bank" filter. */
     val bankId: String? = null,
     /**
-     * Manual vs Livin mail. In server mode this is the contract's `source` predicate, so paging
+     * Manual vs bank email. In server mode this is the contract's `source` predicate, so paging
      * continues inside the filtered set; the legacy/Room path still narrows the loaded rows.
      */
     val source: TransactionSource? = null,
@@ -83,6 +84,7 @@ data class TransactionsUiState(
      */
     val classificationReviewReasons: List<String> = emptyList(),
     val classificationReviewCount: Int = 0,
+    val classificationProvisional: Int = 0,
     /** Progress of the owner-triggered sweep, so a long run never looks frozen. */
     val classificationProcessed: Int = 0,
     val classificationTotal: Int = 0,
@@ -240,6 +242,7 @@ class TransactionsViewModel @Inject constructor(
                         classificationError = classifier.error,
                         classificationReviewReasons = classifier.reviewReasons,
                         classificationReviewCount = classifier.reviewCount,
+                        classificationProvisional = classifier.provisional,
                         classificationProcessed = classifier.processed,
                         classificationTotal = classifier.total,
                         classificationConsentRequired = classifier.consentRequired,
@@ -448,6 +451,7 @@ class TransactionsViewModel @Inject constructor(
             classificationError = classifier.error,
             classificationReviewReasons = classifier.reviewReasons,
             classificationReviewCount = classifier.reviewCount,
+            classificationProvisional = classifier.provisional,
             classificationProcessed = classifier.processed,
             classificationTotal = classifier.total,
             classificationConsentRequired = classifier.consentRequired,
@@ -707,6 +711,7 @@ class TransactionsViewModel @Inject constructor(
             classificationError = classifier.error,
             classificationReviewReasons = classifier.reviewReasons,
             classificationReviewCount = classifier.reviewCount,
+            classificationProvisional = classifier.provisional,
             classificationProcessed = classifier.processed,
             classificationTotal = classifier.total,
             classificationConsentRequired = classifier.consentRequired,
@@ -745,6 +750,10 @@ class TransactionsViewModel @Inject constructor(
     }
 
     /** Requests Azure for at most five visible, eligible uncategorized rows. */
+    fun dismissClassification() {
+        classification.update { if (it.isRunning) it else ClassificationState() }
+    }
+
     /**
      * Sweeps every eligible uncategorized row in the rolling year, five ids per request. The previous
      * implementation looked only at the loaded page and stopped after five rows, so the rest of the
@@ -757,9 +766,14 @@ class TransactionsViewModel @Inject constructor(
             classification.value = ClassificationState(error = AppError.Configuration("backend_disabled"))
             return
         }
+        // Reserve the single run before the first suspension so rapid taps cannot stack scans.
+        classification.value = ClassificationState(isRunning = true)
         viewModelScope.launch {
-            val owner = sessions.current()?.ownerId ?: return@launch
-            classification.value = ClassificationState(isRunning = true)
+            val owner = sessions.current()?.ownerId
+            if (owner == null) {
+                classification.value = ClassificationState(error = AppError.Validation(AppErrorRules.NOT_SIGNED_IN))
+                return@launch
+            }
             when (val result = sweep.classifyAll(owner) { processed, total ->
                 classification.update { it.copy(processed = processed, total = total) }
             }) {
@@ -793,6 +807,8 @@ class TransactionsViewModel @Inject constructor(
             // work, so never claim a fresh classification run happened.
             result.total == 0 -> "nothing_new"
             result.stoppedError != null -> "partial"
+            result.failed > 0 -> "failed"
+            result.processed > result.classified + result.needsReview -> "pending"
             result.needsReview > 0 && result.classified > 0 -> "done_with_review"
             result.needsReview > 0 -> "review_only"
             else -> "done"
@@ -802,6 +818,7 @@ class TransactionsViewModel @Inject constructor(
             error = result.stoppedError,
             reviewReasons = result.reviewReasons,
             reviewCount = result.needsReview,
+            provisional = result.provisional,
             processed = result.processed,
             total = result.total,
         )
@@ -813,6 +830,7 @@ class TransactionsViewModel @Inject constructor(
         val error: AppError? = null,
         val reviewReasons: List<String> = emptyList(),
         val reviewCount: Int = 0,
+        val provisional: Int = 0,
         val processed: Int = 0,
         val total: Int = 0,
         val consentRequired: Boolean = false,
@@ -875,7 +893,7 @@ class TransactionsViewModel @Inject constructor(
         this.direction.value = if (this.direction.value == direction) null else direction
     }
 
-    /** Cycles Semua → Manual → Email Livin → Semua; re-renders from the rows already loaded. */
+    /** Cycles Semua → Manual → Email → Semua; re-renders from the rows already loaded. */
     fun selectSource(value: TransactionSource?) {
         this.source.value = if (this.source.value == value) null else value
     }

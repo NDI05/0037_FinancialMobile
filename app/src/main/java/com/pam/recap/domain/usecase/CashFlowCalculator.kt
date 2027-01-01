@@ -142,16 +142,17 @@ object CashFlowCalculator {
 
             when {
                 entry.isTransfer -> {
-                    // Transfers remain in gross and never enter classified income/expense.
+                    // A bank transfer is an expense unless explicitly marked as internal.
+                    if (entry.isDebit && !entry.isInternalTransfer) classifiedExpense += entry.amount
                     val delta = if (entry.isDebit) entry.amount else -entry.amount
                     addToCategory(Category.TRANSFER, delta, rows = 1)
                 }
 
                 entry.isLinkedRefund -> {
                     val linked = entry.linkedRefundOf?.let(byId::get)
-                    if (linked != null && linked.isDebit && !linked.isTransfer &&
+                    if (linked != null && linked.isDebit && !linked.isInternalTransfer &&
                         linked.status == ParseStatus.POSTED && IdrFormatter.isIdr(linked.currency) &&
-                        linked.category.isExpenseCategory
+                        (linked.category.isExpenseCategory || linked.category.isTransfer)
                     ) {
                         refundedAmount += entry.amount
                         addToCategory(linked.category, -entry.amount, rows = 1)

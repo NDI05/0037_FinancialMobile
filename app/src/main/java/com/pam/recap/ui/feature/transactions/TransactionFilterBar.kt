@@ -58,6 +58,7 @@ import com.pam.recap.ui.theme.PamSpacing
 import com.pam.recap.ui.theme.Surface
 import com.pam.recap.ui.theme.SurfaceLow
 import com.pam.recap.ui.util.categoryLabelRes
+import com.pam.recap.ui.util.emailLabelRes
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -118,18 +119,18 @@ fun TransactionFilterBar(
     onCategoryCleared: () -> Unit,
     onDayCleared: () -> Unit,
     onClearAll: () -> Unit,
+    modifier: Modifier = Modifier,
     banks: List<BankOption> = emptyList(),
     selectedBankId: String? = null,
     onBankChange: (String?) -> Unit = {},
     /** Dates the picker may offer (month + retention + today); null disables the entry point. */
     dayRange: ClosedRange<LocalDate>? = null,
     onDaySelected: (LocalDate) -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     val filters = activeTransactionFilters(direction, source, category, day, selectedBankId)
     var bankMenuOpen by remember { mutableStateOf(false) }
     var dayPickerOpen by remember { mutableStateOf(false) }
-    val selectedBankName = banks.firstOrNull { it.id == selectedBankId }?.displayName
+    val selectedBank = banks.firstOrNull { it.id == selectedBankId }
     LazyRow(
         modifier = modifier.fillMaxWidth().testTag(TRANSACTIONS_FILTER_STRIP_TAG),
         horizontalArrangement = Arrangement.spacedBy(PamSpacing.xs),
@@ -160,7 +161,7 @@ fun TransactionFilterBar(
             item(key = "bank") {
                 Box {
                     FilterChip(
-                        label = selectedBankName
+                        label = selectedBank?.displayName
                             ?: stringResource(R.string.transactions_filter_all_banks),
                         selected = selectedBankId != null,
                         onClick = { bankMenuOpen = true },
@@ -217,7 +218,7 @@ fun TransactionFilterBar(
         }
         item(key = "source") {
             FilterChip(
-                label = stringResource(R.string.detail_source) + ": " + sourceLabel(source),
+                label = stringResource(R.string.detail_source) + ": " + sourceLabel(source, selectedBank),
                 selected = source != null,
                 onClick = { onSourceChange(nextSource(source)) },
             )
@@ -260,13 +261,12 @@ fun TransactionFilterBar(
     }
 }
 
-/** `Semua` / `Manual` / `Email Livin`, the three values the source chip can show. */
+/** The all-banks filter must not imply a specific email sender. */
 @Composable
-private fun sourceLabel(source: TransactionSource?): String = when (source) {
+private fun sourceLabel(source: TransactionSource?, bank: BankOption?): String = when (source) {
     null -> stringResource(R.string.transactions_filter_all)
     TransactionSource.MANUAL -> stringResource(R.string.status_manual)
-    // Only Livin mail is parsed today; naming the mailbox is more honest than a generic "Email".
-    TransactionSource.EMAIL -> stringResource(R.string.detail_source_email)
+    TransactionSource.EMAIL -> stringResource(emailLabelRes(bank))
 }
 
 /** Source cycles through its three values, so one chip exposes the whole dimension. */

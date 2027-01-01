@@ -1,8 +1,5 @@
 package com.pam.recap.ui.widget
 
-import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
-
 /**
  * Picker entry for the fixed 4x2 summary widget.
  *
@@ -10,6 +7,6 @@ import androidx.glance.appwidget.GlanceAppWidgetReceiver
  * only way to place the wide layout. It shares [PamSummaryWidget] rendering, per-instance bank
  * choice, snapshots and tap routing.
  */
-class PamSummaryWidget4x2Receiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = PamSummaryWidget4x2()
+class PamSummaryWidget4x2Receiver : SummaryWidgetReceiver() {
+    override val glanceAppWidget: SummaryWidgetHost = PamSummaryWidget4x2()
 }

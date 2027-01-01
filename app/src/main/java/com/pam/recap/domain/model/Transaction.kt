@@ -56,6 +56,8 @@ data class Transaction(
      * Room path; populated from the server readback so the detail editor can prefill after restart.
      */
     val attributes: Map<String, String> = emptyMap(),
+    /** Stable rule marker from the API, never raw model output. */
+    val categoryReason: String? = null,
 ) {
 
     val isCredit: Boolean get() = direction == Direction.CREDIT

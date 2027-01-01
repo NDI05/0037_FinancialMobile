@@ -1,25 +1,17 @@
 package com.pam.recap.ui.widget
 
-import android.annotation.SuppressLint
-
-import android.appwidget.AppWidgetManager
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.AppWidgetId
-import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -74,10 +66,9 @@ import kotlinx.datetime.toLocalDateTime
  * widget; each snapshot is owner/bank/month scoped, so a different bank or period, or a signed-out
  * account, is shown as loading rather than as stale data.
  */
-@SuppressLint("RestrictedApi")
 open class PamSummaryWidget(
     private val layout: WidgetLayout = WidgetLayout.RESPONSIVE,
-) : GlanceAppWidget() {
+) : SummaryWidgetHost() {
 
     /**
      * The default provider stays responsive so the existing 2x2 placement keeps rendering exactly
@@ -89,18 +80,27 @@ open class PamSummaryWidget(
         WidgetLayout.WIDE -> SizeMode.Single
     }
 
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
+    override suspend fun contentFor(context: Context, appWidgetId: Int): @Composable () -> Unit {
         val entryPoint = EntryPointAccessors.fromApplication(
             context.applicationContext,
             WidgetEntryPoint::class.java,
         )
         val session = entryPoint.sessions().current()
         val currentMonth = SystemClockProvider().currentMonth()
-        val appWidgetId = (id as? AppWidgetId)?.appWidgetId
-            ?: AppWidgetManager.INVALID_APPWIDGET_ID
         val bank = entryPoint.store().widgetBank(appWidgetId)
         val snapshot = entryPoint.store().read(bank)
-        val state = resolve(session?.ownerId, bank, currentMonth.id(), snapshot)
+        return snapshotContent(context, appWidgetId, session?.ownerId, bank, currentMonth, snapshot)
+    }
+
+    internal fun snapshotContent(
+        context: Context,
+        appWidgetId: Int,
+        ownerId: String?,
+        bank: WidgetBank,
+        currentMonth: JakartaMonth,
+        snapshot: WidgetSnapshot?,
+    ): @Composable () -> Unit {
+        val state = resolve(ownerId, bank, currentMonth.id(), snapshot)
         val strings = WidgetStrings(
             bank = bank.displayName,
             month = monthLabel(currentMonth),
@@ -115,9 +115,9 @@ open class PamSummaryWidget(
             updated = { context.getString(R.string.widget_updated, it) },
         )
 
-        provideContent {
+        return {
             val size = LocalSize.current
-            val content = WidgetContent(
+            WidgetContent(
                 context = context,
                 state = state,
                 strings = strings,
@@ -126,7 +126,6 @@ open class PamSummaryWidget(
                 appWidgetId = appWidgetId,
                 compact = widgetCompact(layout, size.width),
             )
-            content
         }
     }
 
@@ -492,19 +491,7 @@ class PamSummaryWidget4x2 : PamSummaryWidget(WidgetLayout.WIDE)
 class PamWidgetRefresher @Inject constructor(
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: Context,
 ) : com.pam.recap.data.widget.WidgetRefresher {
-    override suspend fun refreshAll() {
-        val manager = GlanceAppWidgetManager(context)
-        refresh(manager, PamSummaryWidget::class.java, PamSummaryWidget())
-        refresh(manager, PamSummaryWidget4x2::class.java, PamSummaryWidget4x2())
-    }
-
-    private suspend fun refresh(
-        manager: GlanceAppWidgetManager,
-        provider: Class<out GlanceAppWidget>,
-        widget: GlanceAppWidget,
-    ) {
-        manager.getGlanceIds(provider).forEach { id -> widget.update(context, id) }
-    }
+    override suspend fun refreshAll() = refreshSummaryWidgets(context)
 }
 
 /** Widget tap contract; MainActivity validates the session before emitting a nav target. */

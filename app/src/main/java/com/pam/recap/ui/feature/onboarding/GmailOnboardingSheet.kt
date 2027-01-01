@@ -39,9 +39,9 @@ object GmailOnboardingTestTags {
 
 /**
  * One-time offer, shown after login/SSO/refresh when Gmail is not connected and this owner has not
- * skipped it: "Tautkan Gmail untuk impor Livin".
+ * skipped it: "Tautkan Gmail untuk impor transaksi".
  *
- * It explains exactly what the link does (Livin emails, 12 months, sync every 15 minutes while the
+ * It explains exactly what the link does (supported bank notifications, rolling year, sync while the
  * backend is alive), that AI consent is separate, and that skipping is fine. Both actions close the
  * sheet; only "Lewati" is remembered. Gmail unlinked/revoked never blocks the app.
  */

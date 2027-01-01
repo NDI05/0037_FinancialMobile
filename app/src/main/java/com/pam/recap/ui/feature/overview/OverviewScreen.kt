@@ -51,7 +51,6 @@ import com.pam.recap.domain.model.CoverageStatus
 import com.pam.recap.domain.model.Direction
 import com.pam.recap.domain.model.MonthlySummary
 import com.pam.recap.domain.model.Transaction
-import com.pam.recap.domain.model.TransactionSource
 import com.pam.recap.ui.components.CategoryGlyph
 import com.pam.recap.ui.components.GlassCard
 import com.pam.recap.ui.components.GroupedListCard
@@ -89,6 +88,7 @@ import com.pam.recap.ui.theme.TitleM
 import com.pam.recap.ui.util.PamDateFormat
 import com.pam.recap.ui.util.appErrorRes
 import com.pam.recap.ui.util.categoryLabelRes
+import com.pam.recap.ui.util.sourceLabelRes
 import com.pam.recap.ui.util.coverageBannerRes
 import com.pam.recap.ui.util.directionLabelRes
 
@@ -266,12 +266,14 @@ fun OverviewScreen(
                                 TransactionRow(
                                     category = transaction.category,
                                     title = transaction.description,
-                                    meta = stringResource(categoryLabelRes(transaction.category)),
+                                    meta = stringResource(categoryLabelRes(transaction)),
                                     amount = transaction.amount,
                                     direction = transaction.direction,
                                     isLowConfidence = transaction.isLowConfidence,
                                     hasUnconfirmedSuggestion = transaction.hasUnconfirmedSuggestion,
-                                    isManual = transaction.source == TransactionSource.MANUAL,
+                                    sourceLabelRes = transaction.sourceLabelRes(
+                                        state.banks.firstOrNull { it.id == transaction.bankId },
+                                    ),
                                     currency = transaction.currency,
                                     showCardWrapper = false,
                                     onClick = { onOpenTransaction(transaction.id) },
