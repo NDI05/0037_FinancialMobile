@@ -34,3 +34,21 @@ dan refund pada backend pasangan. Tes debug dan lint diperiksa melalui log
 progres. Pengujian assessment menemukan tiga kegagalan widget akibat
 `CoroutineWorker` yang juga terjadi pada baseline `f3a65f9`.
 QA independen dan penerimaan Xiaomi masih menunggu. Lihat [R-11](../../specifications/DRAF_REVISI_SRS_FINANCE_MOBILE.md#r-11--stabilisasi-v102).
+
+### Bukti kandidat dan skenario UAT
+
+APK release lokal bertanda tangan menggunakan endpoint UAT yang sudah ada.
+SHA-256 `3c8287c41202c704a444c131dee966bc86ba85ac7ad30c7a516e5895f598aff3`.
+Build ini belum mengandung backend kandidat yang dideploy. APK disimpan di
+luar repository untuk pemeriksaan pemilik.
+
+| Skenario pada Xiaomi | Hasil yang perlu diperiksa |
+|---|---|
+| Periksa kategori dengan 51+ transaksi | Permintaan maksimal 50 ID, tidak ada pekerjaan ganda saat ulang. |
+| Putuskan koneksi saat pemindaian | Status perlu perhatian, tanpa klaim antrean kosong. |
+| Batas tahun dan bulan | Transaksi pada batas retensi tercakup. |
+| Refund lintas bulan dan bank | Kategori dan arus kas cocok dengan data uji terisolasi. |
+| Edit catatan dan kategori | Asal AI dipertahankan saat catatan berubah, pilihan kategori eksplisit menjadi USER. |
+
+Penerimaan memerlukan Xiaomi fisik dan backend kandidat pada lingkungan
+terisolasi. Status perangkat masih NOT RUN.
