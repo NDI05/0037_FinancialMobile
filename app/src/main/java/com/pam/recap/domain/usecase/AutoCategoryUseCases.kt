@@ -3,7 +3,8 @@ package com.pam.recap.domain.usecase
 import com.pam.recap.core.result.AppError
 import com.pam.recap.core.result.Outcome
 import com.pam.recap.core.time.ClockProvider
-import com.pam.recap.core.time.JakartaMonth
+import com.pam.recap.core.time.RetentionWindow
+import com.pam.recap.core.time.toJakartaLocalDate
 import com.pam.recap.domain.model.Category
 import com.pam.recap.domain.model.CategoryOrigin
 import com.pam.recap.domain.model.CategoryQueuePhase
@@ -30,9 +31,6 @@ private const val CLASSIFY_BATCH = 5
 
 /** The enqueue endpoint accepts at most fifty ids per call. */
 private const val ENQUEUE_BATCH = 50
-
-/** How many months back the client looks for uncategorized candidates (the rolling year). */
-private const val SCAN_MONTHS = 12
 
 /**
  * Outcome of one owner-triggered sweep. [processed] can be lower than [total] when the server budget
@@ -107,24 +105,13 @@ class AutoCategoryUseCase @Inject constructor(
         if (!running.compareAndSet(false, true)) return null
         return try {
             gate.withLock {
-                val candidates = when (val scan = scanEligible(ownerId, clock.now())) {
-                    is Outcome.Failure -> return@withLock null
-                    is Outcome.Success -> scan.value
-                }
-                if (candidates.isEmpty()) return@withLock 0
-                // The contract caps one enqueue request at 50 ids; send every remaining candidate
-                // instead of silently leaving the tail of the month unqueued.
-                var queued = 0
-                for (chunk in candidates.map { it.id }.chunked(ENQUEUE_BATCH)) {
-                    when (val enqueued = serverFinance.enqueueCategories(ownerId, chunk)) {
-                        is Outcome.Failure -> return@withLock null
-                        is Outcome.Success -> {
-                            queued += enqueued.value.queued
-                            status.update { it.copy(pending = enqueued.value.pending) }
-                        }
+                when (val result = enqueueEligible(ownerId, clock.now())) {
+                    is Outcome.Success -> result.value
+                    is Outcome.Failure -> {
+                        fail(result.error)
+                        null
                     }
                 }
-                queued
             }
         } finally {
             running.set(false)
@@ -269,13 +256,8 @@ class AutoCategoryUseCase @Inject constructor(
     private suspend fun execute(ownerId: String): CategoryQueueSnapshot {
         val startedAt = clock.now()
         status.update { it.copy(phase = CategoryQueuePhase.RUNNING, errorCode = null) }
-        val candidates = eligibleCandidates(ownerId, startedAt)
-        if (candidates.isNotEmpty()) {
-            when (val enqueued = serverFinance.enqueueCategories(ownerId, candidates)) {
-                is Outcome.Failure -> return fail(enqueued.error)
-                is Outcome.Success -> status.update { it.copy(pending = enqueued.value.pending) }
-            }
-        }
+        val queued = enqueueEligible(ownerId, startedAt)
+        if (queued is Outcome.Failure) return fail(queued.error)
         return when (val drained = serverFinance.drainCategories(ownerId)) {
             is Outcome.Failure -> fail(drained.error)
             is Outcome.Success -> {
@@ -324,16 +306,25 @@ class AutoCategoryUseCase @Inject constructor(
         return snapshot
     }
 
-    /**
-     * Eligible means: uncategorized (or still the fallback code), not a USER decision, not an internal
-     * transfer, and a debit/credit row the server may classify. Personal counterparties are filtered
-     * again server-side; the client only narrows the request.
-     */
-    suspend fun eligibleCandidates(ownerId: String, now: Instant): List<String> =
-        when (val scan = scanEligible(ownerId, now)) {
-            is Outcome.Success -> scan.value.map { it.id }
-            is Outcome.Failure -> emptyList()
+    // Complete the scan before writing. A retry can safely re-offer a committed prefix
+    // because the server deduplicates each owner, transaction and revision.
+    private suspend fun enqueueEligible(ownerId: String, now: Instant): Outcome<Int> {
+        val rows = when (val scan = scanEligible(ownerId, now)) {
+            is Outcome.Failure -> return scan
+            is Outcome.Success -> scan.value
         }
+        var queued = 0
+        for (ids in rows.map { it.id }.chunked(ENQUEUE_BATCH)) {
+            when (val result = serverFinance.enqueueCategories(ownerId, ids)) {
+                is Outcome.Failure -> return result
+                is Outcome.Success -> {
+                    queued += result.value.queued
+                    status.update { it.copy(pending = result.value.pending) }
+                }
+            }
+        }
+        return Outcome.Success(queued)
+    }
 
     /**
      * Every eligible row in the rolling year, deduplicated across month/page boundaries. There is no
@@ -344,11 +335,10 @@ class AutoCategoryUseCase @Inject constructor(
         ownerId: String,
         now: Instant,
     ): Outcome<List<EligibleRow>> {
-        val month = JakartaMonth.of(now)
+        val floor = now.toJakartaLocalDate().minusYears(1)
         val rows = LinkedHashMap<String, EligibleRow>()
         val reviewed = attempts?.reviewed(ownerId).orEmpty()
-        for (offset in 0 until SCAN_MONTHS) {
-            val target = month.minusMonths(offset)
+        for (target in RetentionWindow.of(now).months().asReversed()) {
             var page: String? = null
             do {
                 val result = serverFinance.listMonth(ownerId, target, limit = 100, cursor = page)
@@ -357,6 +347,7 @@ class AutoCategoryUseCase @Inject constructor(
                 for (tx in pageResult.value.items) {
                     // Same revision already reached NEEDS_REVIEW: resending it cannot change the
                     // verdict. An edit/re-import bumps the revision and reopens eligibility.
+                    if (tx.eventAt > now || tx.eventAt.toJakartaLocalDate() < floor) continue
                     if (isEligible(tx) && reviewed[tx.id] != tx.revision) {
                         rows[tx.id] = EligibleRow(tx.id, tx.revision)
                     }

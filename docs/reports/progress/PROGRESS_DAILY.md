@@ -24,6 +24,13 @@ Dokumen sebelum repository tidak direkonstruksi tanpa bukti.
 
 ## Tabel progres per hari
 
+**1 Januari 2027 WIB — kandidat v1.0.2.** Perbaikan antrean kategori, retensi
+dan status pemindaian disiapkan di `fix/finance-mobile-stability`. Tes debug
+dan lint lulus. Assessment memiliki tiga kegagalan widget yang juga terjadi
+pada baseline; QA independen dan uji Xiaomi masih menunggu. Lihat
+[R-09c dan R-11](../../specifications/DRAF_REVISI_SRS_FINANCE_MOBILE.md).
+
+
 | Tanggal (WIB) | Hasil / perubahan | Bukti dan tingkat verifikasi | Gate tersisa / tindak lanjut | Referensi commit |
 |---|---|---|---|---|
 | **14 Des 2026** | Ikon peluncur Android memakai logo tiga batang Finance Mobile. APK 1.0.1 dibangun untuk profil produksi. | Build rilis dan tanda tangan v2/v3 PASS. APK 1.0.1 terpasang sebagai pembaruan di Xiaomi, checksum terpasang cocok (`0fbbd364…f78b`), aplikasi terbuka, dan logo tiga batang terlihat di home screen. | Lihat [status kandidat](../sprints/README.md). | Branch `feat/finance-mobile-launcher-icon` |

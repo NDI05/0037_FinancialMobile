@@ -24,3 +24,13 @@ baru.
 
 Untuk detail harian, lihat [log progres](../progress/PROGRESS_DAILY.md). Status lama dalam checkpoint dan
 laporan bertanggal tetap merupakan snapshot historis sampai ada verifikasi baru.
+
+
+## Kandidat stabilisasi v1.0.2
+
+**1 Januari 2027 WIB.** Branch `fix/finance-mobile-stability` memperbaiki antrean
+kategori, pemindaian retensi, status kegagalan, serta kontrak asal kategori
+dan refund pada backend pasangan. Tes debug dan lint diperiksa melalui log
+progres. Pengujian assessment menemukan tiga kegagalan widget akibat
+`CoroutineWorker` yang juga terjadi pada baseline `f3a65f9`.
+QA independen dan penerimaan Xiaomi masih menunggu. Lihat [R-11](../../specifications/DRAF_REVISI_SRS_FINANCE_MOBILE.md#r-11--stabilisasi-v102).

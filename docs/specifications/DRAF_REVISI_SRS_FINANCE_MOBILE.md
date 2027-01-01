@@ -2276,6 +2276,11 @@ terbuka.
   lalu `drain` dan membaca state job dari server; tes membuktikan 0 panggilan Gmail sync/status dan
   tidak ada perubahan cooldown maupun batas biaya. Keputusan retry paksa tetap milik pemilik.
 
+- **Stabilisasi 1 Januari 2027 WIB.** Jalur pemeriksaan kategori memakai kelompok maksimal 50 ID,
+  memindai jendela retensi kalender termasuk bulan batas, dan meneruskan kegagalan pemindaian
+  ke status perlu perhatian. Percobaan ulang mengandalkan deduplikasi server. Penerimaan
+  perangkat dan QA independen masih menunggu verifikasi. Semantik retry paksa tetap terbuka.
+
 ### R-09d · R-08 kelengkapan penghapusan, sweep, dan cadangan
 
 - **Lokasi:** FR-47/FR-48/FR-54; `internal/store/deletion_sweep.go`,
@@ -2427,3 +2432,16 @@ terbuka.
 **Ketentuan operasional.** Masa simpan cadangan mengikuti kebijakan operasional yang disetujui untuk R-08. Gunakan identitas rilis dan batas bukti uji perangkat pada R-03.
 
 **Artefak SRS Lock, 4 Desember 2026 WIB.** [SRS LOCK PDF](../../../output/documents/SRS%20LOCK.pdf) dibuat dari template SRS v0.3. Hasil 134 halaman memuat 59 entri daftar isi, 27 diagram, 16 ilustrasi panduan dan 61 operasi API. Tautan README dan OpenAPI memakai commit publikasi yang diverifikasi. Masa simpan cadangan dan verifikasi jadwal pembersihan pada host tetap dicatat sebagai ketentuan operasional.
+
+## R-11 · Stabilisasi v1.0.2
+
+- **Lokasi:** FR-67/79, FR-94, FR-69/71, NFR-11/15/23/29/30, BR-03 dan AC08.
+- **Perubahan kandidat:** batas antrean kategori, pemindaian retensi, pelaporan kegagalan,
+  refund lintas periode dan bank, serta asal kategori pada perubahan nonkategori.
+  Backend menyiapkan alat snapshot SQLite terenkripsi dan evaluator T12 luring.
+- **Batas:** aturan produk dan tampilan tetap. R-10 tetap menjadi rencana terpisah.
+  Evaluasi T12 berlabel manusia, retensi cadangan operasional, penerimaan Xiaomi,
+  dan verifikasi QA independen memerlukan bukti tersendiri.
+- **Status 1 Januari 2027 WIB:** implementasi dalam branch
+  `fix/finance-mobile-stability`. Hasil pengujian dicatat pada indeks sprint.
+  SRS Lock tetap menjadi baseline.

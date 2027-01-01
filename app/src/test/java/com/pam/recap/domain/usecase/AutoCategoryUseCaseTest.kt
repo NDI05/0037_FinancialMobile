@@ -5,6 +5,7 @@ import com.pam.recap.core.result.AppError
 import com.pam.recap.core.result.Outcome
 import com.pam.recap.core.time.ClockProvider
 import com.pam.recap.core.time.JakartaMonth
+import com.pam.recap.core.time.RetentionWindow
 import com.pam.recap.domain.model.Category
 import com.pam.recap.domain.model.Consent
 import com.pam.recap.domain.model.ConsentDecision
@@ -64,6 +65,11 @@ class AutoCategoryUseCaseTest {
         private val enqueue: Outcome<CategoryEnqueueResult> = Outcome.Success(CategoryEnqueueResult(0, 0)),
     ) : ServerFinanceRepository {
         override val isEnabled = true
+        var failScanAt: JakartaMonth? = null
+        var failCursor: String? = null
+        var pages: Map<String, ServerTransactionPage>? = null
+        var failEnqueueAt: Int? = null
+        val months = mutableListOf<JakartaMonth>()
         var enqueueCalls = 0
         var drainCalls = 0
         val classifyBatches = mutableListOf<List<String>>()
@@ -79,8 +85,12 @@ class AutoCategoryUseCaseTest {
         override suspend fun createManual(ownerId: String, draft: ManualTransactionDraft, idempotencyKey: String) =
             Outcome.Failure(AppError.Configuration("unused"))
 
-        override suspend fun listMonth(ownerId: String, month: JakartaMonth, limit: Int, cursor: String?) =
-            Outcome.Success(ServerTransactionPage(rows))
+        override suspend fun listMonth(ownerId: String, month: JakartaMonth, limit: Int, cursor: String?): Outcome<ServerTransactionPage> {
+            months += month
+            if (month == failScanAt || (failCursor != null && cursor == failCursor)) return Outcome.Failure(AppError.Network("scan"))
+            pages?.let { return Outcome.Success(it[cursor ?: "first"] ?: ServerTransactionPage(emptyList())) }
+            return Outcome.Success(ServerTransactionPage(rows))
+        }
 
         override suspend fun get(ownerId: String, transactionId: String) =
             Outcome.Failure(AppError.NotFound("unused"))
@@ -108,6 +118,7 @@ class AutoCategoryUseCaseTest {
             enqueueCalls++
             enqueuedIds = transactionIds
             enqueueBatches += transactionIds
+            if (enqueueBatches.size == failEnqueueAt) return Outcome.Failure(AppError.Network("enqueue"))
             gate?.await()
             return enqueue
         }
@@ -390,5 +401,82 @@ class AutoCategoryUseCaseTest {
         gate.complete(Unit)
         first.await()
         assertEquals(1, server.drainCalls)
+    }
+
+    @Test
+    fun `connected run batches all unique ids and drains once`() = runTest {
+        for (count in listOf(0, 1, 5, 49, 50, 51, 100, 101, 500, 1000, 2000)) {
+            val ids = (1..count).map { "tx_$it" }
+            val server = FakeServer(rows = ids.map { tx(it) })
+            useCase(server).first.runIfConnected("u_1")
+            assertEquals(ids.chunked(50), server.enqueueBatches)
+            assertEquals(1, server.drainCalls)
+        }
+    }
+
+    @Test
+    fun `failed batch stops before drain and retry offers the same prefix`() = runTest {
+        val ids = (1..101).map { "tx_$it" }
+        val server = FakeServer(rows = ids.map { tx(it) }).apply { failEnqueueAt = 2 }
+        val queue = useCase(server).first
+        assertEquals(CategoryQueuePhase.NEEDS_ATTENTION, queue.runIfConnected("u_1")?.phase)
+        assertEquals(0, server.drainCalls)
+        assertEquals(ids.chunked(50).take(2), server.enqueueBatches)
+        queue.runIfConnected("u_1")
+        assertEquals(ids.chunked(50), server.enqueueBatches.drop(2))
+        assertEquals(1, server.drainCalls)
+    }
+
+    @Test
+    fun `failed scan is never an empty queue or partial submission`() = runTest {
+        val server = FakeServer(rows = listOf(tx("new"))).apply { failScanAt = JakartaMonth(2025, 11) }
+        val queue = useCase(server).first
+        assertEquals("network", queue.runIfConnected("u_1")?.errorCode)
+        assertEquals(null, queue.enqueueOnly("u_1"))
+        assertEquals(0, server.enqueueCalls)
+        assertEquals(0, server.drainCalls)
+    }
+
+    @Test
+    fun `rolling year includes partial month from Jakarta midnight through now`() = runTest {
+        val server = FakeServer(rows = listOf(
+            tx("early").copy(eventAt = Instant.parse("2025-11-22T16:59:59Z")),
+            tx("floor").copy(eventAt = Instant.parse("2025-11-22T17:00:00Z")),
+            tx("now"), tx("future").copy(eventAt = Instant.parse("2026-11-23T03:00:01Z")),
+        ))
+        useCase(server).first.runIfConnected("u_1")
+        assertEquals(13, server.months.size)
+        assertEquals(JakartaMonth(2025, 11), server.months.last())
+        assertEquals(listOf("floor", "now"), server.enqueuedIds)
+    }
+
+    @Test
+    fun `duplicate pages and failed later page never duplicate or enqueue partial scan`() = runTest {
+        val row = tx("shared")
+        val server = FakeServer().apply {
+            pages = mapOf(
+                "first" to ServerTransactionPage(listOf(row), "next"),
+                "next" to ServerTransactionPage(listOf(row, tx("other"))),
+            )
+            failCursor = "next"
+        }
+        val queue = useCase(server).first
+        assertEquals(CategoryQueuePhase.NEEDS_ATTENTION, queue.runIfConnected("u_1")?.phase)
+        assertEquals(0, server.enqueueCalls)
+        assertEquals(0, server.drainCalls)
+        server.failCursor = null
+        queue.runIfConnected("u_1")
+        assertEquals(listOf(listOf("shared", "other")), server.enqueueBatches)
+    }
+
+    @Test
+    fun `leap day retention uses calendar year in Jakarta`() = runTest {
+        val leap = Instant.parse("2024-02-29T05:00:00Z")
+        val window = RetentionWindow.of(leap)
+        assertEquals(JakartaMonth(2023, 2), window.oldest)
+        assertEquals(13, window.months().size)
+        assertTrue(window.oldestPartial)
+        val windowAfter = RetentionWindow.of(Instant.parse("2025-02-28T05:00:00Z"))
+        assertEquals(JakartaMonth(2024, 2), windowAfter.oldest)
     }
 }
